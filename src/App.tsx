@@ -1,11 +1,8 @@
-"use client";
-
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SiteBanners } from '@/components/SiteBanners';
 import { ScrollMemory } from '@/components/ScrollMemory';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
-import { Toaster as HotToaster } from "react-hot-toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/components/AuthProvider";
@@ -103,7 +100,6 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                 <WelcomeTourHost />
                 {/* Filtres SVG du verre liquide (réfraction des boutons) */}
                 <LiquidGlassFilters />
-                <HotToaster position="top-right" />
                 <SonnerToaster position="bottom-right" />
                 <Suspense fallback={<PageLoaderSkeleton />}>
                   <Routes>

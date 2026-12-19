@@ -50,8 +50,8 @@ export default defineConfig(() => {
     server: {
       host: "::",
       port: 8080,
-      // En production, /api/recherche-entreprises est une fonction Vercel
-      // (api/recherche-entreprises.js). En local elle n'existe pas : on relaie
+      // En production, /api/recherche-entreprises est une fonction Cloudflare
+      // Pages (functions/api/recherche-entreprises.js). En local elle n'existe pas : on relaie
       // vers la même API publique pour que la page Prospection fonctionne.
       proxy: {
         "/api/recherche-entreprises": {
@@ -84,7 +84,6 @@ export default defineConfig(() => {
             if (id.includes("framer-motion")) return "framer";
             if (id.includes("jspdf") || id.includes("html2canvas")) return "pdf";
             if (id.includes("@tanstack")) return "query";
-            if (id.includes("recharts") || id.includes("d3-")) return "charts";
           },
         },
       },

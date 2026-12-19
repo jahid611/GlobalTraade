@@ -1,7 +1,4 @@
-'use client';
-
 import type * as React from 'react';
-import { Button as BaseButton } from '@base-ui/react/button';
 import { LiquiGlass, type LiquiGlassProps } from '@liqui-design/glass';
 import { cva, type VariantProps } from 'class-variance-authority';
 
@@ -10,13 +7,13 @@ import { cn } from '@/lib/utils';
 /**
  * liqui Button — one component, two materials, chosen by what the button means.
  *
- * **`glass`** (the default) is a Base UI button rendered as a LiquiGlass
- * surface. The glass anatomy (backdrop/tint/specular layers + a content
- * wrapper) can't live inside a native `<button>`: its content model is phrasing
- * content, so the wrapper div would be invalid HTML. `nativeButton={false}` is
- * Base UI's supported escape — useButton then supplies `role="button"`,
- * `tabIndex`, and the Enter/Space handlers itself. The one thing it can't give
- * back is implicit form submission.
+ * **`glass`** (the default) is a LiquiGlass surface behaving as a button. The
+ * glass anatomy (backdrop/tint/specular layers + a content wrapper) can't live
+ * inside a native `<button>`: its content model is phrasing content, so the
+ * wrapper div would be invalid HTML. The surface therefore gets
+ * `role="button"`, `tabIndex` and the Enter/Space handlers here (this used to
+ * be Base UI's job; Base UI was dropped because it forced date-fns 4). The one
+ * thing it can't give back is implicit form submission.
  *
  * **`accent` and `danger`** are flat: a solid fill, a real `<button>`, nothing
  * stacked behind the label. This is the library's dividing line and it is
@@ -122,7 +119,7 @@ const BUTTON_GLASS = {
 } satisfies Partial<LiquiGlassProps>;
 
 export interface ButtonProps
-  extends BaseButton.Props,
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof solidButtonVariants> {
   /**
    * Overrides for the underlying glass surface (radius, refraction, bezel…).
@@ -141,12 +138,17 @@ export function Button({
   glass,
   className,
   style,
+  type = 'button',
+  disabled,
   ...props
 }: ButtonProps) {
   if (variant !== 'glass') {
     return (
-      <BaseButton
+      <button
         {...props}
+        type={type}
+        disabled={disabled}
+        data-disabled={disabled ? '' : undefined}
         // The glass variant's corner, drawn in CSS: see `lq-squircle` in the
         // kernel's glass.css.
         style={{
@@ -159,19 +161,31 @@ export function Button({
     );
   }
 
+  const { onClick, onKeyDown, ...rest } = props;
   return (
-    <BaseButton
-      {...props}
+    <LiquiGlass
+      {...(rest as unknown as React.HTMLAttributes<HTMLDivElement>)}
+      {...BUTTON_GLASS}
+      {...glass}
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled || undefined}
+      data-disabled={disabled ? '' : undefined}
       style={style}
-      nativeButton={false}
       className={cn(glassButtonVariants(), className)}
-      render={
-        <LiquiGlass
-          {...BUTTON_GLASS}
-          {...glass}
-          contentClassName={glassButtonContentVariants({ size })}
-        />
-      }
+      contentClassName={glassButtonContentVariants({ size })}
+      onClick={(event) => {
+        if (disabled) return;
+        onClick?.(event as unknown as React.MouseEvent<HTMLButtonElement>);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event as unknown as React.KeyboardEvent<HTMLButtonElement>);
+        if (disabled || event.defaultPrevented) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).click();
+        }
+      }}
     />
   );
 }

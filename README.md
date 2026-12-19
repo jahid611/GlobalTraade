@@ -14,7 +14,7 @@ A full-stack B2B marketplace platform built for international trade, featuring r
 | Payments | Stripe |
 | i18n | i18next / react-i18next |
 | 3D | Three.js / React Three Fiber |
-| Deployment | Docker + Google Cloud Run |
+| Deployment | Cloudflare Pages (GitHub Actions, `.github/workflows/deploy.yml`) |
 
 ---
 
@@ -37,7 +37,7 @@ A full-stack B2B marketplace platform built for international trade, featuring r
 ### Prerequisites
 
 - Node.js ≥ 18
-- pnpm (`npm install -g pnpm`)
+- npm (the only package manager: `package-lock.json`)
 - A [Supabase](https://supabase.com) project
 
 ### Installation
@@ -48,7 +48,7 @@ git clone <your-repo-url>
 cd Globly3-1
 
 # Install dependencies
-pnpm install
+npm ci
 
 # Set up environment variables
 cp .env.example .env.local
@@ -58,7 +58,7 @@ cp .env.example .env.local
 # Execute setup_database.sql then setup_vdr.sql in your Supabase SQL editor
 
 # Start the dev server
-pnpm dev
+npm run dev
 ```
 
 ### Environment Variables
@@ -71,17 +71,11 @@ VITE_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
 
 ---
 
-## 🐳 Docker / Production
+## 🚀 Production
 
-```bash
-# Build Docker image
-docker build -t Globly .
-
-# Run container
-docker run -p 8080:8080 Globly
-```
-
-Cloud Run deployment is handled via `cloudbuild.yaml`.
+Every push to `main` runs the checks (types, tests, build) and then publishes
+`dist/` to Cloudflare Pages (`.github/workflows/deploy.yml`). Security headers
+live in `public/_headers`, Cloudflare Pages Functions in `functions/`.
 
 ---
 

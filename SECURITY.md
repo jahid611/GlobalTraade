@@ -5,7 +5,7 @@
 
 ## Architecture et frontières de confiance
 
-- **Front** : React/Vite servi par Vercel (`globaltrade-six.vercel.app`). Aucune
+- **Front** : React/Vite servi par Cloudflare Pages (`globly.fr`). Aucune
   logique de sécurité ne fait foi côté client : tout ce que le front masque est
   aussi refusé par le serveur.
 - **Base** : Supabase (PostgreSQL + PostgREST). L'API REST est publique avec la
