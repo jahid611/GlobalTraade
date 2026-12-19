@@ -91,12 +91,12 @@ export type RenderOptions = {
 
 /** Textes fixes du gabarit, dans la langue du destinataire. */
 export const LAYOUT_TEXTS = {
-  fr: { tagline: "Céder et reprendre une entreprise, simplement.", mySpace: "Mon espace", help: "Aide", write: "Nous écrire", fallback: "Le bouton ne fonctionne pas ? Copiez cette adresse dans votre navigateur :", never: "Globly ne vous demandera jamais votre mot de passe par email.", copy: "Cliquez sur le code pour le copier", or: "ou", see: "Voir", code: "Votre code", manage: "Gérer mes emails" },
-  en: { tagline: "Selling and buying a business, made simple.", mySpace: "My space", help: "Help", write: "Contact us", fallback: "Button not working? Copy this address into your browser:", never: "Globly will never ask for your password by email.", copy: "Click the code to copy it", or: "or", see: "View", code: "Your code", manage: "Manage my emails" },
-  es: { tagline: "Vender y comprar una empresa, de forma sencilla.", mySpace: "Mi espacio", help: "Ayuda", write: "Escríbanos", fallback: "¿El botón no funciona? Copie esta dirección en su navegador:", never: "Globly nunca le pedirá su contraseña por correo.", copy: "Haga clic en el código para copiarlo", or: "o", see: "Ver", code: "Su código", manage: "Gestionar mis correos" },
-  it: { tagline: "Cedere e rilevare un'azienda, semplicemente.", mySpace: "Il mio spazio", help: "Aiuto", write: "Scriveteci", fallback: "Il pulsante non funziona? Copi questo indirizzo nel browser:", never: "Globly non le chiederà mai la password via email.", copy: "Clicchi sul codice per copiarlo", or: "oppure", see: "Vedi", code: "Il suo codice", manage: "Gestisci le mie email" },
-  pt: { tagline: "Vender e comprar uma empresa, de forma simples.", mySpace: "O meu espaço", help: "Ajuda", write: "Escreva-nos", fallback: "O botão não funciona? Copie este endereço para o seu navegador:", never: "A Globly nunca lhe pedirá a palavra-passe por email.", copy: "Clique no código para o copiar", or: "ou", see: "Ver", code: "O seu código", manage: "Gerir os meus emails" },
-  de: { tagline: "Unternehmen verkaufen und übernehmen – ganz einfach.", mySpace: "Mein Bereich", help: "Hilfe", write: "Schreiben Sie uns", fallback: "Die Schaltfläche funktioniert nicht? Kopieren Sie diese Adresse in Ihren Browser:", never: "Globly wird Sie nie per E-Mail nach Ihrem Passwort fragen.", copy: "Klicken Sie auf den Code, um ihn zu kopieren", or: "oder", see: "Ansehen", code: "Ihr Code", manage: "Meine E-Mails verwalten" },
+  fr: { tagline: "Céder et reprendre une entreprise, simplement.", mySpace: "Mon espace", help: "Aide", write: "Nous écrire", fallback: "Le bouton ne fonctionne pas ? Copiez cette adresse dans votre navigateur :", never: "Globly ne vous demandera jamais votre mot de passe par email.", orCode: "ou tapez ce code sur Globly :", or: "ou", see: "Voir", code: "Votre code", manage: "Gérer mes emails" },
+  en: { tagline: "Selling and buying a business, made simple.", mySpace: "My space", help: "Help", write: "Contact us", fallback: "Button not working? Copy this address into your browser:", never: "Globly will never ask for your password by email.", orCode: "or type this code on Globly:", or: "or", see: "View", code: "Your code", manage: "Manage my emails" },
+  es: { tagline: "Vender y comprar una empresa, de forma sencilla.", mySpace: "Mi espacio", help: "Ayuda", write: "Escríbanos", fallback: "¿El botón no funciona? Copie esta dirección en su navegador:", never: "Globly nunca le pedirá su contraseña por correo.", orCode: "o escriba este código en Globly:", or: "o", see: "Ver", code: "Su código", manage: "Gestionar mis correos" },
+  it: { tagline: "Cedere e rilevare un'azienda, semplicemente.", mySpace: "Il mio spazio", help: "Aiuto", write: "Scriveteci", fallback: "Il pulsante non funziona? Copi questo indirizzo nel browser:", never: "Globly non le chiederà mai la password via email.", orCode: "oppure digiti questo codice su Globly:", or: "oppure", see: "Vedi", code: "Il suo codice", manage: "Gestisci le mie email" },
+  pt: { tagline: "Vender e comprar uma empresa, de forma simples.", mySpace: "O meu espaço", help: "Ajuda", write: "Escreva-nos", fallback: "O botão não funciona? Copie este endereço para o seu navegador:", never: "A Globly nunca lhe pedirá a palavra-passe por email.", orCode: "ou escreva este código na Globly:", or: "ou", see: "Ver", code: "O seu código", manage: "Gerir os meus emails" },
+  de: { tagline: "Unternehmen verkaufen und übernehmen – ganz einfach.", mySpace: "Mein Bereich", help: "Hilfe", write: "Schreiben Sie uns", fallback: "Die Schaltfläche funktioniert nicht? Kopieren Sie diese Adresse in Ihren Browser:", never: "Globly wird Sie nie per E-Mail nach Ihrem Passwort fragen.", orCode: "oder geben Sie diesen Code bei Globly ein:", or: "oder", see: "Ansehen", code: "Ihr Code", manage: "Meine E-Mails verwalten" },
 } as const;
 type LayoutLang = keyof typeof LAYOUT_TEXTS;
 const lt = (lang?: string) => LAYOUT_TEXTS[(lang && lang in LAYOUT_TEXTS ? lang : "fr") as LayoutLang];
@@ -126,13 +126,18 @@ function block(b: Block, T: ReturnType<typeof lt>): string {
         ${b.author ? `<p style="margin:0 0 6px;font-family:${FONT_BODY};font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${BRAND.violetDeep};">${esc(b.author)}</p>` : ""}
         <p style="margin:0;font-family:${FONT_BODY};font-size:17px;line-height:1.6;color:${BRAND.ink};">${rich(b.text)}</p>
       </td></tr></table>`;
-    case "code":
-      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;"><tr><td align="center" style="background:${BRAND.violetSoft};border:2px dashed #C9C6F7;border-radius:18px;padding:22px 12px;">
-        <p style="margin:0;font-family:${FONT_TITLE};font-size:40px;font-weight:700;letter-spacing:12px;color:${BRAND.ink};padding-left:12px;-webkit-user-select:all;user-select:all;">${esc(b.code)}</p>
-        <p style="margin:8px 0 0;font-family:${FONT_BODY};font-size:13px;font-weight:600;color:${BRAND.violetDeep};">${esc(T.copy)}</p>
-        ${b.hint ? `<p style="margin:6px 0 0;font-family:${FONT_BODY};font-size:14px;color:${BRAND.muted};">${esc(b.hint)}</p>` : ""}
-      </td></tr></table>
-      ${b.oneClick ? `<p style="margin:-8px 0 22px;text-align:center;font-family:${FONT_BODY};font-size:15px;color:${BRAND.muted};">${esc(T.or)}&nbsp; <a href="${esc(b.oneClick.url)}" style="color:${BRAND.violet};font-weight:700;text-decoration:underline;">${esc(b.oneClick.label)}</a></p>` : ""}`;
+    case "code": {
+      // Pas de « copier » possible dans un mail (aucun script) : le bouton valide
+      // en un clic ; le code reste affiché en grand pour qui préfère le taper.
+      const codeBox = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;"><tr><td align="center" style="background:${BRAND.violetSoft};border:2px dashed #C9C6F7;border-radius:18px;padding:22px 12px;">
+        <p style="margin:0;font-family:${FONT_TITLE};font-size:40px;font-weight:700;letter-spacing:12px;color:${BRAND.ink};padding-left:12px;">${esc(b.code)}</p>
+        ${b.hint ? `<p style="margin:8px 0 0;font-family:${FONT_BODY};font-size:14px;color:${BRAND.muted};">${esc(b.hint)}</p>` : ""}
+      </td></tr></table>`;
+      if (!b.oneClick) return codeBox;
+      return `${button(b.oneClick.label, b.oneClick.url)}
+      <p style="margin:22px 0 12px;text-align:center;font-family:${FONT_BODY};font-size:15px;color:${BRAND.muted};">${esc(T.orCode)}</p>
+      ${codeBox}`;
+    }
     case "figure":
       return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;"><tr><td style="background:${BRAND.night};border-radius:18px;padding:22px 24px;">
         <p style="margin:0 0 6px;font-family:${FONT_BODY};font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A9A6F5;">${esc(b.label)}</p>

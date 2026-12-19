@@ -19,11 +19,11 @@ const items: Item[] = [
     target: "Pas de bouton : la personne tape le code sur la page d'inscription restée ouverte.",
     content: {
       preheader: "Tapez ce code sur Globly pour activer votre compte. Il est valable 1 heure.",
-      eyebrow: "Inscription", title: "Votre code de confirmation", mascot: "cle",
+      eyebrow: "Inscription", title: "Activez votre compte", mascot: "cle",
       greeting: "Bienvenue sur Globly,",
       blocks: [
-        { type: "text", text: "Pour activer votre compte, tapez ce code à 6 chiffres sur la page d'inscription :" },
-        { type: "code", code: "482913", hint: "Valable 1 heure", oneClick: { label: "valider mon compte en un clic, sans taper le code", url: `${SITE}/login?token_hash=…&type=signup` } },
+        { type: "text", text: "Il ne reste qu'une étape : appuyez sur le bouton ci-dessous pour activer votre compte." },
+        { type: "code", code: "482913", hint: "Code valable 1 heure", oneClick: { label: "Activer mon compte", url: `${SITE}/login?token_hash=…&type=signup` } },
         { type: "text", text: "Vous n'avez pas créé de compte ? Ignorez simplement ce message : rien ne sera activé." },
       ],
       reassurance: "Ne communiquez jamais ce code, même à quelqu'un qui se présente comme Globly.",

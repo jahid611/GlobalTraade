@@ -359,9 +359,35 @@ export default function Login() {
     navigate(returnTo, { replace: true });
   };
 
+  // Compte déjà activé ailleurs (bouton du mail ouvert sur le téléphone, par
+  // exemple) : on ouvre la session ici au lieu d'attendre un code inutile.
+  const enterIfActivated = async () => {
+    if (!codeEmail || !password) return false;
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email: codeEmail, password });
+    if (signInError) return false;
+    setCodeEmail(null);
+    showSuccess(t('auth.account_confirmed', 'Votre compte est activé. Bienvenue sur Globly !') as string);
+    navigate(returnTo, { replace: true });
+    return true;
+  };
+
+  // Retour sur cet onglet après avoir cliqué sur le bouton du mail.
+  useEffect(() => {
+    if (!codeEmail) return;
+    const onFocus = () => { if (document.visibilityState === 'visible') void enterIfActivated(); };
+    document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', onFocus);
+      window.removeEventListener('focus', onFocus);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [codeEmail, password]);
+
   const resendCode = async () => {
     if (!codeEmail) return;
     setError("");
+    if (await enterIfActivated()) return;
     const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: codeEmail });
     if (resendError) { setError(authErrorMessage(resendError)); return; }
     setResent(true);
