@@ -104,6 +104,10 @@ export type MessageTexts = {
   intro: string;            // {listing}
   introNoListing: string;
   cta: string;
+  offerSubject: string;     // {sender}
+  offerTitle: string;       // {sender}
+  offerIntro: string;       // {amount}
+  footer: string;           // pied de mail : comment couper ces mails
 };
 
 export const MESSAGE_TEXTS: Record<Lang, MessageTexts> = {
@@ -112,54 +116,78 @@ export const MESSAGE_TEXTS: Record<Lang, MessageTexts> = {
     subjectNoListing: "Nouveau message pour une annonce",
     senderFallback: "Un membre",
     title: "Nouveau message de {sender}",
-    intro: "Vous avez reçu une réponse concernant votre annonce {listing}.",
-    introNoListing: "Vous avez reçu une réponse concernant votre annonce.",
+    intro: "Vous avez reçu un message à propos de l'annonce {listing}.",
+    introNoListing: "Vous avez reçu un message sur Globly.",
     cta: "Répondre au message",
+    offerSubject: "Nouvelle offre de {sender}",
+    offerTitle: "{sender} vous a fait une offre",
+    offerIntro: "Montant proposé : {amount}. Consultez-la et répondez depuis votre messagerie.",
+    footer: "Vous recevez ce mail car vous êtes membre de Globly. Vous pouvez couper ces notifications dans vos paramètres.",
   },
   en: {
     subject: "New message about {listing}",
     subjectNoListing: "New message about a listing",
     senderFallback: "A member",
     title: "New message from {sender}",
-    intro: "You have received a reply about your listing {listing}.",
-    introNoListing: "You have received a reply about your listing.",
+    intro: "You have received a message about the listing {listing}.",
+    introNoListing: "You have received a message on Globly.",
     cta: "Reply to the message",
+    offerSubject: "New offer from {sender}",
+    offerTitle: "{sender} has made you an offer",
+    offerIntro: "Amount offered: {amount}. View it and reply from your inbox.",
+    footer: "You are receiving this email because you are a Globly member. You can turn these notifications off in your settings.",
   },
   es: {
     subject: "Nuevo mensaje sobre {listing}",
     subjectNoListing: "Nuevo mensaje sobre un anuncio",
     senderFallback: "Un miembro",
     title: "Nuevo mensaje de {sender}",
-    intro: "Ha recibido una respuesta sobre su anuncio {listing}.",
-    introNoListing: "Ha recibido una respuesta sobre su anuncio.",
+    intro: "Ha recibido un mensaje sobre el anuncio {listing}.",
+    introNoListing: "Ha recibido un mensaje en Globly.",
     cta: "Responder al mensaje",
+    offerSubject: "Nueva oferta de {sender}",
+    offerTitle: "{sender} le ha hecho una oferta",
+    offerIntro: "Importe propuesto: {amount}. Consúltela y responda desde su mensajería.",
+    footer: "Recibe este correo porque es miembro de Globly. Puede desactivar estas notificaciones en sus ajustes.",
   },
   it: {
     subject: "Nuovo messaggio per {listing}",
     subjectNoListing: "Nuovo messaggio per un annuncio",
     senderFallback: "Un membro",
     title: "Nuovo messaggio da {sender}",
-    intro: "Ha ricevuto una risposta riguardo al Suo annuncio {listing}.",
-    introNoListing: "Ha ricevuto una risposta riguardo al Suo annuncio.",
+    intro: "Ha ricevuto un messaggio riguardo all'annuncio {listing}.",
+    introNoListing: "Ha ricevuto un messaggio su Globly.",
     cta: "Rispondere al messaggio",
+    offerSubject: "Nuova offerta da {sender}",
+    offerTitle: "{sender} Le ha fatto un'offerta",
+    offerIntro: "Importo proposto: {amount}. La consulti e risponda dalla Sua messaggistica.",
+    footer: "Riceve questa email perché è membro di Globly. Può disattivare queste notifiche nelle impostazioni.",
   },
   pt: {
     subject: "Nova mensagem sobre {listing}",
     subjectNoListing: "Nova mensagem sobre um anúncio",
     senderFallback: "Um membro",
     title: "Nova mensagem de {sender}",
-    intro: "Recebeu uma resposta sobre o seu anúncio {listing}.",
-    introNoListing: "Recebeu uma resposta sobre o seu anúncio.",
+    intro: "Recebeu uma mensagem sobre o anúncio {listing}.",
+    introNoListing: "Recebeu uma mensagem na Globly.",
     cta: "Responder à mensagem",
+    offerSubject: "Nova oferta de {sender}",
+    offerTitle: "{sender} fez-lhe uma oferta",
+    offerIntro: "Montante proposto: {amount}. Consulte-a e responda a partir das suas mensagens.",
+    footer: "Recebe este email porque é membro da Globly. Pode desativar estas notificações nas suas definições.",
   },
   de: {
     subject: "Neue Nachricht zu {listing}",
     subjectNoListing: "Neue Nachricht zu einem Inserat",
     senderFallback: "Ein Mitglied",
     title: "Neue Nachricht von {sender}",
-    intro: "Sie haben eine Antwort zu Ihrem Inserat {listing} erhalten.",
-    introNoListing: "Sie haben eine Antwort zu Ihrem Inserat erhalten.",
+    intro: "Sie haben eine Nachricht zum Inserat {listing} erhalten.",
+    introNoListing: "Sie haben eine Nachricht auf Globly erhalten.",
     cta: "Auf die Nachricht antworten",
+    offerSubject: "Neues Angebot von {sender}",
+    offerTitle: "{sender} hat Ihnen ein Angebot gemacht",
+    offerIntro: "Angebotener Betrag: {amount}. Sehen Sie es sich an und antworten Sie über Ihre Nachrichten.",
+    footer: "Sie erhalten diese E-Mail, weil Sie Mitglied bei Globly sind. Sie können diese Benachrichtigungen in Ihren Einstellungen deaktivieren.",
   },
 };
 
@@ -716,6 +744,69 @@ export const PROSPECT_TEXTS: Record<Lang, ProspectTexts> = {
   de: { optOut: "Sie können jeder weiteren Kontaktaufnahme widersprechen, indem Sie auf diese E-Mail einfach mit „STOP“ antworten." },
 };
 
+// ---------------------------------------------------------------------------
+// notify-event : mises en relation, accord de confidentialité, accès projet
+// ---------------------------------------------------------------------------
+
+export const EVENT_KINDS = ["connection_request", "connection_accepted", "nda_signed", "project_access_request"] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+export const isEventKind = (k: unknown): k is EventKind => (EVENT_KINDS as readonly unknown[]).includes(k);
+
+export type EventKindTexts = { subject: string; title: string; body: string; cta: string };
+export type EventTexts = Record<EventKind, EventKindTexts> & { memberFallback: string; footer: string };
+
+// {member} = nom du membre à l'origine de l'événement, {target} = annonce ou projet.
+export const EVENT_TEXTS: Record<Lang, EventTexts> = {
+  fr: {
+    memberFallback: "Un membre",
+    footer: "Vous recevez ce mail car vous êtes membre de Globly. Vous pouvez couper ces notifications dans vos paramètres.",
+    connection_request: { subject: "{member} souhaite se mettre en relation", title: "Nouvelle demande de mise en relation", body: "{member} souhaite se mettre en relation avec vous sur Globly.", cta: "Voir la demande" },
+    connection_accepted: { subject: "{member} a accepté votre demande", title: "Mise en relation acceptée", body: "{member} a accepté votre demande de mise en relation. Vous pouvez maintenant échanger directement.", cta: "Écrire un message" },
+    nda_signed: { subject: "Accord de confidentialité signé pour {target}", title: "Un repreneur consulte votre salle de données", body: "{member} a signé l'accord de confidentialité de l'annonce {target} et a désormais accès à vos documents. Vous pouvez retirer cet accès à tout moment.", cta: "Gérer les accès" },
+    project_access_request: { subject: "Demande d'accès à votre projet {target}", title: "Nouvelle demande d'accès", body: "{member} demande l'accès aux informations de votre projet {target}.", cta: "Répondre à la demande" },
+  },
+  en: {
+    memberFallback: "A member",
+    footer: "You are receiving this email because you are a Globly member. You can turn these notifications off in your settings.",
+    connection_request: { subject: "{member} would like to connect", title: "New connection request", body: "{member} would like to connect with you on Globly.", cta: "View the request" },
+    connection_accepted: { subject: "{member} accepted your request", title: "Connection accepted", body: "{member} accepted your connection request. You can now talk directly.", cta: "Send a message" },
+    nda_signed: { subject: "Confidentiality agreement signed for {target}", title: "A buyer is viewing your data room", body: "{member} signed the confidentiality agreement for the listing {target} and can now see your documents. You can remove this access at any time.", cta: "Manage access" },
+    project_access_request: { subject: "Access request for your project {target}", title: "New access request", body: "{member} is asking for access to the details of your project {target}.", cta: "Reply to the request" },
+  },
+  es: {
+    memberFallback: "Un miembro",
+    footer: "Recibe este correo porque es miembro de Globly. Puede desactivar estas notificaciones en sus ajustes.",
+    connection_request: { subject: "{member} desea ponerse en contacto", title: "Nueva solicitud de contacto", body: "{member} desea ponerse en contacto con usted en Globly.", cta: "Ver la solicitud" },
+    connection_accepted: { subject: "{member} ha aceptado su solicitud", title: "Contacto aceptado", body: "{member} ha aceptado su solicitud de contacto. Ya pueden hablar directamente.", cta: "Escribir un mensaje" },
+    nda_signed: { subject: "Acuerdo de confidencialidad firmado para {target}", title: "Un comprador consulta su sala de datos", body: "{member} ha firmado el acuerdo de confidencialidad del anuncio {target} y ya tiene acceso a sus documentos. Puede retirar este acceso en cualquier momento.", cta: "Gestionar los accesos" },
+    project_access_request: { subject: "Solicitud de acceso a su proyecto {target}", title: "Nueva solicitud de acceso", body: "{member} solicita acceso a la información de su proyecto {target}.", cta: "Responder a la solicitud" },
+  },
+  it: {
+    memberFallback: "Un membro",
+    footer: "Riceve questa email perché è membro di Globly. Può disattivare queste notifiche nelle impostazioni.",
+    connection_request: { subject: "{member} desidera mettersi in contatto", title: "Nuova richiesta di contatto", body: "{member} desidera mettersi in contatto con Lei su Globly.", cta: "Vedere la richiesta" },
+    connection_accepted: { subject: "{member} ha accettato la Sua richiesta", title: "Contatto accettato", body: "{member} ha accettato la Sua richiesta di contatto. Ora potete scrivervi direttamente.", cta: "Scrivere un messaggio" },
+    nda_signed: { subject: "Accordo di riservatezza firmato per {target}", title: "Un acquirente consulta la Sua data room", body: "{member} ha firmato l'accordo di riservatezza dell'annuncio {target} e ora ha accesso ai Suoi documenti. Può revocare questo accesso in qualsiasi momento.", cta: "Gestire gli accessi" },
+    project_access_request: { subject: "Richiesta di accesso al Suo progetto {target}", title: "Nuova richiesta di accesso", body: "{member} chiede l'accesso alle informazioni del Suo progetto {target}.", cta: "Rispondere alla richiesta" },
+  },
+  pt: {
+    memberFallback: "Um membro",
+    footer: "Recebe este email porque é membro da Globly. Pode desativar estas notificações nas suas definições.",
+    connection_request: { subject: "{member} pretende entrar em contacto", title: "Novo pedido de contacto", body: "{member} pretende entrar em contacto consigo na Globly.", cta: "Ver o pedido" },
+    connection_accepted: { subject: "{member} aceitou o seu pedido", title: "Contacto aceite", body: "{member} aceitou o seu pedido de contacto. Já podem falar diretamente.", cta: "Escrever uma mensagem" },
+    nda_signed: { subject: "Acordo de confidencialidade assinado para {target}", title: "Um comprador está a consultar a sua sala de dados", body: "{member} assinou o acordo de confidencialidade do anúncio {target} e tem agora acesso aos seus documentos. Pode retirar este acesso a qualquer momento.", cta: "Gerir os acessos" },
+    project_access_request: { subject: "Pedido de acesso ao seu projeto {target}", title: "Novo pedido de acesso", body: "{member} pede acesso às informações do seu projeto {target}.", cta: "Responder ao pedido" },
+  },
+  de: {
+    memberFallback: "Ein Mitglied",
+    footer: "Sie erhalten diese E-Mail, weil Sie Mitglied bei Globly sind. Sie können diese Benachrichtigungen in Ihren Einstellungen deaktivieren.",
+    connection_request: { subject: "{member} möchte sich mit Ihnen vernetzen", title: "Neue Kontaktanfrage", body: "{member} möchte sich auf Globly mit Ihnen vernetzen.", cta: "Anfrage ansehen" },
+    connection_accepted: { subject: "{member} hat Ihre Anfrage angenommen", title: "Kontakt angenommen", body: "{member} hat Ihre Kontaktanfrage angenommen. Sie können jetzt direkt schreiben.", cta: "Nachricht schreiben" },
+    nda_signed: { subject: "Vertraulichkeitsvereinbarung für {target} unterzeichnet", title: "Ein Käufer sieht Ihren Datenraum ein", body: "{member} hat die Vertraulichkeitsvereinbarung für das Inserat {target} unterzeichnet und hat nun Zugriff auf Ihre Dokumente. Sie können diesen Zugriff jederzeit entziehen.", cta: "Zugriffe verwalten" },
+    project_access_request: { subject: "Zugriffsanfrage für Ihr Projekt {target}", title: "Neue Zugriffsanfrage", body: "{member} bittet um Zugriff auf die Informationen Ihres Projekts {target}.", cta: "Auf die Anfrage antworten" },
+  },
+};
+
 /** Tous les textes, par e-mail puis par langue (parcouru par le test de complétude). */
 export const EMAIL_TEXTS = {
   message: MESSAGE_TEXTS,
@@ -723,4 +814,5 @@ export const EMAIL_TEXTS = {
   renewal: RENEWAL_TEXTS,
   digest: DIGEST_TEXTS,
   prospect: PROSPECT_TEXTS,
+  event: EVENT_TEXTS,
 } as const;

@@ -687,6 +687,8 @@ export const core: Record<string, string> = {
   "crm.mail.send_soon": "El envío automático estará disponible pronto.",
   "settings.email_alerts": "Avisarme por correo",
   "settings.email_alerts_hint": "Un correo cuando una nueva empresa coincida con sus criterios.",
+  "settings.email_activity": "Avisarme de mi actividad por correo",
+  "settings.email_activity_hint": "Un correo por un nuevo mensaje, una oferta, un contacto o un acceso a sus documentos.",
   "settings.logout": "Cerrar sesión",
   "settings.unsaved_title": "Cambios sin guardar",
   "settings.unsaved_desc": "¿Desea guardar sus cambios antes de salir?",

@@ -60,6 +60,7 @@ export default function Settings() {
   const [showPhone, setShowPhone] = useState(false);
   // Résumé email quotidien des nouvelles annonces correspondant aux critères
   const [emailAlerts, setEmailAlerts] = useState(true);
+  const [emailNotifications, setEmailNotifications] = useState(true);
   const [avatarBase64, setAvatarBase64] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [initialData, setInitialData] = useState<any>(null);
@@ -87,6 +88,7 @@ export default function Settings() {
         show_email: profile?.show_email || false,
         show_phone: profile?.show_phone || false,
         email_alerts: profile?.email_alerts !== false,
+        email_notifications: profile?.email_notifications !== false,
         avatar_url: profile?.avatar_url || metadata.avatar_url || metadata.picture || null,
       };
       // Anciennes saisies libres comprises : `parseBuyerProject` les relit.
@@ -111,6 +113,7 @@ export default function Settings() {
       setShowEmail(data.show_email);
       setShowPhone(data.show_phone);
       setEmailAlerts(data.email_alerts);
+      setEmailNotifications(data.email_notifications);
       setAvatarBase64(data.avatar_url);
       setProject(loadedProject);
       setInitialProject(loadedProject);
@@ -135,6 +138,7 @@ export default function Settings() {
       effectiveShowEmail !== initialData.show_email ||
       effectiveShowPhone !== initialData.show_phone ||
       emailAlerts !== initialData.email_alerts ||
+      emailNotifications !== initialData.email_notifications ||
       avatarBase64 !== initialData.avatar_url ||
       projectKey(project) !== projectKey(initialProject)
     );
@@ -165,6 +169,7 @@ export default function Settings() {
         show_email: effectiveShowEmail,
         show_phone: effectiveShowPhone,
         email_alerts: emailAlerts,
+        email_notifications: emailNotifications,
         avatar_url: avatarUrl
       };
 
@@ -218,7 +223,7 @@ export default function Settings() {
       if (avatarFile) { setAvatarBase64(avatarUrl); setAvatarFile(null); }
       setShowEmail(effectiveShowEmail);
       setShowPhone(effectiveShowPhone);
-      setInitialData({ ...authPayload, email_alerts: emailAlerts, avatar_url: avatarUrl });
+      setInitialData({ ...authPayload, email_alerts: emailAlerts, email_notifications: emailNotifications, avatar_url: avatarUrl });
       // Le formulaire repart de ce qui est réellement enregistré : une ancienne
       // saisie libre qui vient d'être normalisée n'est plus signalée.
       const reloaded = parseBuyerProject(saved);
@@ -531,6 +536,12 @@ export default function Settings() {
                 hint={t('settings.email_alerts_hint', 'Un email quand une nouvelle entreprise correspond à vos critères.')}
                 active={emailAlerts}
                 onToggle={() => setEmailAlerts(!emailAlerts)}
+              />
+              <ToggleRow
+                title={t('settings.email_activity', 'Me prévenir de mon activité par email')}
+                hint={t('settings.email_activity_hint', 'Un email pour un nouveau message, une offre, une mise en relation ou un accès à vos documents.')}
+                active={emailNotifications}
+                onToggle={() => setEmailNotifications(!emailNotifications)}
               />
             </SectionCard>
 
