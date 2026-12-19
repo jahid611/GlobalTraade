@@ -27,7 +27,7 @@ import { SearchAdsBoard } from '@/components/SearchAdsBoard';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/components/AuthProvider';
 import { isBoosted } from '@/services/boostService';
-import { checkPublicationQuota } from '@/services/planService';
+import { checkPublicationQuota, type PublicationQuota } from '@/services/planService';
 import { UpgradeModal } from '@/components/UpgradeModal';
 
 const DEFAULT_FILTERS: FilterState = {
@@ -81,7 +81,7 @@ export default function Marketplace() {
 
   const [mode, setMode] = useState<'listings' | 'search_ads'>('listings');
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [upgrade, setUpgrade] = useState<{ open: boolean; msg?: string }>({ open: false });
+  const [upgrade, setUpgrade] = useState<{ open: boolean; quota?: PublicationQuota }>({ open: false });
 
   // Vérifie le quota d'annonces AVANT d'ouvrir le formulaire : si atteint, on
   // n'ouvre pas — on propose de passer en Business (beau message).
@@ -89,7 +89,7 @@ export default function Marketplace() {
     if (!user) return navigate('/login');
     const q = await checkPublicationQuota(user.id);
     if (!q.allowed) {
-      setUpgrade({ open: true, msg: `Vous avez atteint votre limite de ${q.limit} annonce${q.limit > 1 ? 's' : ''} active${q.limit > 1 ? 's' : ''}. Passez en Business pour publier sans limite.` });
+      setUpgrade({ open: true, quota: q });
       return;
     }
     setIsFormOpen(true);
@@ -592,7 +592,7 @@ export default function Marketplace() {
       />
 
       <UpgradeModal isOpen={upgrade.open} onClose={() => setUpgrade({ open: false })}
-        title="Limite d'annonces atteinte" message={upgrade.msg} />
+        quota={upgrade.quota} />
     </div>
   );
 }

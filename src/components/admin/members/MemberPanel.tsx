@@ -3,6 +3,7 @@
 // La fiche d'un membre : tout ce que l'on sait de lui, et les actions possibles.
 // Chaque action passe par une fenêtre de confirmation, puis par la base.
 
+import { Dropdown } from "@/components/PickerKit";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -99,9 +100,8 @@ function Actions({ detail, userId, name }: { detail: AdminUserDetail; userId: st
         <label htmlFor="member-level" className="flex items-center gap-2 text-sm font-medium text-white"><Medal size={17} /> Niveau du repreneur</label>
         <p className="text-[13px] text-white/60 mt-1">Niveau actuel : {buyerLevelLabel(profile.buyer_level)}. Il s'affiche en pastille sur son profil.</p>
         <div className="flex flex-col sm:flex-row gap-2 mt-2.5">
-          <select id="member-level" value={level} onChange={(e) => setLevel(e.target.value)} className={`${inputCls} bg-[#232229] sm:max-w-xs`}>
-            {BUYER_LEVELS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
-          </select>
+          <Dropdown value={level} onChange={setLevel} options={BUYER_LEVELS.map((l) => ({ value: l.value, label: l.label }))}
+            className="w-full sm:max-w-xs" buttonClassName={`${inputCls} flex items-center justify-between gap-2 bg-[#232229]`} />
           <button type="button" className={btn} disabled={level === (profile.buyer_level || "profil_cree")} onClick={() => setAsk({ kind: "level", level })}>Appliquer ce niveau</button>
         </div>
       </div>

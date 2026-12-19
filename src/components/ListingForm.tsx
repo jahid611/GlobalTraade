@@ -26,6 +26,7 @@ import { banSearchUrl, mergeSuggestions, nominatimSearchUrl, suggestionFromBan, 
 import { MARKET_CODES, isMarket, marketOf, type Market } from '@/lib/markets';
 import { DEFAULT_COUNTRY, canonicalCountry, countryLabel } from '@/lib/countries';
 import { CountrySelect } from '@/components/CountrySelect';
+import { CountryFlag } from '@/components/CountryFlag';
 import type { Listing } from '@/types/domain';
 
 // Nom d'un pays dans la langue de l'interface (les six langues du site).
@@ -656,21 +657,42 @@ export function ListingForm({ isOpen, onClose, onSuccess, listingToEdit, prefill
                   {/* Pays de l'entreprise : il décide du numéro demandé et de la recherche d'adresse */}
                   <div>
                     <span id="listing-country-label" className={labelClass}>{t('form.country', "Pays de l'entreprise")}</span>
-                    <div role="radiogroup" aria-labelledby="listing-country-label" className="flex flex-wrap gap-2.5 mt-3">
+                    {/* Téléphone : un menu déroulant du site (jamais celui du navigateur), pour gagner de la place */}
+                    <Dropdown
+                      className="sm:hidden mt-3"
+                      buttonClassName="w-full flex items-center justify-between gap-2 h-12 px-4 rounded-2xl bg-white/5 border border-white/15 text-white text-base font-light outline-none focus-visible:border-primary"
+                      value={isMarket(country) && !showAllCountries ? country : '__autre'}
+                      onChange={(v) => {
+                        if (v === '__autre') { setShowAllCountries(true); return; }
+                        setShowAllCountries(false); chooseCountry(v);
+                      }}
+                      options={[
+                        ...MARKET_CODES.map((code) => ({ value: code, label: countryName(code, i18n.language), icon: <CountryFlag code={code} className="text-[1.15rem]" /> })),
+                        {
+                          value: '__autre',
+                          label: !isMarket(country) ? countryName(country, i18n.language) : t('form.country_other', 'Autre pays'),
+                          icon: <CountryFlag code={isMarket(country) ? null : country} className="text-[1.15rem]" />,
+                        },
+                      ]}
+                    />
+                    {/* Ordinateur et tablette : les pays en pastilles, avec leur drapeau */}
+                    <div role="radiogroup" aria-labelledby="listing-country-label" className="hidden sm:flex flex-wrap gap-2.5 mt-3">
                       {MARKET_CODES.map((code) => (
                         <button
                           key={code} type="button" role="radio" aria-checked={country === code}
                           onClick={() => { setShowAllCountries(false); chooseCountry(code); }}
-                          className={`h-11 px-5 rounded-full border text-sm sm:text-base font-light transition-colors ${country === code ? 'bg-primary/20 border-primary text-white' : 'bg-white/5 border-white/15 text-white/75 hover:border-white/40 hover:text-white'}`}
+                          className={`h-11 pl-3.5 pr-5 rounded-full border text-sm sm:text-base font-light transition-colors inline-flex items-center gap-2 ${country === code ? 'bg-primary/20 border-primary text-white' : 'bg-white/5 border-white/15 text-white/75 hover:border-white/40 hover:text-white'}`}
                         >
+                          <CountryFlag code={code} className="text-[1.15rem]" />
                           {countryName(code, i18n.language)}
                         </button>
                       ))}
                       <button
                         type="button" role="radio" aria-checked={!isMarket(country)}
                         onClick={() => setShowAllCountries(true)}
-                        className={`h-11 px-5 rounded-full border text-sm sm:text-base font-light transition-colors ${!isMarket(country) ? 'bg-primary/20 border-primary text-white' : 'bg-white/5 border-white/15 text-white/75 hover:border-white/40 hover:text-white'}`}
+                        className={`h-11 pl-3.5 pr-5 rounded-full border text-sm sm:text-base font-light transition-colors inline-flex items-center gap-2 ${!isMarket(country) ? 'bg-primary/20 border-primary text-white' : 'bg-white/5 border-white/15 text-white/75 hover:border-white/40 hover:text-white'}`}
                       >
+                        <CountryFlag code={isMarket(country) ? null : country} className="text-[1.15rem]" />
                         {!isMarket(country) ? countryName(country, i18n.language) : t('form.country_other', 'Autre pays')}
                       </button>
                     </div>

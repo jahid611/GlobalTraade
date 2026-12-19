@@ -112,6 +112,20 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
   const dismissing = useRef(false);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  // Glisser du doigt dans la visionneuse photo (téléphone) : à gauche = photo suivante,
+  // à droite = précédente. Un geste surtout vertical ou trop court ne change rien.
+  // La photo suit le doigt (dragX), puis glisse hors de l'écran pendant que la
+  // suivante arrive du côté opposé (slideDir). Sur ordinateur, les flèches
+  // déclenchent le même glissement.
+  const swipeStart = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
+  const stepLightbox = (dir: 1 | -1) => {
+    const n = listing?.image_urls?.length ?? 0;
+    if (n < 2) return;
+    setSlideDir(dir);
+    setLightboxIndex(i => (i === null ? i : (i + dir + n) % n));
+  };
   const [isDataRoomOpen, setIsDataRoomOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [reportText, setReportText] = useState("");
@@ -815,27 +829,62 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
       </div>
 
       {lightboxIndex !== null && listing?.image_urls && (
-        <div key="lightbox" className="fixed inset-0 z-[999] bg-black/80 flex items-center justify-center backdrop-blur-xl">
+        <div
+          key="lightbox"
+          className="fixed inset-0 z-[999] bg-black/80 flex items-center justify-center backdrop-blur-xl touch-pan-y"
+          onTouchStart={(e) => { const t0 = e.touches[0]; swipeStart.current = { x: t0.clientX, y: t0.clientY, horizontal: null }; }}
+          onTouchMove={(e) => {
+            const s0 = swipeStart.current;
+            if (!s0 || listing.image_urls.length < 2) return;
+            const t1 = e.touches[0];
+            const dx = t1.clientX - s0.x, dy = t1.clientY - s0.y;
+            // On décide du sens du geste au premier mouvement net, puis on s'y tient.
+            if (s0.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) s0.horizontal = Math.abs(dx) > Math.abs(dy);
+            if (s0.horizontal) setDragX(dx);
+          }}
+          onTouchEnd={(e) => {
+            const s0 = swipeStart.current; swipeStart.current = null;
+            if (!s0?.horizontal) { setDragX(0); return; }
+            const dx = e.changedTouches[0].clientX - s0.x;
+            if (Math.abs(dx) > 60) stepLightbox(dx < 0 ? 1 : -1);
+            setDragX(0);
+          }}
+        >
           <button onClick={() => setLightboxIndex(null)} className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-white transition-all z-50">
             <X size={24} />
           </button>
           
-          <img 
-            src={listing.image_urls[lightboxIndex]} 
-            alt="Zoom" 
-            className="max-w-[90vw] max-h-[90vh] object-contain select-none drop-shadow-2xl"
-          />
+          <AnimatePresence initial={false} custom={slideDir} mode="popLayout">
+            <motion.img
+              key={lightboxIndex}
+              src={listing.image_urls[lightboxIndex]}
+              alt="Zoom"
+              draggable={false}
+              custom={slideDir}
+              variants={{
+                enter: (d: number) => ({ x: d > 0 ? '70vw' : '-70vw', opacity: 0, scale: 0.96 }),
+                exit: (d: number) => ({ x: d > 0 ? '-70vw' : '70vw', opacity: 0, scale: 0.96 }),
+              }}
+              initial="enter"
+              animate={{ x: dragX, opacity: 1 - Math.min(Math.abs(dragX) / 600, 0.4), scale: 1 }}
+              exit="exit"
+              transition={dragX !== 0
+                ? { duration: 0 }
+                : { x: { type: 'spring', stiffness: 320, damping: 34 }, opacity: { duration: 0.2 }, scale: { duration: 0.25 } }}
+              className="max-w-[90vw] max-h-[90vh] object-contain select-none drop-shadow-2xl"
+            />
+          </AnimatePresence>
 
           {listing.image_urls.length > 1 && (
             <>
               <button 
-                onClick={(e) => { e.stopPropagation(); setLightboxIndex(i => (i === 0 ? listing.image_urls.length - 1 : (i || 1) - 1)); }} 
+                onClick={(e) => { e.stopPropagation(); stepLightbox(-1); }} 
                 className="absolute left-4 sm:left-10 w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center bg-white/5 hover:bg-white/20 rounded-full text-white transition-all z-50"
               >
                 <ChevronLeft size={32} strokeWidth={1} />
               </button>
               <button 
-                onClick={(e) => { e.stopPropagation(); setLightboxIndex(i => (i === listing.image_urls.length - 1 ? 0 : (i || 0) + 1)); }} 
+                onClick={(e) => { e.stopPropagation(); stepLightbox(1); }} 
                 className="absolute right-4 sm:right-10 w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center bg-white/5 hover:bg-white/20 rounded-full text-white transition-all z-50"
               >
                 <ChevronRight size={32} strokeWidth={1} />

@@ -354,6 +354,8 @@ export default function Profile() {
       if (statusError) throw statusError;
       if (updated?.[0]?.kyc_status !== 'pending') throw new Error('kyc_status unchanged');
 
+      // l'équipe Globly reçoit le document par mail, avec la décision en un clic
+      supabase.functions.invoke('kyc-alert', { body: {} }).catch(() => undefined);
       showSuccess(t('kyc.submitted_success'));
       refetch();
     } catch {

@@ -18,6 +18,8 @@ export type SendInput = {
   unsubscribe?: boolean;
   /** catégorie visible dans Resend */
   tag?: string;
+  /** pièces jointes (contenu en base64) */
+  attachments?: { filename: string; content: string; contentType?: string }[];
 };
 
 export type SendResult = { ok: boolean; id?: string; error?: string };
@@ -45,6 +47,7 @@ export async function sendEmail(input: SendInput): Promise<SendResult> {
       text: renderText(input.content, opts),
       headers,
       tags: input.tag ? [{ name: "type", value: input.tag.replace(/[^a-zA-Z0-9_-]/g, "_") }] : undefined,
+      attachments: input.attachments?.map((a) => ({ filename: a.filename, content: a.content, content_type: a.contentType })),
     }),
   });
   const data = await res.json().catch(() => ({}));

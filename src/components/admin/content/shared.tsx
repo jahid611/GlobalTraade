@@ -4,6 +4,7 @@
 // Recherches : exécution d'une action, propriétaire d'une publication, filtres,
 // mise en avant et suppression.
 
+import { Dropdown } from "@/components/PickerKit";
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -104,12 +105,11 @@ export function FilterChips<T extends string>({ label, value, onChange, options 
 
 export function SortSelect<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-white/65 shrink-0">
+    <div className="flex items-center gap-2 text-sm text-white/65 shrink-0">
       <span className="whitespace-nowrap">Trier par</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)} className={`${inputCls} !w-auto pr-8 bg-[#232229]`}>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </label>
+      <Dropdown value={value} onChange={(v) => onChange(v as T)} options={options} className="min-w-[180px]"
+        buttonClassName={`${inputCls} flex items-center justify-between gap-2 bg-[#232229]`} />
+    </div>
   );
 }
 

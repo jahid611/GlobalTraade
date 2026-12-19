@@ -111,6 +111,14 @@ const NIMBUS_CSS = `
 .nv-ico[data-fx="wave"] svg{animation:nvWave .9s ease-in-out both;transform-origin:50% 92%}
 @keyframes nvWave{0%{transform:none}20%{transform:rotate(-15deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(4deg)}100%{transform:translateY(-1px) scale(1.08)}}
 .nimbus-nav[data-compact="true"] .nimbus-item{padding:0 13px}
+/* nom de l'onglet en bulle au survol (barre compacte, souris seulement) */
+.nimbus-tip{position:absolute;top:calc(100% + 10px);left:50%;transform:translate(-50%,-4px);padding:6px 11px;border-radius:10px;
+  background:rgba(23,22,28,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(0,0,0,.45);color:#fff;
+  font-size:12.5px;font-weight:500;line-height:1;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;
+  transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s;z-index:20}
+.nimbus-tip::before{content:"";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:rgba(23,22,28,.96)}
+@media (hover:hover){.nimbus-nav[data-compact="true"] .nimbus-item:hover .nimbus-tip,.nimbus-nav[data-compact="true"] .nimbus-item:focus-visible .nimbus-tip{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:.12s,.12s,0s}}
+@media (prefers-reduced-motion:reduce){.nimbus-tip{transition:none}}
 .nimbus-nav[data-compact="true"] .nimbus-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:520px){.nimbus-nav:not([data-compact="false"]) .nimbus-item{padding:0 13px}.nimbus-nav:not([data-compact="false"]) .nimbus-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){.nv-ico svg,.nv-ico::before,.nv-ico::after,.nv-door{animation:none!important;transition:none}}
@@ -564,7 +572,6 @@ export function LiquidNavbar({
           className: "nimbus-item",
           "aria-current": i === current ? ("page" as const) : undefined,
           "data-tour": it.tour,
-          title: compact ? it.label : undefined,
           onClick: () => select(i),
         }
         const content = (
@@ -575,6 +582,7 @@ export function LiquidNavbar({
               </span>
             )}
             <span className="nimbus-label">{it.label}</span>
+            {compact && <span className="nimbus-tip" aria-hidden="true">{it.label}</span>}
           </>
         )
         return it.href ? (

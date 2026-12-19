@@ -23,7 +23,7 @@ import { useUnreadMessages } from '@/hooks/use-unread-messages';
 import { NotificationsMenu } from '@/components/NotificationsMenu';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/components/AuthProvider';
-import { usePlan, checkPublicationQuota } from '@/services/planService';
+import { usePlan, checkPublicationQuota, type PublicationQuota } from '@/services/planService';
 import { UpgradeModal } from '@/components/UpgradeModal';
 import { useTranslation } from 'react-i18next';
 import { showError } from '@/utils/toast';
@@ -151,12 +151,12 @@ export default function AppMap() {
     if (listing) setSelectedListing(listing);
   };
 
-  const [upgrade, setUpgrade] = useState<{ open: boolean; msg?: string }>({ open: false });
+  const [upgrade, setUpgrade] = useState<{ open: boolean; quota?: PublicationQuota }>({ open: false });
   const handleNewCessionClick = async () => {
     if (!user) return navigate('/login');
     const q = await checkPublicationQuota(user.id);
     if (!q.allowed) {
-      setUpgrade({ open: true, msg: `Vous avez atteint votre limite de ${q.limit} annonce${q.limit > 1 ? 's' : ''} active${q.limit > 1 ? 's' : ''}. Passez en Business pour publier sans limite.` });
+      setUpgrade({ open: true, quota: q });
       return;
     }
     setListingToEdit(null);
@@ -494,7 +494,7 @@ export default function AppMap() {
       <SidebarMessaging isOpen={isSidebarMessagingOpen} onClose={() => setIsSidebarMessagingOpen(false)} user={user} />
 
       <UpgradeModal isOpen={upgrade.open} onClose={() => setUpgrade({ open: false })}
-        title="Limite d'annonces atteinte" message={upgrade.msg} />
+        quota={upgrade.quota} />
 
       <ListingForm
         isOpen={isFormOpen} 

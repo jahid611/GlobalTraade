@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Check, X, FileText, ArrowCounterClockwise, CircleWavyCheck } from "@/components/icons/ph";
 import { supabase } from "@/integrations/supabase/client";
 import { listUsers, decideKyc } from "@/services/adminService";
-import { showError, showSuccess } from "@/utils/toast";
+import { showSuccess } from "@/utils/toast";
 import { Card, ConfirmDialog, Empty, ErrorBox, Loading, Pill, SearchBox, SectionHeader, TONE, btn, fmtDate } from "../ui";
 import { Avatar, FilterTabs, MemberLink, toneBtn, useRefresh } from "./_moderation";
 
@@ -40,26 +40,56 @@ async function loadKyc(filter: KycFilter): Promise<KycRow[]> {
 }
 
 // Le justificatif est rangé sous kyc/<id du membre>/document.<extension>. On
-// ouvre l'onglet tout de suite, au clic (sinon le navigateur le bloque), puis on
-// y charge une adresse signée valable 5 minutes.
-async function openIdentityDocument(userId: string) {
-  const tab = window.open("", "_blank");
-  if (!tab) { showError("Autorisez les fenêtres surgissantes pour ce site, puis réessayez."); return; }
-  tab.document.write('<div style="font-family:sans-serif;padding:20px;">Chargement du document en cours…</div>');
-  // Le fichier vient d'un membre : l'onglet ne doit pas pouvoir piloter la console admin.
-  tab.opener = null;
-  try {
-    let signedUrl: string | null = null;
-    for (const ext of ["jpg", "jpeg", "png", "pdf", "webp"]) {
-      const { data } = await supabase.storage.from("documents").createSignedUrl(`kyc/${userId}/document.${ext}`, 300);
-      if (data?.signedUrl) { signedUrl = data.signedUrl; break; }
-    }
-    if (signedUrl) tab.location.href = signedUrl;
-    else { tab.close(); showError("Document introuvable : ce membre n'a pas de justificatif enregistré."); }
-  } catch {
-    tab.close();
-    showError("Le document n'a pas pu être récupéré.");
+// l'affiche dans la page même (une fenêtre surgissante est bloquée par
+// beaucoup de navigateurs) grâce à une adresse signée valable 5 minutes.
+type IdDoc = { url: string; type: "image" | "pdf" };
+async function findIdentityDocument(userId: string): Promise<IdDoc | null> {
+  for (const ext of ["jpg", "jpeg", "png", "webp", "pdf"]) {
+    const { data } = await supabase.storage.from("documents").createSignedUrl(`kyc/${userId}/document.${ext}`, 300);
+    if (data?.signedUrl) return { url: data.signedUrl, type: ext === "pdf" ? "pdf" : "image" };
   }
+  return null;
+}
+
+function DocumentViewer({ row, onClose, onDecide, canDecide }: {
+  row: KycRow; onClose: () => void; canDecide: boolean;
+  onDecide: (status: "verified" | "rejected") => void;
+}) {
+  const [doc, setDoc] = useState<IdDoc | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    findIdentityDocument(row.id).then((d) => { if (alive) setDoc(d); }).catch(() => { if (alive) setDoc(null); });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => { alive = false; document.removeEventListener("keydown", onKey); };
+  }, [row.id, onClose]);
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Document d'identité" className="fixed inset-0 z-[200] bg-black/85 backdrop-blur-md flex flex-col" onClick={onClose}>
+      <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-white/10" onClick={(e) => e.stopPropagation()}>
+        <div className="min-w-0">
+          <p className="text-white font-medium truncate">{row.name || "Membre sans nom"}</p>
+          <p className="text-white/55 text-sm truncate">{row.email || "Email non renseigné"}</p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {doc && <a href={doc.url} target="_blank" rel="noreferrer noopener" className={`${btn} hidden sm:inline-flex`}>Ouvrir en grand</a>}
+          <button type="button" onClick={onClose} aria-label="Fermer" className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"><X size={20} /></button>
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 flex items-center justify-center p-3 sm:p-6" onClick={(e) => e.stopPropagation()}>
+        {doc === undefined ? <Loading label="Chargement du document…" />
+          : doc === null ? <p className="text-white/70">Document introuvable : ce membre n'a pas de justificatif enregistré.</p>
+          : doc.type === "pdf" ? <iframe src={doc.url} title="Pièce d'identité" className="w-full h-full rounded-xl bg-white" />
+          : <img src={doc.url} alt="Pièce d'identité" className="max-w-full max-h-full object-contain rounded-xl" />}
+      </div>
+      {canDecide && doc && (
+        <div className="flex gap-2 px-4 sm:px-6 py-3 border-t border-white/10" onClick={(e) => e.stopPropagation()}>
+          <button type="button" onClick={() => onDecide("verified")} className={`${toneBtn} flex-1`} style={TONE.green}><Check size={18} weight="bold" /> Valider</button>
+          <button type="button" onClick={() => onDecide("rejected")} className={`${toneBtn} flex-1`} style={TONE.red}><X size={18} weight="bold" /> Refuser</button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 type Decision = { row: KycRow; status: "verified" | "rejected" | "none" };
@@ -89,6 +119,8 @@ export default function Kyc() {
   const [filter, setFilter] = useState<KycFilter>("pending");
   const [search, setSearch] = useState("");
   const [decision, setDecision] = useState<Decision | null>(null);
+  const [viewing, setViewing] = useState<KycRow | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
   const refresh = useRefresh("kyc", "members");
 
   const { data, isLoading, error } = useQuery({ queryKey: ["admin", "kyc", filter], queryFn: () => loadKyc(filter) });
@@ -148,7 +180,7 @@ export default function Kyc() {
               </div>
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
-                <button type="button" onClick={() => openIdentityDocument(r.id)} className={`${btn} flex-1 sm:flex-none`}>
+                <button type="button" onClick={() => setViewing(r)} className={`${btn} flex-1 sm:flex-none`}>
                   <FileText size={18} /> Voir le document d'identité
                 </button>
                 <Link to="/admin?section=members" className={`${btn} flex-1 sm:flex-none`}>Gérer ce membre</Link>
@@ -174,6 +206,15 @@ export default function Kyc() {
             </Card>
           ))}
         </div>
+      )}
+
+      {viewing && (
+        <DocumentViewer
+          row={viewing}
+          onClose={closeViewer}
+          canDecide={filter === "pending"}
+          onDecide={(status) => { const row = viewing; setViewing(null); setDecision({ row, status }); }}
+        />
       )}
 
       <ConfirmDialog

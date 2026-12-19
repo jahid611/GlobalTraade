@@ -50,6 +50,7 @@ const SectorNetwork = React.lazy(() => import("./pages/SectorNetwork"));
 const Radar = React.lazy(() => import("./pages/Radar"));
 const PartnerSpace = React.lazy(() => import("./pages/PartnerSpace"));
 const NotFound = React.lazy(() => import("./pages/NotFound"));
+const KycReview = React.lazy(() => import("./pages/KycReview"));
 const WelcomeTourPreview = React.lazy(() => import("./pages/WelcomeTourPreview"));
 
 const queryClient = new QueryClient({
@@ -134,6 +135,8 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                     
                     {/* Routes Admin */}
                     <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
+                    {/* Décision d'identité depuis le mail de l'équipe (lien signé, sans connexion) */}
+                    <Route path="/verification-identite" element={<KycReview />} />
                     
                     {/* Pages d'erreur avec leur propre adresse */}
                     <Route path="/acces-refuse" element={<AccessDenied />} />

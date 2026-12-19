@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Stars, Html, useTexture, Cloud } from '@react-three/drei';
 import * as THREE from 'three';
 import Supercluster from 'supercluster';
-import { Play, Pause, Image as ImageIcon, ImageOff, Sun, Moon, MapPin, Eye, Heart } from '@/components/icons';
+import { Play, Pause, Image as ImageIcon, ImageOff, Sun, Moon, MapPin, Eye } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { latLngToVector3 } from '../lib/geo';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -112,7 +112,7 @@ const NEAR_MAX = 7;
 /** survol d'un groupe (pastille avec un nombre) : on liste ses premières entreprises */
 const CLUSTER_PAGE = 20;
 /** rose des favoris (points, pastille des groupes, légende) */
-import { FAVORITE_COLOR } from './FavoriteHeart';
+import { FAVORITE_COLOR, SolidHeart } from './FavoriteHeart';
 import { formatMoney } from '@/lib/markets';
 export { FAVORITE_COLOR };
 /** deux entreprises plus proches que ça à l'écran (px) sont regroupées */
@@ -294,7 +294,7 @@ function NearbyList({ items, onSelect, total, touch, place, onLoadMore, favorite
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13px] font-semibold leading-snug truncate" style={{ color: '#ffffff' }}>
-                      {favoriteIds?.has(it.listingId || it.id) && <Heart className="inline w-3 h-3 mr-1 -mt-0.5" style={{ color: FAVORITE_COLOR, fill: FAVORITE_COLOR }} />}
+                      {favoriteIds?.has(it.listingId || it.id) && <SolidHeart size={12} className="inline mr-1 -mt-0.5" />}
                       {it.name}
                     </span>
                     <span className="block text-xs leading-snug truncate" style={{ color: 'rgba(255,255,255,0.6)' }}>{sector}</span>
@@ -307,7 +307,7 @@ function NearbyList({ items, onSelect, total, touch, place, onLoadMore, favorite
             );
           })}
         </ul>
-        {total !== undefined && total > items.length && (
+        {total !== undefined && total > items.length && onLoadMore && (
           <p className="px-2.5 pt-2 pb-1.5 text-xs" style={{ color: 'rgba(255,255,255,0.55)' }}>
             {t('globe.near_more', { defaultValue: '{{shown}} sur {{total}}, faites défiler pour voir la suite', shown: items.length, total })}
           </p>
@@ -439,20 +439,29 @@ const ClusterPin = React.memo(function ClusterPin({ lat, lng, count, getLeaves, 
   const isFav = (l: ListingNode) => !!favoriteIds?.has(l.listingId || l.id);
   /** où l'on en est dans le groupe (favoris compris, qu'on saute au passage) */
   const leavesRead = useRef(0);
+  const keyOf = (l: ListingNode) => l.listingId || l.id;
   const firstPage = (): ListingNode[] => {
-    // on ne parcourt tout le groupe que s'il contient vraiment des favoris
-    const favs = favorites > 0 ? getLeaves(0, Infinity).filter(isFav) : [];
     const page = getLeaves(0, CLUSTER_PAGE);
     leavesRead.current = page.length;
-    return [...favs, ...page.filter((l) => !isFav(l))];
+    // Favoris en tête : ceux de toute la liste si le groupe en compte, et toujours
+    // ceux de la première page. Le compteur « favorites » peut être en retard sur
+    // les favoris réels : on ne s'y fie pas pour retirer quoi que ce soit, sinon
+    // une entreprise disparaissait de la liste (« 1 sur 2 »).
+    const favs = (favorites > 0 ? getLeaves(0, Infinity) : page).filter(isFav);
+    const seen = new Set(favs.map(keyOf));
+    return [...favs, ...page.filter((l) => !seen.has(keyOf(l)))];
   };
   const loadMore = () => {
     if (leavesRead.current >= count) return;
     const page = getLeaves(leavesRead.current, CLUSTER_PAGE);
     if (page.length === 0) { leavesRead.current = count; return; }
     leavesRead.current += page.length;
-    const more = page.filter((l) => !isFav(l));
-    setItems((prev) => (prev ? [...prev, ...more] : prev));
+    // on n'ajoute que ce qui n'est pas déjà affiché (un favori remonté en tête, par exemple)
+    setItems((prev) => {
+      if (!prev) return prev;
+      const seen = new Set(prev.map(keyOf));
+      return [...prev, ...page.filter((l) => !seen.has(keyOf(l)))];
+    });
   };
   const [front, setFront] = useState(false);
   const raise = (on: boolean) => {
@@ -517,7 +526,14 @@ const ClusterPin = React.memo(function ClusterPin({ lat, lng, count, getLeaves, 
           <div className={`rounded-full bg-primary/70 border border-white/20 relative flex items-center justify-center transition-transform hover:scale-110 hover:border-white/50 ${sizeClass}`}>
             <span className="text-white font-bold">{count > 999 ? `${Math.round(count / 100) / 10}k` : count}</span>
             {favorites > 0 && (
-              <Heart className="absolute -top-1 -right-1 w-3 h-3 drop-shadow" style={{ color: FAVORITE_COLOR, fill: FAVORITE_COLOR }} />
+              // Pastille rose avec un cœur blanc : lisible sur la bulle violette et sur le globe.
+              <span
+                aria-hidden="true"
+                className="absolute -top-1.5 -right-1.5 w-[18px] h-[18px] sm:w-4 sm:h-4 rounded-full flex items-center justify-center ring-2 ring-black/70 shadow-[0_0_8px_rgba(244,114,182,0.7)]"
+                style={{ background: FAVORITE_COLOR }}
+              >
+                <SolidHeart size={10} color="#fff" className="sm:w-[9px] sm:h-[9px]" />
+              </span>
             )}
           </div>
           {items && items.length > 0 && <NearbyList

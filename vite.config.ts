@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import dyadComponentTagger from "@dyad-sh/react-vite-component-tagger";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
@@ -7,7 +7,16 @@ import path from "path";
 // de la config) a été retiré : sur un clone frais, sans le marqueur .git-cleaned,
 // il réécrivait tout l'historique au premier build. Plus jamais ça.
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  // Garde-fou : seule une clé PUBLIABLE Stripe (pk_…) a sa place dans le site.
+  // Une clé secrète (sk_… / rk_…) mise ici par erreur partirait en clair dans le
+  // code public, et Stripe refuse alors d'afficher le paiement : on bloque la
+  // construction plutôt que de publier ça.
+  const stripeKey = loadEnv(mode, process.cwd(), "VITE_").VITE_STRIPE_PUBLISHABLE_KEY || process.env.VITE_STRIPE_PUBLISHABLE_KEY || "";
+  if (stripeKey && !stripeKey.startsWith("pk_")) {
+    throw new Error("VITE_STRIPE_PUBLISHABLE_KEY doit être la clé publiable Stripe (pk_test_… ou pk_live_…), jamais la clé secrète (sk_…/rk_…).");
+  }
+
   // Récupération du plugin tagger de Dyad
   const tagger = dyadComponentTagger();
   const plugins = Array.isArray(tagger) ? tagger : [tagger];

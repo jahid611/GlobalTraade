@@ -51,6 +51,9 @@ function wantsGuidedFlow(text: string): boolean {
   return GUIDED_FLOW_PATTERNS.some(re => re.test(t));
 }
 
+/** Appareil sans souris (téléphone, tablette). */
+const touchOnly = () => typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches;
+
 // Globi, la mascotte-assistant de cession : bouton flottant en bas à gauche,
 // panneau de discussion et parcours guidé. Monté une seule fois dans App.
 export function CessionAssistant() {
@@ -439,7 +442,15 @@ export function CessionAssistant() {
         {!open && stowed && (
           <motion.button
             type="button"
-            onClick={unstow}
+            // Écran tactile : un effleurement du bord (pouce, geste « retour » de
+            // l'iPhone) ne doit jamais faire revenir Globi. Il revient seulement si
+            // l'on TIRE la languette vers la droite. À la souris, un clic suffit.
+            onClick={(e) => { if (e.detail === 0 || !touchOnly()) unstow(); }}
+            drag={touchOnly() ? 'x' : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={{ left: 0, right: 0.6 }}
+            dragSnapToOrigin
+            onDragEnd={(_, info) => { if (info.offset.x > 28) unstow(); }}
             initial={{ x: reduceMotion ? 0 : -60, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: reduceMotion ? 0 : -60, opacity: 0 }}

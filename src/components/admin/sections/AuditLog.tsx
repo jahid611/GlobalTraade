@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/PickerKit";
 import React, { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowRight, CaretLeft, CaretRight, LockSimple } from "@/components/icons/ph";
@@ -142,11 +143,9 @@ export default function AuditLog() {
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-2">
         <div className="w-full sm:w-72">
-          <label htmlFor="audit-kind" className="sr-only">Type d'élément</label>
-          <select id="audit-kind" value={kind} onChange={(e) => setKind(e.target.value)} className={inputCls} style={{ background: "#232229" }}>
-            <option value="all">Tous les types d'éléments</option>
-            {Object.entries(TARGETS).map(([id, t]) => <option key={id} value={id}>{t.label}</option>)}
-          </select>
+          <Dropdown value={kind} onChange={setKind}
+            options={[{ value: "all", label: "Tous les types d'éléments" }, ...Object.entries(TARGETS).map(([id, t]) => ({ value: id, label: t.label }))]}
+            buttonClassName={`${inputCls} flex items-center justify-between gap-2 bg-[#232229]`} />
         </div>
         <SearchBox value={search} onChange={setSearch} placeholder="Rechercher une action, un nom, une valeur" />
       </div>

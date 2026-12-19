@@ -153,9 +153,15 @@ export function computePublicationQuota(plan: PlanType, used: number): { allowed
   return { allowed: used < limit, used, limit };
 }
 
+/** Résultat du quota, avec ce qui occupe les places : le message de limite peut dire « 1 projet publié ». */
+export type PublicationQuota = {
+  allowed: boolean; used: number; limit: number; plan: PlanType;
+  parts: { listings: number; projects: number; searchAds: number };
+};
+
 // Quota d'annonces actives à la publication (annonces + projets +
 // recherches confondus) : free 1, pro 5, business illimité.
-export async function checkPublicationQuota(userId: string): Promise<{ allowed: boolean; used: number; limit: number }> {
+export async function checkPublicationQuota(userId: string): Promise<PublicationQuota> {
   const plan = await getPlan(userId);
 
   const [listings, projects, searchAds] = await Promise.all([
@@ -164,6 +170,7 @@ export async function checkPublicationQuota(userId: string): Promise<{ allowed: 
     supabase.from('search_ads').select('id', { count: 'exact', head: true }).eq('owner_id', userId).eq('status', 'active'),
   ]);
 
-  const used = (listings.count || 0) + (projects.count || 0) + (searchAds.count || 0);
-  return computePublicationQuota(plan, used);
+  const parts = { listings: listings.count || 0, projects: projects.count || 0, searchAds: searchAds.count || 0 };
+  const used = parts.listings + parts.projects + parts.searchAds;
+  return { ...computePublicationQuota(plan, used), plan, parts };
 }

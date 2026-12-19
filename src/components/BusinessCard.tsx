@@ -1,7 +1,7 @@
 "use client";
 
 import type { MatchResult } from '@/lib/matching';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { FavoriteHeart } from '@/components/FavoriteHeart';
 import { CountUp } from '@/components/CountUp';
@@ -56,6 +56,11 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
   const [isFavorite, setIsFavorite] = useState(false);
   const [ownerProfile, setOwnerProfile] = useState<any>(null);
   const [currentImage, setCurrentImage] = useState(0);
+  // Téléphone : les photos défilent au doigt. La bande suit le doigt (dragX), puis
+  // glisse jusqu'à la photo voisine ; un geste vertical laisse défiler la page.
+  const swipe = useRef<{ x: number; y: number; horizontal: boolean | null; moved: boolean } | null>(null);
+  const swiped = useRef(false);
+  const [dragX, setDragX] = useState(0);
   const navigate = useNavigate();
 
   const demoFavorite = demo ? !!demo.favorite : null;
@@ -146,14 +151,61 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
       className="relative liquid-glass rounded-3xl hover:border-white/25 hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer flex flex-col h-full border-white/10 overflow-hidden"
     >
       {/* ── Visuel : photo pleine largeur, ou visuel de remplacement ── */}
-      <div data-tour={demo?.tour} data-card-visual className="relative w-full aspect-[16/10] shrink-0 overflow-hidden group/carousel bg-white/[0.03]">
+      <div
+        data-tour={demo?.tour}
+        data-card-visual
+        className="relative w-full aspect-[16/10] shrink-0 overflow-hidden group/carousel bg-white/[0.03] touch-pan-y"
+        onTouchStart={(e) => {
+          if (gallery.length < 2) return;
+          const t0 = e.touches[0];
+          swipe.current = { x: t0.clientX, y: t0.clientY, horizontal: null, moved: false };
+        }}
+        onTouchMove={(e) => {
+          const s0 = swipe.current;
+          if (!s0) return;
+          const t1 = e.touches[0];
+          const dx = t1.clientX - s0.x, dy = t1.clientY - s0.y;
+          if (s0.horizontal === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) s0.horizontal = Math.abs(dx) > Math.abs(dy);
+          if (!s0.horizontal) return;
+          s0.moved = true;
+          // aux deux bouts de la bande, le geste résiste un peu
+          const edge = (currentImage === 0 && dx > 0) || (currentImage === gallery.length - 1 && dx < 0);
+          setDragX(edge ? dx * 0.35 : dx);
+        }}
+        onTouchEnd={(e) => {
+          const s0 = swipe.current; swipe.current = null;
+          if (!s0?.moved) { setDragX(0); return; }
+          swiped.current = true; // le toucher ne doit pas ouvrir la fiche
+          const dx = e.changedTouches[0].clientX - s0.x;
+          const width = e.currentTarget.clientWidth || 300;
+          if (Math.abs(dx) > Math.min(60, width * 0.2)) {
+            setCurrentImage((i) => Math.max(0, Math.min(gallery.length - 1, i + (dx < 0 ? 1 : -1))));
+          }
+          setDragX(0);
+        }}
+        onClickCapture={(e) => { if (swiped.current) { swiped.current = false; e.stopPropagation(); e.preventDefault(); } }}
+      >
         {hasGallery ? (
-          <img
-            src={gallery[currentImage]}
-            alt={listing.name}
-            loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03] pointer-events-none"
-          />
+          <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03] pointer-events-none">
+            <div
+              className="flex h-full"
+              style={{
+                transform: `translateX(calc(${-currentImage * 100}% + ${dragX}px))`,
+                transition: dragX !== 0 ? 'none' : 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
+              }}
+            >
+              {gallery.map((src, i) => (
+                <img
+                  key={i}
+                  src={src}
+                  alt={i === currentImage ? listing.name : ''}
+                  loading="lazy"
+                  draggable={false}
+                  className="w-full h-full shrink-0 object-cover"
+                />
+              ))}
+            </div>
+          </div>
         ) : (
           <div
             className="absolute inset-0 flex flex-col items-center justify-center gap-2"

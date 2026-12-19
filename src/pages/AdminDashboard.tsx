@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/PickerKit";
 import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -91,15 +92,12 @@ export default function AdminDashboard() {
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
           {/* Menu : une colonne sur ordinateur, une liste déroulante sur téléphone */}
           <nav aria-label="Rubriques de l'administration" className="w-full lg:w-[280px] shrink-0 lg:sticky lg:top-[calc(var(--nav-clearance)+1rem)]">
-            <label htmlFor="admin-section" className="sr-only">Rubrique</label>
-            <select id="admin-section" value={section} onChange={(e) => go(e.target.value)}
-              className="lg:hidden w-full min-h-[48px] rounded-2xl bg-[#232229] border border-white/15 px-4 text-[15px] text-white outline-none focus:border-primary/60">
-              {SECTIONS.map((g) => (
-                <optgroup key={g.group} label={g.group}>
-                  {g.items.map((s: any) => <option key={s.id} value={s.id}>{s.label}{s.todo && todo?.[s.todo] ? ` (${todo[s.todo]})` : ""}</option>)}
-                </optgroup>
-              ))}
-            </select>
+            <Dropdown value={section} onChange={go} className="lg:hidden"
+              buttonClassName="w-full flex items-center justify-between gap-2 min-h-[48px] rounded-2xl bg-[#232229] border border-white/15 px-4 text-[15px] text-white outline-none focus-visible:border-primary/60"
+              options={SECTIONS.flatMap((g) => g.items.map((s: any) => ({
+                value: s.id,
+                label: `${g.group} · ${s.label}${s.todo && todo?.[s.todo] ? ` (${todo[s.todo]})` : ""}`,
+              })))} />
             <div className="hidden lg:block rounded-3xl border border-white/10 bg-[#232229]/95 p-3">
               {SECTIONS.map((g) => (
                 <div key={g.group} className="mb-2 last:mb-0">
