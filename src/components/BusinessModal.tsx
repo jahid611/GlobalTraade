@@ -11,7 +11,7 @@ import { X, CheckCircle2, AlertTriangle, ChevronLeft, ChevronRight, ImageIcon, F
 import { showSuccess, showError } from '@/utils/toast';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { useTranslation } from 'react-i18next';
-import { DataRoomPanel } from './DataRoomPanel';
+import { DataRoomPanel, type DataRoomDemo } from './DataRoomPanel';
 import { DealCalculator } from './DealCalculator';
 import { AIInsightsPanel } from './AIInsightsPanel';
 import { OfferComparator } from './OfferComparator';
@@ -70,9 +70,26 @@ interface BusinessModalProps {
   onContact: (listing: Listing, need?: string) => void;
   onEdit?: (listing: Listing) => void;
   celebrate?: boolean; // joue l'animation de déblocage à l'ouverture (retour de paiement)
+  /**
+   * Annonce de démonstration (visite de bienvenue) : la fiche s'affiche en
+   * entier, mais AUCUNE requête n'est faite pour elle (vues, favori, profil du
+   * vendeur, déblocage, accord, documents, message, signalement) ; les actions
+   * sont simulées. Absent : comportement habituel, strictement inchangé.
+   */
+  demo?: ListingDemo;
 }
 
-export function BusinessModal({ listing, user, onContact, onClose, onEdit, celebrate }: BusinessModalProps) {
+export interface ListingDemo {
+  /** Data Room ouverte par la visite, et l'état de son accord ; null ou absent : fermée (le bouton l'ouvre). */
+  dataRoom?: DataRoomDemo['agreement'] | null;
+  /** simulateur ouvert, curseurs qui bougent seuls */
+  simulate?: boolean;
+  documents: DataRoomDemo['documents'];
+  /** le vendeur affiché en bas de la fiche */
+  seller?: { id: string; full_name: string; avatar_url: string | null };
+}
+
+export function BusinessModal({ listing, user, onContact, onClose, onEdit, celebrate, demo }: BusinessModalProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
@@ -100,6 +117,8 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
   // Déblocage 5 € : interface Stripe ouverte directement sur la fiche
   const [unlockCS, setUnlockCS] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
+  // Démonstration ouverte à la main (hors visite) : l'accord se signe pour de faux.
+  const [demoAgreement, setDemoAgreement] = useState<DataRoomDemo['agreement']>('locked');
 
   // Animation de déblocage (retour de paiement) : cadenas qui s'ouvre puis révélation
   const [celebrateStage, setCelebrateStage] = useState<'idle' | 'locked' | 'open'>('idle');
@@ -115,6 +134,13 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
 
   useEffect(() => {
     if (!listing?.id) return;
+    // Démonstration : rien n'est lu ni écrit pour cette annonce.
+    if (demo) {
+      setViewCount(listing.view_count || 0);
+      setOwnerProfile(demo.seller ?? null);
+      setHasReported(false);
+      return;
+    }
     
     const cache = businessCache[cacheKey] || {};
     if (!businessCache[cacheKey]) businessCache[cacheKey] = cache;
@@ -180,6 +206,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
   }, [listing?.id, user?.id]);
 
   const toggleFavorite = async () => {
+    if (demo) { setIsFavorite((v: boolean) => !v); return; }
     if (!user) return navigate('/login');
     const newState = !isFavorite;
     
@@ -207,6 +234,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
   };
 
   const handleReport = () => {
+    if (demo) { showSuccess(t('modal.demo_note', "Annonce de démonstration : rien n'est envoyé.")); return; }
     if (!user) return navigate('/login');
     setIsReportModalOpen(true);
   };
@@ -236,7 +264,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
   // Formules : en gratuit on ne voit que le prix demandé et les photos.
   // Accès complet = annonce débloquée à 5 €, formule Pro/Business, ou propriétaire.
   const { plan, isFetching: planFetching } = usePlan(user?.id);
-  const { unlocked, isFetching: unlockFetching } = useIsUnlocked(user?.id, 'listing', listing?.id);
+  const { unlocked, isFetching: unlockFetching } = useIsUnlocked(demo ? undefined : user?.id, 'listing', demo ? undefined : listing?.id);
 
   if (!listing) return null;
   const isOwner = user && listing.owner_id === user.id;
@@ -249,7 +277,15 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
   // SÉCURITÉ : l'accès payant n'est accordé que sur un plan CONFIRMÉ (pas en
   // cours de rafraîchissement) — évite tout flash de contenu débloqué avec un
   // cache de plan périmé (ex. juste après un downgrade). Pareil pour le déblocage.
-  const hasFullAccess = hasContentAccess({ isOwner: !!isOwner, plan, planFetching, unlocked, unlockFetching });
+  // La démonstration montre la fiche complète, sans rien débloquer.
+  const hasFullAccess = demo ? true : hasContentAccess({ isOwner: !!isOwner, plan, planFetching, unlocked, unlockFetching });
+  // Connecté, ou en démonstration (la fiche se montre comme à un membre connecté).
+  const signedIn = !!user || !!demo;
+  const dataRoomOpen = demo?.dataRoom ? true : isDataRoomOpen;
+  const contact = (l: Listing) => {
+    if (demo) { showSuccess(t('modal.demo_note', "Annonce de démonstration : rien n'est envoyé.")); return; }
+    onContact(l);
+  };
   // CA / EBITDA : soumis à l'autorisation du vendeur, même avec l'accès complet
   const financialsShared = isOwner || listing.share_financials !== false;
 
@@ -428,6 +464,11 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
                       )}
                     </div>
                     
+                    {demo && (
+                      <span className="mb-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-[11px] font-medium text-amber-200">
+                        <Sparkles className="w-3.5 h-3.5" /> {t('modal.demo_badge', 'Annonce de démonstration')}
+                      </span>
+                    )}
                     <h1 className="text-3xl sm:text-4xl lg:text-5xl font-light tracking-tight text-white mb-2 drop-shadow-sm break-words">{listing.name}</h1>
                     
                     {!listing.logo_url && (
@@ -476,7 +517,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
                   </div>
                   <div className="flex flex-col sm:border-l border-white/10 sm:pl-6">
                     <span className="text-[10px] uppercase tracking-widest text-white/40 mb-2 font-medium">{t('modal.revenue_n1')}</span>
-                    {!user || !hasFullAccess ? (
+                    {!signedIn || !hasFullAccess ? (
                       <button onClick={user ? goUnlock : () => navigate('/login')} className="flex items-center gap-2 text-left text-lg font-light text-white/40 hover:text-white transition-colors">
                         <Lock className="w-4 h-4 shrink-0" /> {t('modal.confidential')}
                       </button>
@@ -488,7 +529,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
                   </div>
                   <div className="flex flex-col sm:border-l border-white/10 sm:pl-6">
                     <span className="text-[10px] uppercase tracking-widest text-white/40 mb-2 font-medium">{t('modal.ebitda')}</span>
-                    {!user || !hasFullAccess ? (
+                    {!signedIn || !hasFullAccess ? (
                       <button onClick={user ? goUnlock : () => navigate('/login')} className="flex items-center gap-2 text-left text-lg font-light text-white/40 hover:text-white transition-colors">
                         <Lock className="w-4 h-4 shrink-0" /> {t('modal.confidential')}
                       </button>
@@ -549,7 +590,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
               </div>
               )}
 
-              {(listing.revenue_n2 || listing.revenue_n3) && user && hasFullAccess && financialsShared && (
+              {(listing.revenue_n2 || listing.revenue_n3) && signedIn && hasFullAccess && financialsShared && (
                 <div className="mb-12 sm:mb-16">
                   <span className="text-[10px] uppercase tracking-widest text-white/40 mb-6 block font-medium">{t('modal.history')}</span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
@@ -592,7 +633,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
                 <div className="mb-12 sm:mb-16">
                   <div className="w-full h-px bg-white/10 mb-10 sm:mb-14" />
                   {hasFullAccess && listing.ebitda ? (
-                    <DealCalculator listing={listing} />
+                    <DealCalculator listing={listing} demo={!!demo?.simulate} />
                   ) : (
                     <div className="relative rounded-3xl border border-white/10 bg-white/[0.03] overflow-hidden">
                       {/* Aperçu flouté (pas de vraies données) */}
@@ -629,7 +670,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
               {/* Note /100 en 10 critères : points forts et axes d'amélioration.
                   Elle expose marge, multiple et EBE par salarié : même règle que
                   CA / EBITDA, soumise à l'autorisation du vendeur. */}
-              {user && hasFullAccess && !isOwner && financialsShared && (
+              {signedIn && hasFullAccess && !isOwner && financialsShared && (
                 <div className="mb-12 sm:mb-16">
                   <div className="w-full h-px bg-white/10 mb-10 sm:mb-14" />
                   <CompanyScore listing={listing} />
@@ -637,7 +678,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
               )}
 
               {/* AI Insights — dérivés des financiers : soumis au partage du vendeur */}
-              {user && financialsShared && listing.ebitda && listing.revenue_n1 && (
+              {signedIn && financialsShared && listing.ebitda && listing.revenue_n1 && (
                 <div className="mb-12 sm:mb-16">
                   <div className="w-full h-px bg-white/10 mb-10 sm:mb-14" />
                   <LockedGate hasFullAccess={hasFullAccess} onUnlock={goUnlock}>
@@ -702,9 +743,13 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
                       </div>
                       <div>
                         <span className="text-[10px] uppercase tracking-widest text-white/40 font-medium block mb-0.5">{t('modal.published_by')}</span>
-                        <Link to={`/profile/${ownerProfile.id}`} className="text-sm font-medium text-white hover:text-white/80 transition-colors">
-                          {ownerProfile.full_name}
-                        </Link>
+                        {demo ? (
+                          <span className="text-sm font-medium text-white">{ownerProfile.full_name}</span>
+                        ) : (
+                          <Link to={`/profile/${ownerProfile.id}`} className="text-sm font-medium text-white hover:text-white/80 transition-colors">
+                            {ownerProfile.full_name}
+                          </Link>
+                        )}
                       </div>
                     </div>
                     
@@ -718,7 +763,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
                 ) : <div className="hidden sm:block" />}
 
                 <div className="flex justify-center w-full sm:w-auto shrink-0">
-                  {!user ? (
+                  {!signedIn ? (
                     <button onClick={() => navigate('/login')} className="w-fit whitespace-nowrap rounded-full bg-white text-black hover:bg-white/90 h-12 px-8 text-sm font-medium transition-colors shadow-lg shadow-white/10">
                       {t('modal.login_contact')}
                     </button>
@@ -742,7 +787,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
                       <button onClick={() => setIsDataRoomOpen(true)} className="w-fit whitespace-nowrap rounded-full bg-[#2b2a2f] border border-white/10 text-white hover:bg-white/10 h-12 px-6 text-sm font-medium transition-all flex items-center gap-2 shadow-lg">
                         <ShieldCheck size={18} className="text-primary" /> Data Room (NDA)
                       </button>
-                      <button onClick={() => onContact(listing)} className="w-fit whitespace-nowrap h-12 px-8 text-sm font-medium rounded-full bg-white text-black hover:bg-white/90 transition-all shadow-lg shadow-white/20 hover:shadow-white/30 hover:scale-[1.02]">
+                      <button onClick={() => contact(listing)} className="w-fit whitespace-nowrap h-12 px-8 text-sm font-medium rounded-full bg-white text-black hover:bg-white/90 transition-all shadow-lg shadow-white/20 hover:shadow-white/30 hover:scale-[1.02]">
                         {t('modal.contact_seller')}
                       </button>
                     </div>
@@ -791,10 +836,19 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
 
       <DataRoomPanel
         key="data-room"
-        isOpen={isDataRoomOpen}
+        isOpen={dataRoomOpen}
         onClose={() => setIsDataRoomOpen(false)}
         listing={listing}
         user={user}
+        demo={demo ? {
+          agreement: demo.dataRoom ?? demoAgreement,
+          documents: demo.documents,
+          onSign: () => {
+            if (demo.dataRoom) return; // la visite mène la signature elle-même
+            setDemoAgreement('signing');
+            setTimeout(() => setDemoAgreement('signed'), 900);
+          },
+        } : undefined}
       />
 
       {/* Interface Stripe (déblocage 5 €) affichée directement sur la fiche */}

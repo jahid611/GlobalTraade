@@ -205,6 +205,8 @@ export const finance: Record<string, string> = {
   "calc.cash.shortfall": "La empresa no genera lo suficiente para devolver la deuda simulada. Aumente la aportación o alargue la duración del préstamo.",
   "calc.help.title": "Quién puede ayudar a financiar esta compra",
   "calc.help.intro": "Organismos públicos o reconocidos del país del anuncio ({{country}}). Una garantía cubre al banco y un préstamo se devuelve: ninguno de estos mecanismos es dinero regalado.",
+  "calc.help.more": "Saber más",
+  "calc.help.less": "Ver menos",
   "calc.help.link": "Ver el sitio oficial",
   "calc.help.banking_title": "Lo que los bancos suelen esperar",
   "calc.help.checked": "Información comprobada el {{date}} a partir de fuentes oficiales. Las condiciones cambian: confírmelas con cada organismo.",

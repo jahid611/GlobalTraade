@@ -4,6 +4,7 @@ import type { MatchResult } from '@/lib/matching';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FavoriteHeart } from '@/components/FavoriteHeart';
+import { CountUp } from '@/components/CountUp';
 import { MapPin, Globe, Users, CornersOut, Receipt, CheckCircle, CaretLeft, CaretRight, Eye, Crown, LockSimple } from '@/components/icons/ph';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
@@ -25,30 +26,51 @@ interface BusinessCardProps {
   onFavoriteToggle?: (listingId: string, isFavorite: boolean) => void;
   /** correspondance avec le projet du repreneur (voir src/lib/matching.ts) */
   match?: MatchResult;
+  /**
+   * Visite de bienvenue : carte d'une annonce fictive, sans aucune requête. Le
+   * favori est piloté par la visite, le vendeur est fourni, la note de
+   * correspondance n'apparaît (et ne se remplit) qu'une fois `matchShown`.
+   */
+  demo?: CardDemo;
 }
 
-export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, match }: BusinessCardProps) {
+export interface CardDemo {
+  favorite?: boolean;
+  seller?: { id: string; full_name: string; avatar_url: string | null } | null;
+  /** l'annonce est celle du membre (pas de cœur) */
+  owner?: boolean;
+  matchShown?: boolean;
+  /** data-tour posé sur le visuel (ce que la visite éclaire) */
+  tour?: string;
+}
+
+export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, match, demo }: BusinessCardProps) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   // Gratuit : prix demandé + photos seulement — CA/EBITDA masqués sur la carte.
   // On masque aussi tant que le plan n'est pas confirmé (évite une fuite avec un
   // cache de plan périmé, ex. juste après un downgrade).
-  const { plan, isFetching: planFetching } = usePlan(user?.id);
-  const financialsMasked = !user || !hasContentAccess({ isOwner: listing.owner_id === user.id, plan, planFetching });
+  const { plan, isFetching: planFetching } = usePlan(demo ? undefined : user?.id);
+  // l'annonce de démonstration est fictive : ses chiffres se montrent
+  const financialsMasked = !demo && (!user || !hasContentAccess({ isOwner: listing.owner_id === user.id, plan, planFetching }));
   const [isFavorite, setIsFavorite] = useState(false);
   const [ownerProfile, setOwnerProfile] = useState<any>(null);
   const [currentImage, setCurrentImage] = useState(0);
   const navigate = useNavigate();
 
+  const demoFavorite = demo ? !!demo.favorite : null;
   useEffect(() => {
+    if (demoFavorite != null) { setIsFavorite(demoFavorite); return; }
     if (user) {
       checkFavorite(user.id);
     } else {
       setIsFavorite(false);
     }
-  }, [listing.id, user]);
+  }, [listing.id, user, demoFavorite]);
 
+  const demoMode = !!demo;
   useEffect(() => {
+    if (demoMode) return;
     if (listing?.owner_id) {
       // `profiles` est restreinte à soi-même par la RLS : on passe par la vue publique.
       supabase.from('safe_profiles')
@@ -59,7 +81,8 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
           if (data) setOwnerProfile(data);
         });
     }
-  }, [listing.owner_id]);
+  }, [listing.owner_id, demoMode]);
+  const seller = demo ? demo.seller ?? null : ownerProfile;
 
   const checkFavorite = async (userId: string) => {
     const { data } = await supabase.from('favorites').select('id').eq('user_id', userId).eq('listing_id', listing.id).maybeSingle();
@@ -68,6 +91,7 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
 
   const toggleFavorite = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (demo) { setIsFavorite((v) => !v); return; }
     if (!user) return navigate('/login');
     
     const newState = !isFavorite;
@@ -97,7 +121,7 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
     return formatMoney(val, i18n.language);
   };
 
-  const isOwner = user && listing.owner_id === user.id;
+  const isOwner = demo ? !!demo.owner : user && listing.owner_id === user.id;
   // Règles du pays de l'annonce : nom de l'identifiant (SIRET, NIF…), et si le
   // site peut le vérifier dans un registre officiel (la France seulement).
   const market = marketOf(listing.country);
@@ -122,7 +146,7 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
       className="relative liquid-glass rounded-3xl hover:border-white/25 hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer flex flex-col h-full border-white/10 overflow-hidden"
     >
       {/* ── Visuel : photo pleine largeur, ou visuel de remplacement ── */}
-      <div className="relative w-full aspect-[16/10] shrink-0 overflow-hidden group/carousel bg-white/[0.03]">
+      <div data-tour={demo?.tour} data-card-visual className="relative w-full aspect-[16/10] shrink-0 overflow-hidden group/carousel bg-white/[0.03]">
         {hasGallery ? (
           <img
             src={gallery[currentImage]}
@@ -170,10 +194,14 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
 
         {/* Pastilles en haut à gauche : correspondance, mise en avant, vendeur fiable */}
         <div className="absolute top-3 left-3 z-20 flex flex-col items-start gap-1.5">
-          {match && match.verdict !== 'none' && (
+          {match && match.verdict !== 'none' && (!demo || demo.matchShown) && (
             <>
               {match.score !== null && (
-                <div
+                <motion.div
+                  // visite : la note arrive et se remplit sous les yeux
+                  initial={demo ? { opacity: 0, scale: 0.6 } : false}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 18 }}
                   className="px-2.5 py-1 rounded-full text-[11px] font-bold border backdrop-blur-md"
                   style={
                     match.verdict === 'match'
@@ -181,15 +209,23 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
                       : { background: 'rgba(30,27,75,0.85)', color: '#e0e7ff', borderColor: 'rgba(89,85,232,0.7)' }
                   }
                 >
-                  {match.score}% {t('card.match', 'match')}
-                </div>
+                  {demo ? <CountUp value={match.score} duration={1.3} delay={0.15} /> : match.score}% {t('card.match', 'match')}
+                </motion.div>
               )}
               {/* Le détail : ce qui correspond (✓), ce qui est proche (≈), ce qui manque (✕) */}
               <div className="px-2.5 py-1 rounded-full text-[11px] font-semibold border backdrop-blur-md flex items-center gap-2" style={{ background: 'rgba(0,0,0,0.72)', borderColor: 'rgba(255,255,255,0.22)' }}>
-                {match.criteria.filter((c) => c.status !== 'unknown').map((c) => (
-                  <span key={c.key} className="whitespace-nowrap" style={{ color: c.status === 'ok' ? '#a7f3d0' : c.status === 'close' ? '#fde68a' : '#fecaca' }}>
+                {match.criteria.filter((c) => c.status !== 'unknown').map((c, i) => (
+                  <motion.span
+                    key={c.key}
+                    // visite : chaque critère s'allume à son tour
+                    initial={demo ? { opacity: 0, y: 4 } : false}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: demo ? 0.45 + i * 0.3 : 0 }}
+                    className="whitespace-nowrap"
+                    style={{ color: c.status === 'ok' ? '#a7f3d0' : c.status === 'close' ? '#fde68a' : '#fecaca' }}
+                  >
                     {c.status === 'ok' ? '✓' : c.status === 'close' ? '≈' : '✕'} {t(`match.${c.key}`)}
-                  </span>
+                  </motion.span>
                 ))}
               </div>
             </>
@@ -216,7 +252,7 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
               aria-pressed={isFavorite}
               className="w-9 h-9 flex items-center justify-center rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white hover:bg-black/65 transition-colors"
             >
-              <FavoriteHeart active={isFavorite} size={18} />
+              <FavoriteHeart active={isFavorite} size={18} pop={!!demo} />
             </button>
           )}
           {actions && <div className="shrink-0" onClick={(e) => e.stopPropagation()}>{actions}</div>}
@@ -308,21 +344,21 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
 
         <div className="mt-auto pt-4">
           <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-            {ownerProfile ? (
+            {seller ? (
               <div
                 className="flex items-center gap-2.5 min-w-0 hover:bg-white/5 p-1.5 -ml-1.5 pr-3 rounded-full transition-colors cursor-pointer group/owner"
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate(`/profile/${ownerProfile.id}`);
+                  if (!demo) navigate(`/profile/${seller.id}`);
                 }}
               >
                 <Avatar className="w-8 h-8 border border-white/10 shrink-0">
-                  <AvatarImage src={ownerProfile.avatar_url} className="object-cover" />
-                  <AvatarFallback className="bg-white/10 text-white/60 text-[11px]">{ownerProfile.full_name?.[0]}</AvatarFallback>
+                  <AvatarImage src={seller.avatar_url ?? undefined} className="object-cover" />
+                  <AvatarFallback className="bg-white/10 text-white/60 text-[11px]">{seller.full_name?.[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col truncate">
                   <span className="text-[11px] text-white/45 font-light mb-0.5 leading-none">{t('card.published_by')}</span>
-                  <span className="text-xs font-medium text-white/85 group-hover/owner:text-white truncate leading-none transition-colors">{ownerProfile.full_name}</span>
+                  <span className="text-xs font-medium text-white/85 group-hover/owner:text-white truncate leading-none transition-colors">{seller.full_name}</span>
                 </div>
               </div>
             ) : (

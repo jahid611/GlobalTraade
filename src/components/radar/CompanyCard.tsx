@@ -16,6 +16,12 @@ interface CompanyCardProps {
   adding: boolean;
   onAdd: () => void;
   onViewCrm: () => void;
+  /**
+   * Visite de bienvenue : entreprise fictive. Les cartes arrivent l'une après
+   * l'autre (index), la fiche officielle n'est pas un lien, et l'entreprise
+   * suivie affiche son statut dans le CRM.
+   */
+  demo?: { index: number; tour?: string; status?: string };
 }
 
 const annuaire = (siren: string) => `https://annuaire-entreprises.data.gouv.fr/entreprise/${siren}`;
@@ -33,7 +39,7 @@ function Fact({ Icon, label, value }: { Icon: React.ElementType; label: string; 
 
 // Une entreprise trouvée dans le registre : qui elle est, son score de cession
 // et ses raisons, puis l'ajout au CRM.
-export function CompanyCard({ company: c, activityLabel, inCrm, adding, onAdd, onViewCrm }: CompanyCardProps) {
+export function CompanyCard({ company: c, activityLabel, inCrm, adding, onAdd, onViewCrm, demo }: CompanyCardProps) {
   const { t } = useTranslation();
   const years = (n: number) => t("radar.years", { n, defaultValue: "{{n}} ans" }) as string;
   const createdYear = c.date_creation && /^\d{4}/.test(c.date_creation) ? c.date_creation.slice(0, 4) : null;
@@ -41,12 +47,14 @@ export function CompanyCard({ company: c, activityLabel, inCrm, adding, onAdd, o
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: demo ? 22 : 10 }}
       animate={{ opacity: 1, y: 0 }}
+      transition={demo ? { duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: demo.index * 0.14 } : undefined}
+      data-tour={demo?.tour}
       className="relative liquid-glass rounded-3xl border-white/10 hover:border-white/25 transition-colors duration-300 flex flex-col h-full p-5"
     >
       {/* Score + identité */}
-      <div className="flex items-start gap-4">
+      <div data-tour={demo?.tour ? `${demo.tour}-score` : undefined} className="flex items-start gap-4">
         <ScoreGauge score={c.score} />
         <div className="min-w-0 flex-1">
           <h3 className="text-lg font-medium text-white leading-tight line-clamp-2 break-words" title={c.nom}>{c.nom}</h3>
@@ -104,7 +112,7 @@ export function CompanyCard({ company: c, activityLabel, inCrm, adding, onAdd, o
       </div>
 
       {/* Actions */}
-      <div className="mt-auto pt-5">
+      <div data-tour={demo?.tour ? `${demo.tour}-ajout` : undefined} className="mt-auto pt-5">
         <div className="pt-4 border-t border-white/10 flex flex-col gap-2">
           {inCrm ? (
             <div className="flex items-stretch gap-2">
@@ -113,7 +121,11 @@ export function CompanyCard({ company: c, activityLabel, inCrm, adding, onAdd, o
                 style={{ color: "#6ee7b7", background: "rgba(6,78,59,0.45)", borderColor: "rgba(16,185,129,0.45)" }}
               >
                 <CheckCircle size={18} weight="fill" className="shrink-0" />
-                <span className="truncate">{t("prospection.in_crm", "Déjà dans votre CRM")}</span>
+                <span className="truncate">
+                  {demo?.status
+                    ? t("prospection.in_crm_status", { status: demo.status, defaultValue: "Dans votre CRM · {{status}}" })
+                    : t("prospection.in_crm", "Déjà dans votre CRM")}
+                </span>
               </span>
               <button
                 onClick={onViewCrm}
@@ -131,16 +143,24 @@ export function CompanyCard({ company: c, activityLabel, inCrm, adding, onAdd, o
               {adding ? <CircleNotch size={18} className="animate-spin" /> : <><Plus size={18} weight="bold" className="mr-2" /> {t("prospection.add_crm", "Ajouter à mon CRM")}</>}
             </Button>
           )}
-          <a
-            href={annuaire(c.siren)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl text-[13px] text-white/60 hover:text-white hover:bg-white/5 transition-colors"
-          >
-            <ArrowSquareOut size={16} className="shrink-0" />
-            {t("prospection.official_sheet", "Voir la fiche officielle")}
-            <span className="text-white/40 font-light">· SIREN {c.siren}</span>
-          </a>
+          {demo ? (
+            // entreprise fictive : pas de fiche officielle à ouvrir
+            <span className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl text-[13px] text-white/45">
+              {t("prospection.demo_company", "Entreprise de démonstration")}
+            </span>
+          ) : (
+            <a
+              href={annuaire(c.siren)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl text-[13px] text-white/60 hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <ArrowSquareOut size={16} className="shrink-0" />
+              {t("prospection.official_sheet", "Voir la fiche officielle")}
+              <span className="text-white/40 font-light">· SIREN {c.siren}</span>
+            </a>
+          )}
+
         </div>
       </div>
     </motion.article>

@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
 export type DashTab = "listings" | "favorites" | "suggestions" | "activity";
@@ -12,7 +13,8 @@ export interface DashTabDef {
 }
 
 // Gros sélecteur : une seule rubrique affichée à la fois, les autres à un clic.
-export function DashboardTabs({ tabs, tab, onChange }: { tabs: DashTabDef[]; tab: DashTab; onChange: (t: DashTab) => void }) {
+// pulse : la rubrique dont le nombre saute quand il change (visite de bienvenue : un favori ajouté).
+export function DashboardTabs({ tabs, tab, onChange, pulse }: { tabs: DashTabDef[]; tab: DashTab; onChange: (t: DashTab) => void; pulse?: DashTab }) {
   const { t } = useTranslation();
 
   return (
@@ -28,6 +30,7 @@ export function DashboardTabs({ tabs, tab, onChange }: { tabs: DashTabDef[]; tab
             key={id}
             role="tab"
             id={`dash-tab-${id}`}
+            data-tour-dash={id}
             aria-selected={active}
             aria-controls="dash-panel"
             onClick={() => onChange(id)}
@@ -40,10 +43,17 @@ export function DashboardTabs({ tabs, tab, onChange }: { tabs: DashTabDef[]; tab
             <Icon size={22} weight={active ? "fill" : "regular"} className="shrink-0" />
             <span className="leading-tight text-center sm:text-left">{label}</span>
             {count != null && (
-              <span className={`absolute top-2 right-2 sm:static min-w-[1.6rem] px-1.5 py-0.5 rounded-full text-xs font-semibold text-center ${active ? "bg-white/20 text-white" : "bg-white/10 text-white/80"}`}>
+              <motion.span
+                key={pulse === id ? count : undefined}
+                initial={pulse === id && count > 0 ? { scale: 1.9, backgroundColor: "rgba(244,114,182,0.9)" } : false}
+                animate={pulse === id && count > 0 ? { scale: 1, backgroundColor: "rgba(244,114,182,0.35)" } : undefined}
+                transition={{ type: "spring", stiffness: 420, damping: 14 }}
+                className={`absolute top-2 right-2 sm:static min-w-[1.6rem] px-1.5 py-0.5 rounded-full text-xs font-semibold text-center ${active ? "bg-white/20 text-white" : "bg-white/10 text-white/80"}`}
+              >
                 {count}
-              </span>
+              </motion.span>
             )}
+
           </button>
         );
       })}

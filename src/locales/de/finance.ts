@@ -205,6 +205,8 @@ export const finance: Record<string, string> = {
   "calc.cash.shortfall": "Das Unternehmen erwirtschaftet nicht genug, um die berechneten Schulden zurückzuzahlen. Erhöhen Sie das Eigenkapital oder verlängern Sie die Laufzeit des Kredits.",
   "calc.help.title": "Wer bei der Finanzierung dieser Übernahme helfen kann",
   "calc.help.intro": "Öffentliche oder anerkannte Stellen im Land des Inserats ({{country}}). Eine Bürgschaft sichert die Bank ab und ein Kredit wird zurückgezahlt: Keines dieser Angebote ist geschenktes Geld.",
+  "calc.help.more": "Mehr erfahren",
+  "calc.help.less": "Weniger",
   "calc.help.link": "Offizielle Website ansehen",
   "calc.help.banking_title": "Was Banken in der Regel erwarten",
   "calc.help.checked": "Angaben am {{date}} anhand offizieller Quellen geprüft. Die Bedingungen ändern sich: Lassen Sie sie von der jeweiligen Stelle bestätigen.",

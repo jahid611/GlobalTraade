@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { showError, showSuccess } from "@/utils/toast";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "react-i18next";
+import { isAccountType, requestWelcomeTour } from "@/components/welcome-tour/tourBus";
 
 // Gate global : affiche l'onboarding pour TOUT utilisateur connecté (email OU
 // Google OAuth) dont onboarding_completed n'est pas true. Monté une fois dans App.
@@ -51,7 +52,18 @@ export function OnboardingGate() {
   }, [user, loading]);
 
   if (!show) return null;
-  return <OnboardingModal onDone={() => setShow(false)} />;
+  return (
+    <OnboardingModal
+      onDone={(saved) => {
+        setShow(false);
+        // Profil bien enregistré : la visite de bienvenue prend le relais
+        // (une seule fois par compte, chargée à part).
+        if (saved && isAccountType(saved.accountType)) {
+          requestWelcomeTour({ accountType: saved.accountType, firstName: saved.firstName, userId: user?.id });
+        }
+      }}
+    />
+  );
 }
 
 // Inscription : profil → entité → (repreneurs : leur projet de reprise, en trois écrans) → légal.
@@ -66,7 +78,14 @@ type StepKind = "language" | "profile" | "entity" | ProjectSection | "legal";
 const PROJECT_STEPS: ProjectSection[] = ["what", "where", "means"];
 const isProjectStep = (k: StepKind): k is ProjectSection => (PROJECT_STEPS as string[]).includes(k);
 
-export function OnboardingModal({ onDone }: { onDone: () => void }) {
+/** Ce que l'inscription transmet quand le profil a bien été enregistré. */
+export interface OnboardingResult {
+  accountType: string;
+  /** premier mot du nom complet */
+  firstName: string;
+}
+
+export function OnboardingModal({ onDone }: { onDone: (saved?: OnboardingResult) => void }) {
   const { t, i18n } = useTranslation();
   const { user, refreshUser } = useAuth();
 
@@ -196,7 +215,7 @@ export function OnboardingModal({ onDone }: { onDone: () => void }) {
       if (error) throw error;
       await refreshUser();
       showSuccess(t("onb.done", "Bienvenue sur Globly !"));
-      onDone();
+      onDone({ accountType: accountType, firstName: profile.full_name.split(/\s+/)[0] || "" });
     } catch (e) {
       console.error("onboarding save error:", e);
       // On ne piège jamais l'utilisateur : message clair puis accès à l'app.

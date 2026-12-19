@@ -1086,6 +1086,7 @@ export const core: Record<string, string> = {
   "vdr.toast_access_error": "Fehler beim Zugriff auf das Dokument.",
   "vdr.view": "Ansehen",
   "vdr.download": "Herunterladen",
+  "vdr.reassure": "Diese Dokumente sind geschützt: Nur vom Verkäufer freigegebene Personen können sie sehen.",
   "vdr.aes": "AES-256-Verschlüsselung",
   "vdr.traceability": "Lückenlos nachvollziehbar",
   "vdr.tab_files": "Dateien",

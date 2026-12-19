@@ -527,7 +527,8 @@ export default function Marketplace() {
                 </Button>
               </motion.div>
             ) : (
-              <div className={RESULTS_GRID}>
+              // la visite de bienvenue éclaire la première annonce
+              <div data-tour="marketplace-annonces" className={RESULTS_GRID}>
                 {displayedListings.map((l, i) => (
                   <motion.div
                     key={l.id}

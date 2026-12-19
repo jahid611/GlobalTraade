@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react';
 import { ChevronDown, ExternalLink } from '@/components/icons';
 import { useTranslation } from 'react-i18next';
 import { CountryFlag } from '@/components/CountryFlag';
+import { ReadMoreText } from '@/components/ReadMoreText';
 import { countryLabel } from '@/lib/countries';
 import { formatDate } from '@/lib/markets';
 import { hasMarketContent, localized, useMarketContent } from '@/lib/marketContent';
@@ -119,7 +120,7 @@ export function MarketGuide({ country, className = '' }: { country: string | nul
                         <span aria-hidden="true" className="w-7 h-7 shrink-0 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-xs font-medium text-white">{i + 1}</span>
                         <div className="min-w-0">
                           <h4 className="text-base font-medium text-white leading-snug">{localized(fact.title, lang)}</h4>
-                          <p className="text-sm text-white/70 font-light leading-relaxed mt-1.5">{localized(fact.text, lang)}</p>
+                          <ReadMoreText text={localized(fact.text, lang)} className="text-sm text-white/70 font-light leading-relaxed mt-1.5" />
                         </div>
                       </li>
                     ))}
@@ -131,7 +132,7 @@ export function MarketGuide({ country, className = '' }: { country: string | nul
                     {content.bankingNote && (
                       <div>
                         <h4 className="text-base font-medium text-white leading-snug">{t('guide.banking_title', 'Ce que les banques attendent en général')}</h4>
-                        <p className="text-sm text-white/70 font-light leading-relaxed mt-1.5">{localized(content.bankingNote, lang)}</p>
+                        <ReadMoreText text={localized(content.bankingNote, lang)} className="text-sm text-white/70 font-light leading-relaxed mt-1.5" />
                       </div>
                     )}
                     {content.financing.length > 0 && (
@@ -141,14 +142,17 @@ export function MarketGuide({ country, className = '' }: { country: string | nul
                           {content.financing.map((scheme) => (
                             <li key={scheme.name} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 flex flex-col">
                               <span lang={localLang} className="text-[15px] font-medium text-white leading-snug">{scheme.name}</span>
-                              <p className="text-sm text-white/70 font-light leading-relaxed mt-1.5 mb-3">{localized(scheme.what, lang)}</p>
-                              {isSafeUrl(scheme.url) && (
-                                <a href={scheme.url} target="_blank" rel="noopener noreferrer" className={`${LINK} mt-auto w-fit`}>
-                                  {t('guide.official_site', 'Voir le site officiel')}
-                                  <ExternalLink aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
-                                  <span className="sr-only">{t('guide.new_tab', '(nouvel onglet)')}</span>
-                                </a>
-                              )}
+                              <ReadMoreText
+                                text={localized(scheme.what, lang)}
+                                className="text-sm text-white/70 font-light leading-relaxed mt-1.5 md:flex-1"
+                                actions={isSafeUrl(scheme.url) ? (
+                                  <a href={scheme.url} target="_blank" rel="noopener noreferrer" className={`${LINK} w-fit`}>
+                                    {t('guide.official_site', 'Voir le site officiel')}
+                                    <ExternalLink aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="sr-only">{t('guide.new_tab', '(nouvel onglet)')}</span>
+                                  </a>
+                                ) : undefined}
+                              />
                             </li>
                           ))}
                         </ul>
@@ -162,7 +166,7 @@ export function MarketGuide({ country, className = '' }: { country: string | nul
                     {content.glossary.map((g) => (
                       <div key={g.term} className="min-w-0">
                         <dt lang={localLang} className="text-[15px] font-medium text-white leading-snug break-words">{g.term}</dt>
-                        <dd className="text-sm text-white/70 font-light leading-relaxed mt-1">{localized(g.meaning, lang)}</dd>
+                        <dd><ReadMoreText text={localized(g.meaning, lang)} className="text-sm text-white/70 font-light leading-relaxed mt-1" /></dd>
                       </div>
                     ))}
                   </dl>

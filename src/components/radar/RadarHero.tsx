@@ -27,6 +27,34 @@ interface RadarHeroProps {
   /** affiche l'encart « passer à Business » (formule Pro) */
   showUpgrade: boolean;
   onUpgrade: () => void;
+  /**
+   * Visite de bienvenue : les deux champs se tapent tout seuls. `activity` et
+   * `dept` sont le texte tapé jusqu'ici ; une fois le libellé connu, le champ
+   * affiche le choix trouvé dans la vraie liste.
+   */
+  demo?: { activity: string; activityLabel?: string; dept: string; deptLabel?: string };
+}
+
+// Un champ de recherche qui se remplit tout seul (visite de bienvenue).
+function TypedField({ text, label, typing }: { text: string; label?: string; typing: boolean }) {
+  return (
+    <div
+      className={`w-full min-h-12 py-2 px-4 rounded-xl border flex items-center gap-2 text-sm transition-colors ${typing ? "bg-white/[0.08] border-[#a5b4fc]/70" : "bg-white/5 border-white/15"}`}
+      aria-live="polite"
+    >
+      {label ? (
+        <span className="flex items-center gap-2 min-w-0 text-white leading-snug">
+          <Check size={15} weight="bold" className="shrink-0 text-[#6ee7b7]" />
+          <span className="truncate">{label}</span>
+        </span>
+      ) : (
+        <span className="flex items-center min-w-0 text-white">
+          <span className="truncate">{text}</span>
+          {typing && <span aria-hidden="true" className="ml-px inline-block w-[2px] h-[1.1em] bg-[#a5b4fc] animate-pulse" />}
+        </span>
+      )}
+    </div>
+  );
 }
 
 const labelClass = "text-xs font-semibold uppercase tracking-widest text-white/70";
@@ -35,7 +63,7 @@ const labelClass = "text-xs font-semibold uppercase tracking-widest text-white/7
 export function RadarHero(props: RadarHeroProps) {
   const {
     ape, onApeChange, apeOptions, apeLocked, profileApe, savingApe, onSaveApe,
-    dept, onDeptChange, strictDept, onStrictDeptChange, searching, onSearch, showUpgrade, onUpgrade,
+    dept, onDeptChange, strictDept, onStrictDeptChange, searching, onSearch, showUpgrade, onUpgrade, demo,
   } = props;
   const { t } = useTranslation();
 
@@ -71,13 +99,16 @@ export function RadarHero(props: RadarHeroProps) {
         </div>
 
         <form
+          data-tour="radar-recherche"
           onSubmit={(e) => { e.preventDefault(); if (!searching) onSearch(); }}
           className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto_auto] gap-x-5 gap-y-5 xl:items-end"
         >
           {/* Activité */}
           <div className="space-y-2.5 min-w-0 md:col-span-2 xl:col-span-1">
             <label className={labelClass}>{t("prospection.f_activity", "Activité (code APE)")}</label>
-            {apeLocked && profileApe ? (
+            {demo ? (
+              <TypedField text={demo.activity} label={demo.activityLabel} typing={!demo.activityLabel} />
+            ) : apeLocked && profileApe ? (
               <div className="w-full bg-white/5 border border-white/15 rounded-xl px-4 min-h-12 py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-white text-sm min-w-0 leading-snug">
                   <span className="text-white/50 mr-2">{profileApe}</span>
@@ -115,12 +146,17 @@ export function RadarHero(props: RadarHeroProps) {
           <div className="space-y-2.5 min-w-0">
             <label className={labelClass}>{t("radar.dept_label", "Département")}</label>
             {/* Une liste, pas une saisie libre : seuls les vrais départements existent. */}
-            <SearchableSelect
-              value={dept} onChange={onDeptChange} options={deptOptions}
-              placeholder={t("prospection.dept_all", "Toute la France") as string}
-              searchPlaceholder={t("prospection.dept_search_ph", "Tapez un numéro ou un nom…") as string}
-              emptyLabel={t("prospection.dept_empty", "Aucun département trouvé") as string}
-            />
+            {demo ? (
+              <TypedField text={demo.dept} label={demo.deptLabel} typing={!!demo.activityLabel && !demo.deptLabel} />
+            ) : (
+              <SearchableSelect
+                value={dept} onChange={onDeptChange} options={deptOptions}
+                placeholder={t("prospection.dept_all", "Toute la France") as string}
+                searchPlaceholder={t("prospection.dept_search_ph", "Tapez un numéro ou un nom…") as string}
+                emptyLabel={t("prospection.dept_empty", "Aucun département trouvé") as string}
+              />
+            )}
+
           </div>
 
           {/* Département strict */}

@@ -28,6 +28,8 @@ import { ScoreLegend } from "@/components/radar/ScoreLegend";
 import { ResultsPager } from "@/components/radar/ResultsPager";
 import { LockedScreen } from "@/components/radar/LockedScreen";
 import { localeFor } from "@/lib/markets";
+import { useTourPageDemo } from "@/components/welcome-tour/tourBus";
+import { DEMO_COMPANIES, DEMO_RADAR_QUERY, DEMO_RADAR_TOTAL, DEMO_TRACKED_SIREN, DEMO_TRACKED_STATUS } from "@/components/welcome-tour/demoPages";
 
 const APE_OPTIONS = APE_CODES.map((c) => ({ value: c.code, label: c.label, group: c.group }));
 const APE_LABELS = new Map(APE_CODES.map((c) => [c.code, c.label]));
@@ -42,9 +44,14 @@ export default function Radar() {
   const navigate = useNavigate();
   const senderName = user?.user_metadata?.full_name || user?.email || "[Votre nom]";
   const [tab, setTab] = useState<RadarTab>("search");
+  // Visite de bienvenue : la recherche se joue toute seule sur des entreprises
+  // fictives (voir welcome-tour/demoPages.ts) ; aucun appel au registre, aucune
+  // lecture ni écriture en base.
+  const tourDemo = useTourPageDemo();
+  const demo = tourDemo?.page === "radar" ? tourDemo : null;
   // Formules : page inaccessible en gratuit ; Pro = recherche + CRM
   // (envoi réservé Business) ; Business = 20 contacts/mois puis 2 €.
-  const { plan, isLoading: planLoading, isFetching: planFetching } = usePlan(user?.id);
+  const { plan, isLoading: planLoading, isFetching: planFetching } = usePlan(demo ? undefined : user?.id);
 
   // --- Recherche ---
   const [ape, setApe] = useState("25.62B");
@@ -74,7 +81,7 @@ export default function Radar() {
       const { data } = await supabase.from('profiles').select('ape_code, is_admin').eq('id', user!.id).single();
       return data;
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !demo,
   });
   // Le code APE n'est verrouillé (à son propre secteur) qu'en dessous de
   // Business. En Business (ou admin), on prospecte n'importe quel code APE.
@@ -103,7 +110,7 @@ export default function Radar() {
   const { data: prospects = [] } = useQuery({
     queryKey: ["prospects", user?.id],
     queryFn: listProspects,
-    enabled: !!user?.id,
+    enabled: !!user?.id && !demo,
   });
   const prospectSirens = useMemo(() => new Set(prospects.map((p) => p.siren)), [prospects]);
 
@@ -191,7 +198,7 @@ export default function Radar() {
 
   // Tant que la formule (et le statut admin) ne sont pas connus, on n'affiche
   // ni la page ni l'écran verrouillé : un état de chargement.
-  if (user && (planLoading || profileLoading)) {
+  if (!demo && user && (planLoading || profileLoading)) {
     return (
       <div className="min-h-screen bg-[#2b2a2f] text-white selection:bg-primary/30">
         <SolarSystem />
@@ -212,7 +219,7 @@ export default function Radar() {
 
   // Gratuit : CRM et prospection non atteignables — écran d'accès.
   // Les admins passent quelle que soit leur formule (la console admin pointe ici).
-  if (user && plan === 'free' && !myProfile?.is_admin) {
+  if (!demo && user && plan === 'free' && !myProfile?.is_admin) {
     return (
       <div className="min-h-screen bg-[#2b2a2f] text-white selection:bg-primary/30">
         <SolarSystem />
@@ -225,8 +232,26 @@ export default function Radar() {
     );
   }
 
-  const hasSearched = total != null;
-  const showPager = hasSearched && !searchError && (results.length > 0 || pageRawCount > 0 || totalPages > 1);
+  // La scène de la visite : ce qui est tapé, la recherche qui part, les
+  // résultats qui arrivent, l'entreprise ajoutée au suivi.
+  const demoNote = () => showSuccess(t('radar.demo_note', "Démonstration : aucune entreprise n'est contactée ni enregistrée."));
+  const beat = demo?.beat;
+  const demoFound = !!beat && beat !== "saisie" && beat !== "recherche";
+  const demoTracked = beat === "ajoute" || beat === "suivi";
+  const shownSearching = demo ? beat === "recherche" : searching;
+  const shownResults = demo ? (demoFound ? DEMO_COMPANIES : []) : results;
+  const shownTotal = demo ? (demoFound ? DEMO_RADAR_TOTAL : null) : total;
+  const shownTab: RadarTab = demo ? "search" : tab;
+  const crmCount = demo ? (demoTracked ? 1 : 0) : prospects.length;
+  const heroDemo = demo ? {
+    activity: demo.activity,
+    activityLabel: demo.dept || beat !== "saisie" ? `${DEMO_RADAR_QUERY.ape} · ${APE_LABELS.get(DEMO_RADAR_QUERY.ape) ?? ""}` : undefined,
+    dept: demo.dept,
+    deptLabel: beat !== "saisie" ? `${DEMO_RADAR_QUERY.deptCode} · ${DEMO_RADAR_QUERY.deptLabel}` : undefined,
+  } : undefined;
+
+  const hasSearched = shownTotal != null;
+  const showPager = !demo && hasSearched && !searchError && (results.length > 0 || pageRawCount > 0 || totalPages > 1);
 
   return (
     <div className="min-h-screen bg-[#2b2a2f] text-white selection:bg-primary/30">
@@ -244,18 +269,18 @@ export default function Radar() {
               {t('prospection.subtitle', "Repérez les entreprises susceptibles d'être à céder, puis suivez-les dans votre CRM.")}
             </p>
           </motion.div>
-          <RadarTabs tab={tab} onChange={setTab} crmCount={prospects.length} />
+          <RadarTabs tab={shownTab} onChange={demo ? demoNote : setTab} crmCount={crmCount} pulse={!!demo} />
         </div>
 
         {/* ===================== RECHERCHE ===================== */}
-        {tab === "search" && (
+        {shownTab === "search" && (
           <div>
-            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mb-10">
+            <motion.div data-tour="page-radar" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mb-10">
               <RadarHero
                 ape={ape}
                 onApeChange={setApe}
                 apeOptions={APE_OPTIONS}
-                apeLocked={apeLocked}
+                apeLocked={demo ? false : apeLocked}
                 profileApe={myProfile?.ape_code}
                 savingApe={savingApe}
                 onSaveApe={saveMyApe}
@@ -263,9 +288,10 @@ export default function Radar() {
                 onDeptChange={setDept}
                 strictDept={strictDept}
                 onStrictDeptChange={setStrictDept}
-                searching={searching}
-                onSearch={() => runSearch(1)}
-                showUpgrade={apeLocked && plan !== 'business'}
+                searching={shownSearching}
+                onSearch={() => (demo ? demoNote() : runSearch(1))}
+                demo={heroDemo}
+                showUpgrade={!demo && apeLocked && plan !== "business"}
                 onUpgrade={() => navigate('/payment')}
               />
             </motion.div>
@@ -276,18 +302,18 @@ export default function Radar() {
                 <div className="min-w-0">
                   <h2 className="text-2xl font-light text-white">{t('prospection.results_title', 'Entreprises trouvées')}</h2>
                   <p className="text-sm text-white/70 font-light mt-1" role="status" aria-live="polite">
-                    {searching ? (
+                    {shownSearching ? (
                       t('prospection.searching', 'Recherche dans le registre des entreprises…')
-                    ) : searchError ? (
+                    ) : searchError && !demo ? (
                       t('prospection.results_error', "La recherche n'a pas abouti.")
                     ) : hasSearched ? (
                       <>
-                        <span className="text-white font-medium">{total!.toLocaleString(numberLocale)}</span>{' '}
-                        {total === 1
+                        <span className="text-white font-medium">{shownTotal!.toLocaleString(numberLocale)}</span>{' '}
+                        {shownTotal === 1
                           ? t('prospection.found_single', 'entreprise en activité correspond à votre recherche')
                           : t('prospection.found_many', 'entreprises en activité correspondent à votre recherche')}
-                        {results.length > 0 && (
-                          <> · {t('prospection.shown', { shown: results.length, defaultValue: '{{shown}} sur cette page, du meilleur score au plus faible' })}</>
+                        {shownResults.length > 0 && (
+                          <> · {t('prospection.shown', { shown: shownResults.length, defaultValue: '{{shown}} sur cette page, du meilleur score au plus faible' })}</>
                         )}
                       </>
                     ) : (
@@ -318,11 +344,11 @@ export default function Radar() {
                 )}
               </AnimatePresence>
 
-              {searching ? (
+              {shownSearching ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
-                  {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <CompanyCardSkeleton key={i} />)}
+                  {(demo ? [0, 1, 2, 3] : [0, 1, 2, 3, 4, 5, 6, 7]).map((i) => <CompanyCardSkeleton key={i} />)}
                 </div>
-              ) : searchError ? (
+              ) : searchError && !demo ? (
                 <div className="liquid-glass rounded-3xl border border-white/10 px-6 py-12 text-center max-w-2xl mx-auto" role="alert">
                   <div className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 border" style={{ background: "rgba(127,29,29,0.4)", borderColor: "rgba(248,113,113,0.45)" }}>
                     <Warning size={28} weight="fill" style={{ color: "#fca5a5" }} />
@@ -346,7 +372,7 @@ export default function Radar() {
                     {t('prospection.idle_desc', "Choisissez une activité et un département ci-dessus, puis cliquez sur « Rechercher ». Les entreprises s'afficheront ici, classées par score de cession.")}
                   </p>
                 </div>
-              ) : results.length === 0 ? (
+              ) : shownResults.length === 0 ? (
                 <div className="liquid-glass rounded-3xl border border-white/10 px-6 py-12 text-center max-w-2xl mx-auto">
                   <div className="w-14 h-14 rounded-2xl bg-white/[0.06] border border-white/15 flex items-center justify-center mx-auto mb-4">
                     <MagnifyingGlass size={28} className="text-white/60" />
@@ -369,17 +395,22 @@ export default function Radar() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
-                  {results.map((c) => (
-                    <CompanyCard
-                      key={c.siren}
-                      company={c}
-                      activityLabel={APE_LABELS.get(c.code_ape) || c.libelle_ape || c.code_ape}
-                      inCrm={prospectSirens.has(c.siren)}
-                      adding={adding === c.siren}
-                      onAdd={() => handleAdd(c)}
-                      onViewCrm={goToCrm}
-                    />
-                  ))}
+                  {shownResults.map((c, i) => {
+                    const tracked = !!demo && c.siren === DEMO_TRACKED_SIREN;
+                    return (
+                      <CompanyCard
+                        key={c.siren}
+                        company={c}
+                        activityLabel={APE_LABELS.get(c.code_ape) || c.libelle_ape || c.code_ape}
+                        inCrm={demo ? tracked && demoTracked : prospectSirens.has(c.siren)}
+                        adding={demo ? tracked && beat === "ajout" : adding === c.siren}
+                        onAdd={() => (demo ? demoNote() : handleAdd(c))}
+                        onViewCrm={demo ? demoNote : goToCrm}
+                        // visite : les cartes arrivent l'une après l'autre ; la première rejoint le suivi
+                        demo={demo ? { index: i, tour: tracked ? "radar-resultat" : undefined, status: DEMO_TRACKED_STATUS } : undefined}
+                      />
+                    );
+                  })}
                 </div>
               )}
 
@@ -393,7 +424,8 @@ export default function Radar() {
         )}
 
         {/* ===================== CRM ===================== */}
-        {tab === "crm" && user && (
+        {shownTab === "crm" && user && (
+
           <CrmWorkspace
             userId={user.id}
             plan={plan}

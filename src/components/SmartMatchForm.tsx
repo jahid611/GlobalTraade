@@ -105,7 +105,8 @@ export function SmartMatchForm({ onResults, onReset, variant = 'card', initial }
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.15fr_0.9fr_1.15fr_1fr_auto] gap-x-6 gap-y-5 xl:items-end">
+          {/* les critères : ce que la visite de bienvenue éclaire sur la marketplace */}
+          <div data-tour="page-marketplace" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.15fr_0.9fr_1.15fr_1fr_auto] gap-x-6 gap-y-5 xl:items-end">
             <div className="space-y-2.5 min-w-0">
               <label className="text-xs font-semibold uppercase tracking-widest text-white/70">{t("smart.f_sectors", { defaultValue: "Secteurs" }) as string}</label>
               <MultiSelect options={sectorOptions} selected={industries} onChange={setIndustries} placeholder={t("smart.ph_sectors", { defaultValue: "Tous les secteurs" }) as string} allowSelectAll selectAllLabel={t("smart.ph_sectors", { defaultValue: "Tous les secteurs" }) as string} />

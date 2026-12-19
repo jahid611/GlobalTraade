@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, FileText, Download, ShieldCheck, Lock, Upload, Eye, CheckCircle2, History, Users, ShieldAlert, Loader2, Unlock, FileCheck2 } from '@/components/icons';
 import { supabase } from '@/integrations/supabase/client';
 import { useScrollLock } from '@/hooks/use-scroll-lock';
@@ -22,10 +22,24 @@ interface DataRoomPanelProps {
   onClose: () => void;
   listing: Listing;
   user: User | null;
+  /** Démonstration (visite de bienvenue) : rien n'est lu ni écrit en base. */
+  demo?: DataRoomDemo;
+}
+
+/**
+ * Data Room de démonstration : l'accord et les documents sont fournis par
+ * l'appelant ; signer, ouvrir ou télécharger ne fait aucune requête.
+ */
+export interface DataRoomDemo {
+  /** verrouillé, signature en cours (animation), signé (documents ouverts) */
+  agreement: 'locked' | 'signing' | 'signed';
+  documents: VdrDocument[];
+  /** « Signer » touché pendant la démonstration */
+  onSign?: () => void;
 }
 
 // Data room, tel que stocké en base (tables vdr_documents / vdr_access_logs)
-type VdrDocument = {
+export type VdrDocument = {
   id: string;
   listing_id: string;
   name: string;
@@ -57,7 +71,7 @@ const errorMessage = (err: unknown, fallback: string): string => {
   return fallback;
 };
 
-export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelProps) {
+export function DataRoomPanel({ isOpen, onClose, listing, user, demo }: DataRoomPanelProps) {
   useScrollLock(isOpen);
   const [ndaStatus, setNdaStatus] = useState<string | null>(null);
   // l'accord signé par le visiteur (pour son attestation)
@@ -65,17 +79,23 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
   const [documents, setDocuments] = useState<VdrDocument[]>([]);
   const [buyersWithNda, setBuyersWithNda] = useState<any[]>([]);
   const [accessLogs, setAccessLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!demo);
   const [uploading, setUploading] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<{url: string, name: string} | null>(null);
   const [activeTab, setActiveTab] = useState<'docs' | 'access' | 'audit'>('docs');
   const { t, i18n } = useTranslation();
 
-  const isOwner = user && listing?.owner_id === user.id;
+  const isOwner = !demo && user && listing?.owner_id === user.id;
+  // En démonstration, l'état de l'accord et les documents viennent de l'appelant.
+  const buyerNdaStatus = demo ? (demo.agreement === 'signed' ? 'signed' : null) : ndaStatus;
+  const buyerDocuments = demo ? demo.documents : documents;
+  const signing = demo?.agreement === 'signing';
+  const reduceMotion = useReducedMotion();
   const dateLocale = dateLocaleFor(i18n.language);
   const isFrench = (i18n.language || 'fr').startsWith('fr');
 
   useEffect(() => {
+    if (demo) return;
     if (isOpen && user && listing) {
       fetchData();
       setActiveTab('docs');
@@ -189,6 +209,7 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
   };
 
   const signNda = async () => {
+    if (demo) { demo.onSign?.(); return; }
     try {
       const { error } = await supabase.from('ndas').upsert({
         listing_id: listing.id,
@@ -285,7 +306,10 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
     }
   };
 
+  const demoDocument = () => showSuccess(t('vdr.demo_doc', "Document de démonstration : sur une vraie annonce, il s'ouvre ici, marqué à votre nom."));
+
   const downloadDocument = async (doc: VdrDocument) => {
+    if (demo) { demoDocument(); return; }
     try {
       const { data, error } = await supabase.storage.from('vdr').createSignedUrl(doc.file_path, 60, {
         download: doc.name
@@ -306,6 +330,7 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
   };
 
   const viewDocument = async (doc: VdrDocument) => {
+    if (demo) { demoDocument(); return; }
     try {
       const { data, error } = await supabase.storage.from('vdr').createSignedUrl(doc.file_path, 300);
       if (error) throw error;
@@ -353,14 +378,10 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
                   <X size={20} />
                 </button>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="flex items-center gap-1.5 text-[9px] uppercase tracking-widest text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-1 rounded-md border border-emerald-500/20">
-                  <Lock className="w-3 h-3" /> {t('vdr.aes')}
-                </span>
-                <span className="flex items-center gap-1.5 text-[9px] uppercase tracking-widest text-blue-400 font-bold bg-blue-500/10 px-2.5 py-1 rounded-md border border-blue-500/20">
-                  <ShieldAlert className="w-3 h-3" /> {t('vdr.traceability')}
-                </span>
-              </div>
+              <p className="flex items-start gap-2 text-xs leading-relaxed text-emerald-300/90 bg-emerald-500/10 px-3 py-2 rounded-lg border border-emerald-500/20">
+                <Lock className="w-3.5 h-3.5 shrink-0 mt-px" />
+                {t('vdr.reassure', 'Ces documents sont protégés : seules les personnes autorisées par le vendeur peuvent les voir.')}
+              </p>
             </div>
 
             {/* Owner Tabs */}
@@ -562,7 +583,7 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
                     </motion.div>
                   )}
                 </div>
-              ) : ndaStatus === 'revoked' ? (
+              ) : buyerNdaStatus === 'revoked' ? (
                 // BUYER VIEW - NDA REVOKED BY OWNER
                 <div className="flex flex-col items-center justify-center text-center mt-10 p-6 border border-red-500/20 bg-red-500/5 rounded-3xl">
                   <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mb-6 border border-red-500/20">
@@ -573,7 +594,7 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
                     {t('vdr.access_revoked_msg')}
                   </p>
                 </div>
-              ) : ndaStatus !== 'signed' ? (
+              ) : buyerNdaStatus !== 'signed' ? (
                 // BUYER VIEW - NDA NOT SIGNED
                 <div className="flex flex-col items-center justify-center text-center mt-6">
                   <div className="w-20 h-20 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 shadow-inner">
@@ -584,6 +605,7 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
                     {t('vdr.buyer_req')}
                   </p>
                   
+                  <div data-tour="accord" className="w-full">
                   <div className="w-full text-left bg-black/40 border border-white/10 rounded-2xl p-6 mb-8 h-48 overflow-y-auto text-xs text-white/60 font-light leading-relaxed custom-scrollbar shadow-inner">
                     <strong className="text-white text-sm block mb-4 border-b border-white/10 pb-2">{t('vdr.nda_doc_title')}</strong>
                     {t('vdr.nda_p1')}
@@ -595,9 +617,12 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
                     <span className="text-white/80">{t('vdr.nda_l4')}</span>
                   </div>
 
-                  <button onClick={signNda} className="w-full py-4 rounded-full bg-white text-black font-medium hover:bg-white/90 transition-all shadow-[0_0_30px_rgba(255,255,255,0.2)] hover:scale-[1.02]">
-                    {t('vdr.sign_btn')}
+                  <button onClick={signNda} disabled={signing} className={`w-full py-4 rounded-full font-medium transition-all hover:scale-[1.02] ${signing ? 'bg-primary text-white shadow-[0_0_40px_rgba(89,85,232,0.5)]' : 'bg-white text-black hover:bg-white/90 shadow-[0_0_30px_rgba(255,255,255,0.2)]'}`}>
+                    {signing ? (
+                      <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {t('vdr.signing', 'Signature en cours…')}</span>
+                    ) : t('vdr.sign_btn')}
                   </button>
+                  </div>
 
                   <div className="w-full h-px bg-white/10 my-8 relative">
                     <span className="absolute left-1/2 -translate-x-1/2 -top-2 bg-[#2b2a2f] px-4 text-[10px] text-white/40 uppercase tracking-widest font-bold">{t('vdr.or')}</span>
@@ -626,16 +651,34 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="text-[10px] uppercase tracking-widest text-white/40 mb-4 font-bold">{t('vdr.docs_avail')} ({documents.length})</h3>
-                    {documents.length === 0 ? (
+                  <div data-tour="documents">
+                    <h3 className="text-[10px] uppercase tracking-widest text-white/40 mb-4 font-bold">{t('vdr.docs_avail')} ({buyerDocuments.length})</h3>
+                    {buyerDocuments.length === 0 ? (
                       <p className="text-sm text-white/40 border border-white/5 rounded-2xl p-8 text-center bg-white/[0.02] font-light">
                         {t('vdr.no_docs_buyer')}
                       </p>
                     ) : (
                       <div className="space-y-3">
-                        {documents.map((doc) => (
-                          <div key={doc.id} className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors group">
+                        {buyerDocuments.map((doc, i) => (
+                          <motion.div
+                            key={doc.id}
+                            // démonstration : les documents arrivent un à un, une fois l'accord signé
+                            initial={demo ? { opacity: 0, y: 10 } : false}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: demo ? 0.15 + i * 0.12 : 0, duration: 0.3 }}
+                            className="relative overflow-hidden flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors group"
+                          >
+                            {/* démonstration : la lumière de la visite balaie chaque document à son arrivée */}
+                            {demo && !reduceMotion && (
+                              <motion.span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-y-0 left-0 w-1/2"
+                                style={{ background: 'linear-gradient(100deg, transparent 15%, rgba(245,180,0,0.16) 45%, rgba(255,255,255,0.14) 50%, transparent 80%)' }}
+                                initial={{ x: '-120%' }}
+                                animate={{ x: '260%' }}
+                                transition={{ delay: 0.3 + i * 0.12, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                              />
+                            )}
                             <div className="flex items-center gap-3 overflow-hidden">
                               <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20">
                                 <FileText className="w-5 h-5 text-primary" />
@@ -655,7 +698,7 @@ export function DataRoomPanel({ isOpen, onClose, listing, user }: DataRoomPanelP
                                 <Download size={16} />
                               </button>
                             </div>
-                          </div>
+                          </motion.div>
                         ))}
                       </div>
                     )}

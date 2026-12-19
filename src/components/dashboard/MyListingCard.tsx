@@ -1,8 +1,9 @@
 "use client";
 import React from "react";
-import { PencilSimple, Trash, RocketLaunch, DownloadSimple, CheckCircle, ClockCounterClockwise, Pause, Crown } from "@/components/icons/ph";
+import { PencilSimple, Trash, RocketLaunch, DownloadSimple, CheckCircle, ClockCounterClockwise, Pause, Crown, Eye, ChatTeardrop, Handshake } from "@/components/icons/ph";
 import { useTranslation } from "react-i18next";
 import { BusinessCard } from "@/components/BusinessCard";
+import { CountUp } from "@/components/CountUp";
 import { BOOST_PRICE } from "@/services/planService";
 import { formatMoney } from "@/lib/markets";
 import type { Listing } from "@/types/domain";
@@ -21,10 +22,41 @@ const actionBtn =
 const miniBtn =
   "flex-1 min-w-0 flex flex-col items-center justify-center gap-1 min-h-[56px] px-1 rounded-xl text-xs font-medium text-white/85 text-center leading-tight hover:bg-white/5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
+/** Les chiffres d'une annonce : vues, contacts, accords de confidentialité signés. */
+export interface ListingStatsValues {
+  views: number;
+  contacts: number;
+  ndas: number;
+  /** false : les chiffres attendent à zéro ; true : ils défilent jusqu'à leur valeur */
+  counting: boolean;
+}
+
+function ListingStats({ stats }: { stats: ListingStatsValues }) {
+  const { t } = useTranslation();
+  const items = [
+    { key: "views", Icon: Eye, value: stats.views, label: t("dashboard.stat_views", "vues") },
+    { key: "contacts", Icon: ChatTeardrop, value: stats.contacts, label: t("dashboard.stat_contacts", "contacts") },
+    { key: "ndas", Icon: Handshake, value: stats.ndas, label: t("dashboard.stat_ndas", "accords signés") },
+  ];
+  return (
+    <ul data-tour="annonce-stats" className="grid grid-cols-3 gap-2 mb-3">
+      {items.map(({ key, Icon, value, label }, i) => (
+        <li key={key} className="rounded-xl bg-white/[0.05] border border-white/10 px-2 py-2.5 text-center min-w-0">
+          <Icon size={16} className="mx-auto text-[#a5b4fc]" />
+          <p className="mt-1 text-xl font-medium text-white leading-none tabular-nums">
+            <CountUp value={stats.counting ? value : 0} duration={1.4} delay={i * 0.25} />
+          </p>
+          <p className="text-[11.5px] text-white/60 mt-1 leading-tight truncate">{label}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // Une de mes annonces : la carte habituelle, et dessous ses boutons écrits en
 // toutes lettres (plus d'icônes muettes posées sur la photo).
 export function MyListingCard({
-  listing, onOpen, onEdit, onDelete, onBoost, onDownloadPdf,
+  listing, onOpen, onEdit, onDelete, onBoost, onDownloadPdf, stats, demo,
 }: {
   listing: Listing;
   onOpen: () => void;
@@ -34,6 +66,10 @@ export function MyListingCard({
   onBoost?: () => void;
   /** Absent pour la formule gratuite. */
   onDownloadPdf?: () => void;
+  /** Visite de bienvenue : les chiffres de l'annonce, au-dessus de ses boutons. */
+  stats?: ListingStatsValues;
+  /** Visite de bienvenue : annonce fictive, carte sans requête (voir BusinessCard). */
+  demo?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const status = listing.status === "pending_renewal" || listing.status === "inactive" ? listing.status : "active";
@@ -41,12 +77,13 @@ export function MyListingCard({
   return (
     <div className="flex flex-col gap-0 sm:gap-2 min-w-0">
       <div className="flex-1 min-w-0">
-        <BusinessCard listing={listing} onClick={onOpen} />
+        <BusinessCard listing={listing} onClick={onOpen} demo={demo ? { owner: true, tour: "annonce-carte" } : undefined} />
       </div>
 
       {/* Téléphone : un seul bloc soudé sous la carte. L'état, le bouton principal
           (Modifier) bien visible, puis les actions secondaires en petit. */}
       <div className="sm:hidden -mt-5 pt-7 pb-3 px-3 rounded-b-3xl border border-t-0 border-white/10" style={{ background: "#1f1e25" }}>
+        {stats && <ListingStats stats={stats} />}
         <div className="flex items-center justify-between gap-2 mb-3 px-1">
           <span className="text-[13px] text-white/60">{t("dashboard.listing_status", "État de l'annonce")}</span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold" style={STATUS[status]}>
@@ -85,6 +122,8 @@ export function MyListingCard({
 
       {/* Tablette et ordinateur : inchangé */}
       <div className="hidden sm:block rounded-2xl bg-[#232229]/95 border border-white/10 p-3">
+        {stats && <ListingStats stats={stats} />}
+
         <div className="flex items-center justify-between gap-2 mb-3 px-1">
           <span className="text-[13px] text-white/60 font-light">{t("dashboard.listing_status", "État de l'annonce")}</span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold" style={STATUS[status]}>

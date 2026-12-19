@@ -19,6 +19,7 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { AccessDenied, SessionExpired, Maintenance, ListingUnavailable } from "@/pages/ErrorPages";
 import ErrorPreview from "@/pages/ErrorPreview";
 import { OnboardingGate } from "@/components/OnboardingModal";
+import WelcomeTourHost from "@/components/welcome-tour/WelcomeTourHost";
 
 // Stripe
 import { Elements } from '@stripe/react-stripe-js';
@@ -47,6 +48,7 @@ const SectorNetwork = React.lazy(() => import("./pages/SectorNetwork"));
 const Radar = React.lazy(() => import("./pages/Radar"));
 const PartnerSpace = React.lazy(() => import("./pages/PartnerSpace"));
 const NotFound = React.lazy(() => import("./pages/NotFound"));
+const WelcomeTourPreview = React.lazy(() => import("./pages/WelcomeTourPreview"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,6 +97,8 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                 </div>
                 {/* La flèche de retour est désormais intégrée à la Navbar (à droite du logo) */}
                 <OnboardingGate />
+                {/* Visite de bienvenue après l'inscription (chargée à part, une seule fois) */}
+                <WelcomeTourHost />
                 <HotToaster position="top-right" />
                 <SonnerToaster position="bottom-right" />
                 <Suspense fallback={<PageLoaderSkeleton />}>
@@ -120,6 +124,8 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                     <Route path="/secteur" element={<ProtectedRoute><SectorNetwork /></ProtectedRoute>} />
                     <Route path="/radar" element={<ProtectedRoute><Radar /></ProtectedRoute>} />
                     <Route path="/partenaire" element={<PartnerSpace />} />
+                    {/* Essai de la visite de bienvenue, en développement local seulement */}
+                    {import.meta.env.DEV && <Route path="/apercu-visite" element={<WelcomeTourPreview />} />}
                     
                     {/* Routes Admin */}
                     <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />

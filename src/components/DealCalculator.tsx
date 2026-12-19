@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { StatusDot } from '@/components/StatusDot';
+import { ReadMoreText } from '@/components/ReadMoreText';
+import { RollingText } from '@/components/welcome-tour/Spotlight/design/KineticTitle';
 import { useTranslation } from 'react-i18next';
 import { formatDate, formatMoney, localeFor } from '@/lib/markets';
 import { countryLabel } from '@/lib/countries';
@@ -19,7 +21,24 @@ import { TrendingUp, Landmark, Percent, Clock, ChevronDown, ChevronUp, Info, Pig
 interface DealCalculatorProps {
   /** `country` : code ISO du pays de l'annonce ; absent, c'est la France. */
   listing: { price: number; revenue_n1: number; ebitda: number; rent?: number; country?: string | null };
+  /**
+   * Démonstration (visite de bienvenue) : le simulateur s'ouvre et ses curseurs
+   * bougent seuls un instant (apport, crédit vendeur, donc la part de la banque)
+   * pour montrer le calcul. Absent : comportement habituel.
+   */
+  demo?: boolean;
 }
+
+// Le petit mouvement des curseurs en démonstration : des étapes (en % du prix)
+// parcourues en douceur, puis retour aux valeurs habituelles.
+const DEMO_KEYFRAMES: { apport: number; vendeur: number }[] = [
+  { apport: DEFAULT_INPUTS.apportPct, vendeur: DEFAULT_INPUTS.creditVendeurPct },
+  { apport: 45, vendeur: DEFAULT_INPUTS.creditVendeurPct },
+  { apport: 45, vendeur: 25 },
+  { apport: 20, vendeur: 25 },
+  { apport: DEFAULT_INPUTS.apportPct, vendeur: DEFAULT_INPUTS.creditVendeurPct },
+];
+const DEMO_SEGMENT_MS = 900;
 
 // Feu de faisabilité : couleurs seulement, les libellés sont traduits dans le composant.
 const LIGHT_META: Record<Light, { color: string; bg: string }> = {
@@ -48,14 +67,14 @@ function InfoBlock({ open, title, text }: { open: boolean; title: string; text: 
 
 // Une case de la synthèse. `tone` reprend le code couleur du financement : une
 // pastille de la couleur de la source, et le chiffre dans sa version pastel.
-function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: { dot: string; text: string } }) {
+function Stat({ label, value, hint, tone, roll = false }: { label: string; value: string; hint?: string; tone?: { dot: string; text: string }; roll?: boolean }) {
   return (
     <div className="bg-black/20 rounded-2xl p-4 border border-white/5">
       <p className="text-[10px] uppercase tracking-widest text-white/40 font-medium mb-1.5 flex items-center gap-1.5">
         {tone && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: tone.dot }} />}
         {label}
       </p>
-      <p className="text-xl font-normal tabular-nums" style={{ color: tone?.text || '#fff' }}>{value}</p>
+      <p className="text-xl font-normal tabular-nums" style={{ color: tone?.text || '#fff' }}>{roll ? <RollingText text={value} /> : value}</p>
       {hint && <p className="text-[11px] text-white/35 font-light mt-1 leading-snug">{hint}</p>}
     </div>
   );
@@ -103,6 +122,17 @@ const rangeStyle = (color: string, value: number, min: number, max: number): Rea
   return { ['--c' as string]: color, background: `linear-gradient(to right, ${color} ${pct}%, rgba(255,255,255,0.14) ${pct}%)` };
 };
 
+// Carte d'un organisme d'aide : texte allégé sur téléphone (voir ReadMoreText),
+// entier sur ordinateur.
+function HelpCard({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
+  return (
+    <div className="p-4 md:p-5 rounded-2xl border bg-white/[0.04] border-white/10 flex flex-col h-full">
+      <p className="text-sm font-medium text-white">{title}</p>
+      <ReadMoreText text={text} className="text-sm text-white/80 leading-relaxed mt-1.5 md:flex-1" actions={children} />
+    </div>
+  );
+}
+
 function Slider({ label, icon: Icon, value, display, onChange, color, max = 100, infoId, infoTitle, infoText, showInfo, onToggleInfo }: SliderProps) {
   // Ordinateur : l'explication apparaît au survol du libellé (fiche flottante).
   // Téléphone : pas de survol, on touche le libellé pour la déplier dessous.
@@ -138,10 +168,10 @@ function Slider({ label, icon: Icon, value, display, onChange, color, max = 100,
   );
 }
 
-export function DealCalculator({ listing }: DealCalculatorProps) {
+export function DealCalculator({ listing, demo = false }: DealCalculatorProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(demo);
 
   // Pays de l'annonce : les repères bancaires ne sont sourcés que pour la France.
   const countryCode = benchmarkCountry(listing.country);
@@ -158,6 +188,32 @@ export function DealCalculator({ listing }: DealCalculatorProps) {
   const [loanRate, setLoanRate] = useState<number>(DEFAULT_INPUTS.loanRate);
   const [loanDuration, setLoanDuration] = useState<number>(DEFAULT_INPUTS.loanDuration);
   const [showInfo, setShowInfo] = useState<string | null>(null);
+
+  // Démonstration : le simulateur s'ouvre, puis les curseurs bougent seuls.
+  useEffect(() => {
+    if (!demo) return;
+    setIsOpen(true);
+    const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    let frame = 0;
+    let start = 0;
+    const total = DEMO_SEGMENT_MS * (DEMO_KEYFRAMES.length - 1);
+    const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+    const tick = (now: number) => {
+      if (!start) start = now;
+      const elapsed = Math.min(now - start, total);
+      const i = Math.min(Math.floor(elapsed / DEMO_SEGMENT_MS), DEMO_KEYFRAMES.length - 2);
+      const k = ease((elapsed - i * DEMO_SEGMENT_MS) / DEMO_SEGMENT_MS);
+      const a = DEMO_KEYFRAMES[i];
+      const b = DEMO_KEYFRAMES[i + 1];
+      setApportPct(Math.round(a.apport + (b.apport - a.apport) * k));
+      setCreditVendeurPct(Math.round(a.vendeur + (b.vendeur - a.vendeur) * k));
+      if (elapsed < total) frame = requestAnimationFrame(tick);
+    };
+    // le temps que le simulateur se déplie et que la visite y pose sa lumière
+    const timer = window.setTimeout(() => { frame = requestAnimationFrame(tick); }, 1100);
+    return () => { window.clearTimeout(timer); cancelAnimationFrame(frame); };
+  }, [demo]);
 
   // Empêche la somme des sources (hors banque) de dépasser 100 %
   const setSource = (setter: (v: number) => void, current: number, val: number) => {
@@ -215,15 +271,15 @@ export function DealCalculator({ listing }: DealCalculatorProps) {
                   elle reposerait sur des repères qui n'ont pas été vérifiés pour ce pays. */}
               {isFrench ? (
                 <div className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-5 ${lm.bg}`}>
-                  <div className="flex items-center gap-4 flex-1">
-                    <StatusDot tone={calc.approvalLight} size="lg" />
+                  <div className="flex items-start sm:items-center gap-4 flex-1">
+                    <StatusDot tone={calc.approvalLight} size="lg" className="mt-[5px] sm:mt-0" />
                     <div>
                       <p className={`text-base font-medium ${lm.color}`}>{lightLabel[calc.approvalLight]}</p>
                       <p className="text-xs text-white/70 mt-1 leading-relaxed">{t('calc.verdict.basis', "Estimation indicative, calculée à partir de quatre repères courants des banques en France. Chaque banque fixe ses propres conditions : ce chiffre n'est pas la réponse d'une banque.")}</p>
                     </div>
                   </div>
                   <div className="text-center shrink-0">
-                    <p className={`text-4xl font-light tabular-nums ${lm.color}`}>{pct(calc.approvalScore)}</p>
+                    <p className={`text-4xl font-light tabular-nums ${lm.color}`}>{demo ? <RollingText text={pct(calc.approvalScore)} /> : pct(calc.approvalScore)}</p>
                     <p className="text-[10px] uppercase tracking-widest text-white/60 font-medium mt-1">{t('calc.verdict.score_label', "Probabilité d'obtention estimée")}</p>
                   </div>
                 </div>
@@ -248,21 +304,21 @@ export function DealCalculator({ listing }: DealCalculatorProps) {
 
               {/* SYNTHÈSE CHIFFRÉE */}
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-                <Stat label={t('calc.stat.apport', 'Apport repère')} value={fmt(calc.recommendedApport)} tone={TONES.apport}
+                <Stat roll={demo} label={t('calc.stat.apport', 'Apport repère')} value={fmt(calc.recommendedApport)} tone={TONES.apport}
                   hint={isFrench
                     ? t('calc.stat.apport_hint', 'environ {{pct}} du prix, pour rester dans les repères courants', { pct: pct(calc.recommendedApportPct) })
                     : t('calc.stat.apport_hint_other', 'environ {{pct}} du prix, selon des repères français donnés à titre indicatif', { pct: pct(calc.recommendedApportPct) })} />
-                <Stat label={t('calc.stat.loan', 'Montant à emprunter')} value={fmt(calc.bankLoan)} tone={TONES.banque}
+                <Stat roll={demo} label={t('calc.stat.loan', 'Montant à emprunter')} value={fmt(calc.bankLoan)} tone={TONES.banque}
                   hint={t('calc.stat.loan_hint', '{{pct}} du prix, sur {{n}} ans', { pct: pct(calc.bankPct), n: loanDuration })} />
-                <Stat label={t('calc.stat.monthly', 'Mensualité estimée')} value={fmt(calc.monthlyPayment)} tone={TONES.banque}
+                <Stat roll={demo} label={t('calc.stat.monthly', 'Mensualité estimée')} value={fmt(calc.monthlyPayment)} tone={TONES.banque}
                   hint={t('calc.stat.monthly_hint', 'sur {{months}} mois, au taux de {{rate}}', { months: loanDuration * 12, rate })} />
-                <Stat label={t('calc.stat.cost', 'Coût total du crédit')} value={fmt(calc.totalCreditCost)} tone={TONES.banque}
+                <Stat roll={demo} label={t('calc.stat.cost', 'Coût total du crédit')} value={fmt(calc.totalCreditCost)} tone={TONES.banque}
                   hint={t('calc.stat.cost_hint', 'intérêts cumulés')} />
-                <Stat label={t('calc.stat.capacity', "Capacité d'emprunt")} value={fmt(calc.borrowingCapacity)} tone={TONES.banque}
+                <Stat roll={demo} label={t('calc.stat.capacity', "Capacité d'emprunt")} value={fmt(calc.borrowingCapacity)} tone={TONES.banque}
                   hint={isFrench
                     ? t('calc.stat.capacity_hint', "prêt maximal pour que les remboursements ne dépassent pas la moitié de ce que l'entreprise dégage")
                     : t('calc.stat.capacity_hint_other', "prêt maximal pour que les remboursements ne dépassent pas la moitié de ce que l'entreprise dégage (repère français, indicatif)")} />
-                <Stat label={t('calc.stat.cash', 'Reste de trésorerie par an')} value={`${calc.cashAfterRepayment > 0 ? '+' : ''}${fmt(calc.cashAfterRepayment)}`}
+                <Stat roll={demo} label={t('calc.stat.cash', 'Reste de trésorerie par an')} value={`${calc.cashAfterRepayment > 0 ? '+' : ''}${fmt(calc.cashAfterRepayment)}`}
                   hint={t('calc.stat.cash_hint', 'après les remboursements')} tone={calc.cashAfterRepayment >= 0 ? TONES.positif : TONES.negatif} />
               </div>
 
@@ -295,7 +351,7 @@ export function DealCalculator({ listing }: DealCalculatorProps) {
               </div>
 
               {/* CURSEURS */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+              <div data-tour="simulateur" className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                 <Slider showInfo={showInfo} onToggleInfo={setShowInfo} label={t('calc.apport.label', 'Apport personnel')} icon={PiggyBank} value={apportPct} display={pct(apportPct)} color={SOURCE_COLORS.apport}
                   onChange={(v: number) => setSource(setApportPct, apportPct, v)}
                   infoId="apport" infoTitle={t('calc.apport.info_title', "Pourquoi l'apport compte")}
@@ -508,23 +564,23 @@ export function DealCalculator({ listing }: DealCalculatorProps) {
                       <p className="text-sm text-white/80 leading-relaxed mb-5">
                         {t('calc.help.intro', "Organismes publics ou reconnus du pays de l'annonce ({{country}}). Une garantie couvre la banque et un prêt se rembourse : aucun de ces dispositifs n'est de l'argent donné.", { country: countryName })}
                       </p>
-                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
                         {content.financing.map((scheme) => (
-                          <li key={scheme.name} className="p-5 rounded-2xl border bg-white/[0.04] border-white/10 flex flex-col">
-                            <p className="text-sm font-medium text-white">{scheme.name}</p>
-                            <p className="text-sm text-white/80 leading-relaxed mt-1.5 flex-1">{localized(scheme.what, lang)}</p>
-                            <a href={scheme.url} target="_blank" rel="noopener noreferrer"
-                              className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-white underline underline-offset-4 decoration-white/40 hover:decoration-white self-start">
-                              {t('calc.help.link', 'Voir le site officiel')} <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span className="sr-only">{scheme.name}</span>
-                            </a>
+                          <li key={scheme.name}>
+                            <HelpCard title={scheme.name} text={localized(scheme.what, lang)}>
+                              <a href={scheme.url} target="_blank" rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-sm font-medium text-white underline underline-offset-4 decoration-white/40 hover:decoration-white">
+                                {t('calc.help.link', 'Voir le site officiel')} <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span className="sr-only">{scheme.name}</span>
+                              </a>
+                            </HelpCard>
                           </li>
                         ))}
                       </ul>
                       {content.bankingNote && (
-                        <div className="mt-4 p-5 rounded-2xl border bg-white/[0.04] border-white/10">
-                          <p className="text-sm font-medium text-white">{t('calc.help.banking_title', 'Ce que les banques attendent en général')}</p>
-                          <p className="text-sm text-white/80 leading-relaxed mt-1.5">{localized(content.bankingNote, lang)}</p>
+                        <div className="mt-3 md:mt-4">
+                          <HelpCard title={t('calc.help.banking_title', 'Ce que les banques attendent en général')}
+                            text={localized(content.bankingNote, lang)} />
                         </div>
                       )}
                       <p className="text-xs text-white/60 leading-relaxed mt-4">

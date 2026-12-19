@@ -29,9 +29,50 @@ interface ChatPanelProps {
   listing: Record<string, any> | null;
   user: { id: string; user_metadata?: Record<string, any>; [key: string]: any } | null;
   initialNeed?: { id: string; title?: string; [key: string]: unknown };
+  /**
+   * Conversation de démonstration (visite de bienvenue) : le panneau s'affiche
+   * tel quel, mais AUCUNE requête n'est faite (lecture, envoi, temps réel,
+   * marquage lu, quota de prise de contact, accord) ; messages, saisie et
+   * « en train d'écrire » viennent de la visite. Absent : comportement habituel,
+   * strictement inchangé.
+   */
+  demo?: ChatDemo;
 }
 
-export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatPanelProps) {
+export interface ChatDemo {
+  /** l'interlocuteur affiché en tête */
+  contact: { id: string; full_name: string; avatar_url: string | null };
+  /** messages déjà envoyés (is_read : coches de lecture) */
+  messages: { id: string; listing_id: string; sender_id: string; receiver_id: string; content: string; created_at: string; is_read?: boolean }[];
+  /** le texte en cours de saisie dans le champ */
+  draft: string;
+  /** le bouton d'envoi est pressé */
+  sending?: boolean;
+  /** l'interlocuteur est en train d'écrire */
+  typing?: boolean;
+  /** accord de confidentialité signé (frise de l'affaire) */
+  ndaSigned?: boolean;
+}
+
+/** Coches d'envoi : une à l'envoi, deux colorées une fois lu. */
+function ReadTicks({ read }: { read: boolean }) {
+  return (
+    <span className={`relative inline-flex items-center ml-1 align-middle transition-colors duration-300 ${read ? 'text-sky-300' : 'text-white/60'}`} aria-label={read ? 'Lu' : 'Envoyé'}>
+      <Check className="w-3 h-3" strokeWidth={2.5} />
+      <motion.span
+        className="absolute left-[5px] top-0 inline-flex"
+        initial={false}
+        animate={{ opacity: read ? 1 : 0, x: read ? 0 : -3 }}
+        transition={{ duration: 0.25 }}
+      >
+        <Check className="w-3 h-3" strokeWidth={2.5} />
+      </motion.span>
+      <span className="w-[5px]" />
+    </span>
+  );
+}
+
+export function ChatPanel({ isOpen, onClose, listing, user, initialNeed, demo }: ChatPanelProps) {
   useScrollLock(isOpen);
   const isMobile = useIsMobile();
   const { t, i18n } = useTranslation();
@@ -52,7 +93,20 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages.length, isLoading]);
+  // Démonstration : tout vient de la visite, rien n'est lu ni écrit.
+  const isDemo = !!demo;
+  const shownMessages = (demo ? demo.messages : messages) as typeof messages;
+  const shownLoading = demo ? false : isLoading;
+  const shownProfile = demo ? demo.contact : contactProfile;
+  const shownDraft = demo ? demo.draft : newMessage;
+  const demoTyping = !!demo?.typing;
+  // Démonstration : le champ suit la fin du texte qui s'écrit tout seul.
+  const draftRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (isDemo && draftRef.current) draftRef.current.scrollLeft = draftRef.current.scrollWidth;
+  }, [isDemo, shownDraft]);
+
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [shownMessages.length, shownLoading, demoTyping]);
 
   useEffect(() => {
     if (isOpen && initialNeed) {
@@ -130,7 +184,7 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
   useEffect(() => { fetchRef.current = fetchMessages; }, [fetchMessages]);
 
   useEffect(() => {
-    if (!isOpen || !listing?.id || !user?.id) return;
+    if (isDemo || !isOpen || !listing?.id || !user?.id) return;
     
     fetchRef.current();
     
@@ -167,10 +221,10 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [isOpen, listing?.id, user?.id]);
+  }, [isDemo, isOpen, listing?.id, user?.id]);
 
   useEffect(() => {
-    if (!isOpen || !listing) return;
+    if (isDemo || !isOpen || !listing) return;
     const getProfile = async () => {
       const { data } = await supabase.from('safe_profiles').select('*').eq('id', listing.owner_id).single();
       if (data) { 
@@ -179,7 +233,7 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
       }
     };
     getProfile();
-  }, [isOpen, listing?.id, listing?.owner_id]);
+  }, [isDemo, isOpen, listing?.id, listing?.owner_id]);
 
   // Messagerie par formule : gratuit = annonce débloquée (5 €) uniquement ;
   // Pro = 20 nouvelles conversations/mois ; Business = illimité.
@@ -205,6 +259,7 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (demo) return; // la visite écrit et envoie elle-même
     if (!newMessage.trim() || !user || !listing) return;
 
     const isFirstMessage = messages.filter(m => !String(m.id).startsWith('temp-')).length === 0;
@@ -243,6 +298,7 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
 
   // Son propre message : réellement retiré. Un message reçu : masqué pour soi.
   const handleDeleteMessage = async (msgId: string) => {
+    if (demo) return;
     const target = messages.find(m => m.id === msgId);
     setMessages(prev => prev.filter(m => m.id !== msgId));
     const mine = !target || target.sender_id === user?.id;
@@ -435,34 +491,38 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[200] flex pointer-events-none justify-start">
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto" onClick={onClose} />
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={`absolute inset-0 bg-black/60 pointer-events-auto${isDemo ? '' : ' backdrop-blur-sm'}`} onClick={onClose} />
           
           <motion.div
             initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.8 }}
-            className="relative w-full sm:w-[450px] h-full liquid-glass-heavy bg-[#2b2a2f]/90 pointer-events-auto flex flex-col overflow-hidden !shadow-none border-r border-white/10 text-white"
+            // démonstration : fond opaque, pas de flou qui glisse avec le panneau
+            className={`relative w-full sm:w-[450px] h-full ${isDemo ? 'bg-[#2b2a2f]' : 'liquid-glass-heavy bg-[#2b2a2f]/90'} pointer-events-auto flex flex-col overflow-hidden !shadow-none border-r border-white/10 text-white`}
+            data-tour={isDemo ? 'chat' : undefined}
           >
             <div className="h-[12vh] min-h-[80px] px-[6vw] sm:px-8 border-none flex items-center justify-between shrink-0 bg-transparent">
               <div className="flex items-center gap-[3vw] sm:gap-4">
                 <Avatar className="h-[10vw] sm:h-12 w-[10vw] sm:w-12 border-none bg-white/10">
-                  <AvatarImage src={contactProfile?.avatar_url} className="object-cover" />
-                  <AvatarFallback className="bg-transparent text-white/80 font-light text-lg">{contactProfile?.full_name?.[0]}</AvatarFallback>
+                  <AvatarImage src={shownProfile?.avatar_url ?? undefined} className="object-cover" />
+                  <AvatarFallback className="bg-transparent text-white/80 font-light text-lg">{shownProfile?.full_name?.[0]}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
-                  <h3 className="text-[clamp(1rem,1.2vw,1.125rem)] font-light text-white leading-tight">{contactProfile?.full_name || t('msg.seller')}</h3>
+                  <h3 className="text-[clamp(1rem,1.2vw,1.125rem)] font-light text-white leading-tight">{shownProfile?.full_name || t('msg.seller')}</h3>
                   <span className="text-[clamp(8px,1vw,9px)] text-primary uppercase tracking-[0.1em] font-medium truncate max-w-[200px] mt-0.5">{listing?.name}</span>
                 </div>
               </div>
               <button onClick={onClose} className="w-10 h-10 flex items-center justify-center rounded-full liquid-glass bg-white/10 hover:bg-white/20 text-white border-none !shadow-none transition-colors"><X className="w-5 h-5" strokeWidth={1.5} /></button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-[4vw] sm:px-6 py-[2vh] space-y-[2vh] custom-scrollbar">
-              {isLoading ? (
+            <div className={`flex-1 overflow-y-auto px-[4vw] sm:px-6 py-[2vh] space-y-[2vh] custom-scrollbar${isDemo ? ' flex flex-col' : ''}`}>
+              {/* démonstration : la conversation se pose en bas, près du champ */}
+              {isDemo && shownMessages.length > 0 && <div aria-hidden="true" className="flex-1" />}
+              {shownLoading ? (
                 <div className="flex flex-col gap-4 p-4 mt-8">
                   <Skeleton className="h-20 w-[80%] rounded-2xl bg-white/10" />
                   <Skeleton className="h-16 w-[70%] rounded-2xl bg-white/10 ml-auto" />
                   <Skeleton className="h-24 w-[60%] rounded-2xl bg-white/10" />
                 </div>
-              ) : messages.length === 0 ? (
+              ) : shownMessages.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center px-4 opacity-80 mt-[5vh]">
                   <div className="w-16 h-16 rounded-full liquid-glass bg-white/10 border-none flex items-center justify-center mb-4 !shadow-none">
                     <MessageCircle className="w-6 h-6 text-white" strokeWidth={1.5} />
@@ -474,21 +534,22 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
                 </div>
               ) : (
                 <>
-                  {listing && <AgreementReminder variant="banner" defaultOpen={messages.length === 0} className="mb-3" />}
-                  {messages.length > 0 && listing && (
+                  {listing && <AgreementReminder variant="banner" defaultOpen={shownMessages.length === 0} className="mb-3" />}
+                  {shownMessages.length > 0 && listing && (
                     <div className="mb-2">
                       <DealTimeline
                         listingId={listing.id}
                         buyerId={user?.id || ''}
                         sellerId={listing.owner_id}
-                        messages={messages}
+                        messages={shownMessages}
+                        ndaSigned={demo ? !!demo.ndaSigned : undefined}
                       />
                     </div>
                   )}
-                  {messages.map((msg, i) => {
+                  {shownMessages.map((msg, i) => {
                     const isMine = msg.sender_id === user?.id;
                     const isOffer = isOfferMessage(msg);
-                    const showDate = i === 0 || formatMessageDate(msg.created_at) !== formatMessageDate(messages[i-1].created_at);
+                    const showDate = i === 0 || formatMessageDate(msg.created_at) !== formatMessageDate(shownMessages[i-1].created_at);
                     
                     return (
                       <React.Fragment key={msg.client_key || msg.id}>
@@ -523,6 +584,7 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
                                 {msg.content}
                                 <div className={`text-[9px] mt-1.5 tabular-nums ${isMine ? 'text-white/60 text-right' : 'text-white/40 text-left'}`}>
                                   {format(new Date(msg.created_at), 'HH:mm')}
+                                  {isDemo && isMine && <ReadTicks read={!!msg.is_read} />}
                                 </div>
                               </div>
                             </div>
@@ -531,6 +593,31 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
                       </React.Fragment>
                     );
                   })}
+                  <AnimatePresence>
+                    {demoTyping && (
+                      <motion.div
+                        key="typing"
+                        initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
+                        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+                        className="flex items-center gap-2 my-2 origin-bottom-left"
+                        aria-label={t('msg.typing', "{{name}} est en train d'écrire", { name: shownProfile?.full_name || t('msg.seller') })}
+                      >
+                        <div className="liquid-glass bg-white/[0.04] border border-white/5 rounded-2xl rounded-tl-sm px-4 py-3.5 flex items-center gap-1.5">
+                          {[0, 1, 2].map((d) => (
+                            <motion.span
+                              key={d}
+                              className="block w-1.5 h-1.5 rounded-full bg-white/70"
+                              animate={{ y: [0, -4, 0], opacity: [0.45, 1, 0.45] }}
+                              transition={{ duration: 0.9, repeat: Infinity, delay: d * 0.15, ease: 'easeInOut' }}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-[11px] text-white/45 font-light">{t('msg.typing_short', "écrit…")}</span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </>
               )}
               <div ref={messagesEndRef} className="h-4" />
@@ -540,7 +627,7 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
               <div className="flex items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => { if (!initialNeed && listing?.price > 0 && !offerAmount) setOfferAmount(String(listing.price)); setLoanPct(50); setIsOfferModalOpen(true); }}
+                  onClick={() => { if (demo) return; if (!initialNeed && listing?.price > 0 && !offerAmount) setOfferAmount(String(listing.price)); setLoanPct(50); setIsOfferModalOpen(true); }}
                   className="shrink-0 w-12 h-12 flex items-center justify-center rounded-2xl liquid-glass bg-white/[0.02] border border-white/10 hover:bg-primary/10 hover:border-primary/50 text-primary transition-all shadow-md"
                   title={t('msg.make_offer')}
                 >
@@ -549,15 +636,17 @@ export function ChatPanel({ isOpen, onClose, listing, user, initialNeed }: ChatP
                 <form onSubmit={handleSend} className="flex-1 flex items-center liquid-glass bg-white/[0.02] border border-white/10 rounded-2xl p-2 shadow-lg">
                   <input 
                     type="text" 
-                    value={newMessage} 
+                    value={shownDraft} 
                     onChange={(e) => setNewMessage(e.target.value)} 
+                    readOnly={isDemo}
+                    ref={draftRef}
                     placeholder={t('msg.placeholder_short')} 
                     className="flex-1 bg-transparent border-none px-4 py-2 text-[15px] text-white focus:outline-none transition-all font-light placeholder:text-white/30" 
                   />
                   <button 
                     type="submit" 
-                    disabled={!newMessage.trim()} 
-                    className="w-10 h-10 flex items-center justify-center rounded-xl bg-primary text-white disabled:opacity-30 disabled:bg-white/10 disabled:text-white/30 transition-all hover:scale-105 active:scale-95"
+                    disabled={!shownDraft.trim()} 
+                    className={`w-10 h-10 flex items-center justify-center rounded-xl bg-primary text-white disabled:opacity-30 disabled:bg-white/10 disabled:text-white/30 transition-all hover:scale-105 active:scale-95${demo?.sending ? ' !scale-90' : ''}`}
                   >
                     <Send className="w-4 h-4 ml-0.5" />
                   </button>

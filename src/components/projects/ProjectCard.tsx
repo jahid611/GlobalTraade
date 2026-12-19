@@ -33,7 +33,7 @@ export function ProjectCard({ project, onClick, userId, onEdit, onDelete }: { pr
       className="relative liquid-glass rounded-3xl border-white/10 hover:border-white/25 hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer flex flex-col h-full overflow-hidden"
     >
       {/* ── Visuel : image de couverture, ou visuel de remplacement ── */}
-      <div className="relative w-full aspect-[16/10] shrink-0 overflow-hidden bg-white/[0.03]">
+      <div data-card-visual className="relative w-full aspect-[16/10] shrink-0 overflow-hidden bg-white/[0.03]">
         {project.cover_image_url ? (
           <img
             src={project.cover_image_url}

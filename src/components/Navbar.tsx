@@ -46,6 +46,7 @@ import { markIntentionalSignOut } from "@/lib/sessionMemory";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "react-i18next";
 import { usePlan, PlanType } from "@/services/planService";
+import { onTourMenu } from "@/components/welcome-tour/tourBus";
 
 // Badge du plan actuel de l'utilisateur
 // `className` : la pastille (menu du téléphone). `text` : la couleur du nom de
@@ -103,14 +104,18 @@ export function Navbar() {
   useScrollLock(isMobileMenuOpen);
 
   const NAV_LINKS = [
-    { name: t("nav.market"), path: "/marketplace", icon: Storefront },
-    { name: t("nav.prospect"), path: "/radar", icon: Crosshair },
-    { name: t("nav.projects"), path: "/projects", icon: Handshake },
-    { name: t("nav.sector"), path: "/secteur", icon: UsersThree },
-    { name: t("nav.partners", "Partenaires"), path: "/partenaire", icon: Briefcase },
-    { name: t("nav.map"), path: "/app", icon: Globe },
-    { name: t("nav.dashboard"), path: "/dashboard", icon: SquaresFour },
+    { name: t("nav.market"), path: "/marketplace", icon: Storefront, tour: "marketplace" },
+    { name: t("nav.prospect"), path: "/radar", icon: Crosshair, tour: "radar" },
+    { name: t("nav.projects"), path: "/projects", icon: Handshake, tour: "projets" },
+    { name: t("nav.sector"), path: "/secteur", icon: UsersThree, tour: undefined },
+    { name: t("nav.partners", "Partenaires"), path: "/partenaire", icon: Briefcase, tour: undefined },
+    { name: t("nav.map"), path: "/app", icon: Globe, tour: "carte" },
+    { name: t("nav.dashboard"), path: "/dashboard", icon: SquaresFour, tour: "dashboard" },
   ];
+
+  // Visite de bienvenue (téléphone, tablette) : elle ouvre le menu replié pour
+  // en montrer les entrées ([data-tour-menu]), puis le referme.
+  useEffect(() => onTourMenu(setIsMobileMenuOpen), []);
 
   useEffect(() => {
     if (user) {
@@ -288,6 +293,7 @@ export function Navbar() {
                     <Link
                       to={link.path}
                       aria-label={link.name}
+                      data-tour={link.tour}
                       className={`flex w-9 h-9 sm:w-10 sm:h-10 items-center justify-center rounded-full transition-all ${active ? "text-white bg-white/10" : "text-white/70 hover:text-white hover:bg-white/10"}`}
                     >
                       <Icon className="w-[18px] h-[18px]" />
@@ -353,6 +359,7 @@ export function Navbar() {
                 <Link
                   to="/messages"
                   aria-label={t('nav.messages', 'Messages')}
+                  data-tour="messagerie"
                   className="hidden sm:flex relative items-center justify-center text-white/60 hover:text-white transition-colors outline-none group p-1.5 sm:p-2 cursor-pointer"
                 >
                   <ChatCircle
@@ -506,6 +513,7 @@ export function Navbar() {
                     <Link
                       to={link.path}
                       onClick={() => setIsMobileMenuOpen(false)}
+                      data-tour-menu={link.tour}
                       className="text-2xl font-normal text-white transition-colors flex items-center gap-4"
                     >
                       <Icon className="w-6 h-6 shrink-0" /> {link.name}
@@ -522,6 +530,7 @@ export function Navbar() {
                   <Link
                     to="/messages"
                     onClick={() => setIsMobileMenuOpen(false)}
+                    data-tour-menu="messagerie"
                     className="text-2xl font-normal text-white transition-colors flex items-center gap-4"
                   >
                     <ChatCircle className="w-6 h-6 shrink-0" />{" "}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PageTitle } from '@/components/PageTitle';
 import type { Listing } from '@/types/domain';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -36,9 +36,13 @@ import { regionLabel, splitGeoKeys } from '@/lib/geoRegions';
 import { DashboardHero, type DashStat } from '@/components/dashboard/DashboardHero';
 import { DashboardTodo, type TodoItem } from '@/components/dashboard/DashboardTodo';
 import { DashboardTabs, type DashTab, type DashTabDef } from '@/components/dashboard/DashboardTabs';
+
+const DASH_TABS: DashTab[] = ['listings', 'favorites', 'suggestions', 'activity'];
 import { MyListingCard } from '@/components/dashboard/MyListingCard';
 import { PanelHeader, SubTitle, EmptyState, ShowAllGrid, DASH_GRID, primaryBtn, outlineBtn } from '@/components/dashboard/DashboardBits';
 import { formatDate } from '@/lib/markets';
+import { useTourPageDemo } from '@/components/welcome-tour/tourBus';
+import { demoDashboardData, DEMO_LIKED_ID, DEMO_LISTING_STATS, DEMO_SELLERS } from '@/components/welcome-tour/demoPages';
 
 initNativeFeel();
 
@@ -61,12 +65,18 @@ export default function Dashboard() {
   const [isEditFormOpen, setIsEditFormOpen] = useState(false);
   const [listingToEdit, setListingToEdit] = useState<any>(null);
   // Rubrique choisie par l'utilisateur (null = celle proposée par défaut).
-  // La carte peut en demander une à l'arrivée (légende « Mes favoris »).
-  const [tab, setTab] = useState<DashTab | null>(
-    location.state?.tab === 'favorites' ? 'favorites' : null,
-  );
+  // La carte peut en demander une à l'arrivée (légende « Mes favoris »), la
+  // visite de bienvenue aussi (« Mes annonces », « Suggestions »), y compris
+  // quand on est déjà sur la page.
+  // Visite de bienvenue : la page se montre pour de vrai avec un contenu fictif
+  // (voir welcome-tour/demoPages.ts) ; aucune lecture ni écriture en base.
+  const tourDemo = useTourPageDemo();
+  const demo = tourDemo?.page === 'dashboard' ? tourDemo : null;
+  const askedTab: DashTab | null = DASH_TABS.includes(location.state?.tab) ? location.state.tab : null;
+  const [tab, setTab] = useState<DashTab | null>(askedTab);
+  useEffect(() => { if (askedTab) setTab(askedTab); }, [askedTab, location.key]);
 
-  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+  const { data: queryData, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['dashboard', user?.id, JSON.stringify(user?.user_metadata)],
     queryFn: async () => {
       if (!user) throw new Error("Not logged in");
@@ -125,8 +135,19 @@ export default function Dashboard() {
         connectionsCount: connectionsCount || 0
       };
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !demo,
   });
+  const demoTab = demo?.tab;
+  const demoFirstName = demo?.firstName ?? '';
+  const demoLiked = demo?.tab === 'suggestions' && demo.beat === 'favoris';
+  const demoData = useMemo(
+    () => (demoTab ? demoDashboardData(demoTab, demoFirstName, demoLiked) : null),
+    [demoTab, demoFirstName, demoLiked],
+  );
+  const data = demoData ?? queryData;
+  // démonstration : aucune action réelle, on le dit
+  const demoNote = () => showSuccess(t('dash.demo_note', 'Démonstration : rien n\'est publié ni modifié.'));
+  const live = (fn: () => void) => () => (demo ? demoNote() : fn());
 
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
@@ -170,7 +191,7 @@ export default function Dashboard() {
 
   // La requête a échoué et rien n'est en cache : état d'erreur avec « Réessayer »
   // (et non un squelette qui ne se termine jamais).
-  if (isError && !data) {
+  if (!demo && isError && !data) {
     return (
       <div className="min-h-screen bg-transparent dark:bg-[#2b2a2f] flex flex-col text-white font-sans selection:bg-primary/30">
         <div className="fixed inset-0 z-0 pointer-events-none">
@@ -197,7 +218,7 @@ export default function Dashboard() {
     );
   }
 
-  if (isLoading || !data) {
+  if ((!demo && isLoading) || !data) {
     return (
       <div className="min-h-screen bg-transparent dark:bg-[#2b2a2f] flex flex-col text-white font-sans selection:bg-primary/30">
         <div className="fixed inset-0 z-0 pointer-events-none">
@@ -268,8 +289,8 @@ export default function Dashboard() {
 
   const isPremium = normalizePlan(profile?.plan_type) !== 'free';
   const isVerified = profile?.kyc_status === 'verified';
-  const openCreate = () => { setListingToEdit(null); setIsEditFormOpen(true); };
-  const openListing = (id: string) => navigate('/app', { state: { focusId: id } });
+  const openCreate = live(() => { setListingToEdit(null); setIsEditFormOpen(true); });
+  const openListing = (id: string) => live(() => navigate('/app', { state: { focusId: id } }))();
   const firstName = String(profile?.full_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0] || '';
 
   // « Où j'en suis » : les quatre chiffres du bandeau.
@@ -288,14 +309,14 @@ export default function Dashboard() {
       key: 'conversations', Icon: ChatTeardrop,
       value: conversationsCount,
       label: t('dash.negotiations'), desc: t('dash.negotiations_desc'),
-      onClick: () => navigate('/messages'),
+      onClick: live(() => navigate('/messages')),
       linkLabel: t('dashboard.open_messages', 'Ouvrir mes messages'),
     },
     {
       key: 'network', Icon: Users,
       value: connectionsCount,
       label: t('dash.network'), desc: t('dash.network_desc'),
-      onClick: () => navigate('/profile', { state: { activeTab: 'relations' } }),
+      onClick: live(() => navigate('/profile', { state: { activeTab: 'relations' } })),
       linkLabel: t('dashboard.open_network', 'Voir mes contacts'),
     },
   ];
@@ -341,7 +362,7 @@ export default function Dashboard() {
         </>
       ),
       desc: isVerified ? t('dash.kyc_verified_desc') : t('dash.kyc_unverified_desc'),
-      primary: isVerified ? undefined : { label: t('dash.start_verification'), onClick: () => navigate('/profile') },
+      primary: isVerified ? undefined : { label: t('dash.start_verification'), onClick: live(() => navigate('/profile')) },
     },
     {
       key: 'plan',
@@ -349,14 +370,14 @@ export default function Dashboard() {
       done: isPremium,
       title: `${t('dash.license_access')} : ${t(`dashboard.plan_${normalizePlan(profile?.plan_type)}`, { defaultValue: normalizePlan(profile?.plan_type) === 'free' ? 'Gratuite' : normalizePlan(profile?.plan_type) === 'pro' ? 'Pro' : 'Business' })}`,
       desc: isPremium ? t('dash.premium_active_desc') : t('dash.premium_inactive_desc'),
-      primary: isPremium ? undefined : { label: t('dash.unlock_premium'), onClick: () => navigate('/payment') },
+      primary: isPremium ? undefined : { label: t('dash.unlock_premium'), onClick: live(() => navigate('/payment')) },
     },
   ];
 
   // Rubrique ouverte à l'arrivée : mes annonces, ou mes favoris quand on n'a
   // rien à vendre mais des annonces mises de côté.
   const defaultTab: DashTab = myListings.length === 0 && myFavorites.length > 0 ? 'favorites' : 'listings';
-  const activeTab: DashTab = tab ?? defaultTab;
+  const activeTab: DashTab = demo ? demo.tab : tab ?? defaultTab;
   const tabs: DashTabDef[] = [
     { id: 'listings', label: t('dashboard.tab_listings', 'Mes annonces'), Icon: Storefront, count: myListings.length },
     { id: 'favorites', label: t('dashboard.tab_favorites', 'Mes favoris'), Icon: Heart, count: myFavorites.length },
@@ -401,7 +422,7 @@ export default function Dashboard() {
 
         {/* 3. Le détail : une rubrique à la fois */}
         <div ref={tabsRef} className="mb-8 scroll-mt-[120px] sm:scroll-mt-[140px]">
-          <DashboardTabs tabs={tabs} tab={activeTab} onChange={setTab} />
+          <DashboardTabs tabs={tabs} tab={activeTab} onChange={demo ? demoNote : setTab} pulse={demo ? 'favorites' : undefined} />
         </div>
 
         <div id="dash-panel" role="tabpanel" aria-labelledby={`dash-tab-${activeTab}`}>
@@ -412,9 +433,16 @@ export default function Dashboard() {
                   title={t('dashboard.listings_title', 'Mes annonces')}
                   desc={t('dashboard.listings_desc', 'Les entreprises que vous avez mises en vente. Sous chaque annonce : son état et les boutons pour la modifier.')}
                   action={myListings.length > 0 ? (
-                    <button onClick={openCreate} className={`${outlineBtn} w-full sm:w-auto`}>
+                    <motion.button
+                      data-tour="publier"
+                      onClick={openCreate}
+                      // visite : le bouton est « appuyé » quand la lumière arrive dessus
+                      animate={demo?.tab === 'listings' && demo.beat === 'publier' ? { scale: [1, 1, 0.94, 1.03, 1] } : undefined}
+                      transition={{ duration: 0.9, delay: 0.9, times: [0, 0.2, 0.45, 0.75, 1] }}
+                      className={`${outlineBtn} w-full sm:w-auto`}
+                    >
                       <Storefront size={18} /> {t('dashboard.add_listing', 'Ajouter une annonce')}
-                    </button>
+                    </motion.button>
                   ) : undefined}
                 />
 
@@ -424,7 +452,7 @@ export default function Dashboard() {
                     title={t('dash.no_sales_title')}
                     desc={t('dashboard.no_listings_desc', "Vous n'avez pas encore mis d'entreprise en vente. Créez votre annonce : c'est guidé, étape par étape.")}
                     action={
-                      <button onClick={openCreate} className={primaryBtn}>
+                      <button data-tour="publier" onClick={openCreate} className={primaryBtn}>
                         <Storefront size={18} weight="fill" /> {t('dash.create_first')}
                       </button>
                     }
@@ -439,10 +467,12 @@ export default function Dashboard() {
                       <MyListingCard
                         listing={listing}
                         onOpen={() => openListing(listing.id)}
-                        onEdit={() => { setListingToEdit(listing); setIsEditFormOpen(true); }}
-                        onDelete={() => setListingToDelete(listing)}
-                        onBoost={isBoosted(listing) ? undefined : () => navigate(`/payment?boost=listing:${listing.id}&name=${encodeURIComponent(listing.name || '')}`)}
+                        onEdit={live(() => { setListingToEdit(listing); setIsEditFormOpen(true); })}
+                        onDelete={live(() => setListingToDelete(listing))}
+                        onBoost={isBoosted(listing) ? undefined : live(() => navigate(`/payment?boost=listing:${listing.id}&name=${encodeURIComponent(listing.name || '')}`))}
                         onDownloadPdf={isPremium ? async () => { await generatePremiumPresentation(listing, t, i18n.language); } : undefined}
+                        stats={demo?.tab === 'listings' ? { ...DEMO_LISTING_STATS, counting: demo.beat !== 'carte' } : undefined}
+                        demo={!!demo}
                       />
                     )}
                   />
@@ -450,7 +480,7 @@ export default function Dashboard() {
               </section>
 
               {/* Comparateur d'offres : n'apparaît que s'il y a des offres à comparer */}
-              {myListings.length > 0 && (
+              {myListings.length > 0 && !demo && (
                 <section className="[&:has(>[data-slot]:empty)]:hidden">
                   <SubTitle
                     title={t('dashboard.offers_title', 'Les offres reçues')}
@@ -465,7 +495,7 @@ export default function Dashboard() {
               )}
 
               {/* Score de cession + Qui s'intéresse à vous (premium vendeur) */}
-              {myListings.length > 0 && (
+              {myListings.length > 0 && !demo && (
                 <section>
                   <SubTitle
                     title={t('dashboard.sell_better_title', 'Pour mieux vendre')}
@@ -525,19 +555,22 @@ export default function Dashboard() {
 
           {activeTab === 'suggestions' && (
             <section>
-              <PanelHeader
-                title={t('dashboard.suggestions_title', 'Suggestions pour vous')}
-                desc={hasCriteria
-                  ? `${t('dash.radar_based_on')}${criteriaSummary || t('dash.active_search')}`
-                  : t('dashboard.suggestions_no_criteria', "Voici les dernières annonces publiées. Dites-nous ce que vous cherchez (métier, région, budget) : nous vous montrerons d'abord celles qui vous correspondent.")}
-                action={
-                  <button onClick={() => navigate('/settings#criteres')} className={`${hasCriteria ? outlineBtn : primaryBtn} w-full sm:w-auto`}>
-                    <Target size={18} /> {hasCriteria
-                      ? t('dash.edit_criteria', { defaultValue: 'Modifier mes critères' })
-                      : t('dash.set_criteria', { defaultValue: 'Renseigner mes critères' })}
-                  </button>
-                }
-              />
+              {/* ce que la visite de bienvenue éclaire : d'où viennent les suggestions */}
+              <div data-tour="page-suggestions">
+                <PanelHeader
+                  title={t('dashboard.suggestions_title', 'Suggestions pour vous')}
+                  desc={hasCriteria
+                    ? `${t('dash.radar_based_on')}${criteriaSummary || t('dash.active_search')}`
+                    : t('dashboard.suggestions_no_criteria', "Voici les dernières annonces publiées. Dites-nous ce que vous cherchez (métier, région, budget) : nous vous montrerons d'abord celles qui vous correspondent.")}
+                  action={
+                    <button onClick={live(() => navigate('/settings#criteres'))} className={`${hasCriteria ? outlineBtn : primaryBtn} w-full sm:w-auto`}>
+                      <Target size={18} /> {hasCriteria
+                        ? t('dash.edit_criteria', { defaultValue: 'Modifier mes critères' })
+                        : t('dash.set_criteria', { defaultValue: 'Renseigner mes critères' })}
+                    </button>
+                  }
+                />
+              </div>
               {hasCriteria && suggestedDeals.length > 0 && (
                 <p className="text-[13px] text-white/60 font-light -mt-2 mb-5 max-w-3xl leading-relaxed">
                   {t('dashboard.match_help', 'Le pourcentage affiché sur chaque annonce indique à quel point elle correspond à vos critères : plus il est élevé, mieux c\'est.')}
@@ -565,10 +598,18 @@ export default function Dashboard() {
                       onClick={() => openListing(deal.id)}
                       variant="dashboard"
                       match={deal._match}
+                      // visite : la note se remplit, puis le cœur s'allume sur l'annonce choisie
+                      demo={demo?.tab === 'suggestions' ? {
+                        favorite: deal.id === DEMO_LIKED_ID && (demo.beat === 'coeur' || demo.beat === 'favoris'),
+                        seller: DEMO_SELLERS[deal.owner_id] ?? null,
+                        matchShown: demo.beat !== 'criteres',
+                        tour: deal.id === DEMO_LIKED_ID ? 'suggestion-carte' : undefined,
+                      } : undefined}
                     />
                   ))}
                   <button
-                    onClick={() => navigate('/marketplace')}
+                    onClick={live(() => navigate('/marketplace'))}
+
                     className="group flex flex-col items-center justify-center text-center gap-4 min-h-[12rem] rounded-3xl border border-dashed border-white/25 bg-black/20 hover:bg-white/[0.06] hover:border-white/40 p-6 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                   >
                     <span className="w-14 h-14 rounded-2xl bg-primary/20 border border-primary/40 flex items-center justify-center">

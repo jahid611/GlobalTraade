@@ -14,10 +14,7 @@ export function SolarSystem() {
   const isDark = !mounted || resolvedTheme === 'dark';
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 1.5, ease: "easeOut" }}
+    <div
       className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
       style={{ backgroundColor: isDark ? '#020204' : '#64A6F5', transition: 'background-color 0.7s ease-in-out' }}
     >
@@ -25,14 +22,19 @@ export function SolarSystem() {
           voile en backdrop-filter : celui-ci obligeait le navigateur à reflouter
           tout l'écran à chaque image, ce qui faisait ramer le site. Le calque
           déborde un peu pour que le flou ne fonce pas les bords. */}
-      <div
+      {/* Le fond coloré est là dès le départ ; seule la Terre apparaît en fondu,
+          sinon on voyait le gris de la page à travers pendant 1,5 s. */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1.5, ease: "easeOut" }}
         className="absolute -inset-8 transition-[filter] duration-700"
         style={{ filter: `blur(${isDark ? 6 : 16}px)` }}
       >
         <Suspense fallback={null}>
           <SolarScene isDark={isDark} />
         </Suspense>
-      </div>
+      </motion.div>
 
       {/* Voile posé sur la Terre : elle reste un décor, pour que le premier plan
           se lise bien, en sombre comme en clair. */}
@@ -45,6 +47,6 @@ export function SolarSystem() {
       {isDark && (
         <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-transparent via-transparent to-[#020204] opacity-80" />
       )}
-    </motion.div>
+    </div>
   );
 }

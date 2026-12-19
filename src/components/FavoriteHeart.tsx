@@ -10,7 +10,13 @@ export const FAVORITE_COLOR = '#f472b6';
  * Au clic, il rebondit et un anneau rose s'élargit autour de lui ; rien ne
  * s'anime quand l'état arrive simplement du chargement de la page.
  */
-export function FavoriteHeart({ active, size = 18, className = '' }: { active: boolean; size?: number; className?: string }) {
+export function FavoriteHeart({ active, size = 18, className = '', pop = false }: {
+  active: boolean;
+  size?: number;
+  className?: string;
+  /** rebondit aussi quand l'état change sans clic (la visite de bienvenue allume le cœur) */
+  pop?: boolean;
+}) {
   const still = useReducedMotion();
   const root = useRef<HTMLSpanElement>(null);
   const clicked = useRef(false);
@@ -27,11 +33,11 @@ export function FavoriteHeart({ active, size = 18, className = '' }: { active: b
   }, []);
 
   useEffect(() => {
-    if (!clicked.current) return;
+    if (!clicked.current && !(pop && active)) return;
     clicked.current = false;
     setBounce((n) => n + 1);
     if (active) setBurst((n) => n + 1);
-  }, [active]);
+  }, [active, pop]);
 
   return (
     <span ref={root} className={`relative inline-flex items-center justify-center ${className}`} style={{ width: size, height: size }}>

@@ -52,7 +52,8 @@ export function ProjectsHero({ onBrowse, onPublish }: { onBrowse: () => void; on
             <p className="text-xs font-semibold uppercase tracking-widest text-white/70 mb-3">
               {t("projects.hero_choice", "Que voulez-vous faire ?")}
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* les deux gestes de la page : ce que la visite de bienvenue éclaire */}
+            <div data-tour="page-projets" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 onClick={onBrowse}
                 className="group flex items-center gap-3 text-left rounded-2xl bg-primary hover:bg-primary/90 px-5 py-4 min-h-[4.5rem] text-white shadow-[0_10px_30px_rgba(89,85,232,0.55)] transition-all outline-none focus-visible:ring-2 focus-visible:ring-white/60"

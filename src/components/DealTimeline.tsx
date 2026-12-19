@@ -13,18 +13,22 @@ interface DealTimelineProps {
   buyerId: string;
   sellerId: string;
   messages: any[];
+  /** Démonstration (visite de bienvenue) : état de l'accord fourni, aucune requête. */
+  ndaSigned?: boolean;
 }
 
 const MARKETPLACE_STEPS = ['contact', 'nda', 'offer', 'accepted', 'diligence'] as const;
 const PROJECT_STEPS = ['contact', 'interest', 'accepted', 'collaboration'] as const;
 
-export function DealTimeline({ listingId, projectId, buyerId, sellerId, messages }: DealTimelineProps) {
+export function DealTimeline({ listingId, projectId, buyerId, sellerId, messages, ndaSigned: ndaSignedDemo }: DealTimelineProps) {
   const { t } = useTranslation();
   const [ndaSigned, setNdaSigned] = useState(false);
   const isProject = !!projectId;
   const steps = isProject ? PROJECT_STEPS : MARKETPLACE_STEPS;
 
+  const demo = ndaSignedDemo !== undefined;
   useEffect(() => {
+    if (demo) { setNdaSigned(!!ndaSignedDemo); return; }
     if (!listingId || !buyerId || isProject) return;
     
     const checkNda = async () => {
@@ -40,7 +44,7 @@ export function DealTimeline({ listingId, projectId, buyerId, sellerId, messages
     };
     
     checkNda();
-  }, [listingId, buyerId, isProject]);
+  }, [listingId, buyerId, isProject, demo, ndaSignedDemo]);
 
   const currentStep = useMemo(() => {
     if (isProject) {

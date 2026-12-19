@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { latLngToVector3 } from '../lib/geo';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useTheme } from 'next-themes';
+import { onGlobeTurn } from '@/components/welcome-tour/tourBus';
 
 const GLOBE_RADIUS = 2;
 // Distance minimale de la caméra au centre (la surface est à 2) : plus bas = zoom plus fort.
@@ -971,6 +972,53 @@ function FocusController({ focusListingId, listings, controlsRef }: { focusListi
   return null;
 }
 
+/** Visite de bienvenue : là où le globe pivote quand on le présente (le cœur de l'Europe). */
+const TOUR_TURN = { lat: 47, lng: 6 };
+/** le temps que la lumière de la visite se pose sur le globe avant qu'il bouge */
+const TOUR_TURN_DELAY = 700;
+
+/** La visite de bienvenue présente la carte : le globe pivote doucement vers l'Europe, à distance égale. */
+function TourTurnController({ controlsRef }: { controlsRef: React.RefObject<{ update: () => void } | null> }) {
+  const { camera } = useThree();
+  const [targetPos, setTargetPos] = useState<THREE.Vector3 | null>(null);
+  useEffect(() => {
+    let timer = 0;
+    const off = onGlobeTurn(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setTargetPos(latLngToVector3(TOUR_TURN.lat, TOUR_TURN.lng, camera.position.length()));
+      }, TOUR_TURN_DELAY);
+    });
+    return () => { off(); window.clearTimeout(timer); };
+  }, [camera]);
+  useEffect(() => {
+    if (!targetPos) return;
+    // le membre prend la main : on le laisse faire
+    const stop = () => setTargetPos(null);
+    window.addEventListener('pointerdown', stop);
+    window.addEventListener('wheel', stop);
+    return () => { window.removeEventListener('pointerdown', stop); window.removeEventListener('wheel', stop); };
+  }, [targetPos]);
+  useFrame(() => {
+    if (!targetPos || !controlsRef.current) return;
+    // on glisse le long de la sphère (le rayon reste le même : la Terre ne grossit pas)
+    const radius = camera.position.length();
+    camera.position.lerp(targetPos, 0.035).setLength(radius);
+    controlsRef.current.update();
+    if (camera.position.distanceTo(targetPos) < 0.02) setTargetPos(null);
+  });
+  return null;
+}
+
+/** Monté avec la Terre (dans son Suspense) : signale qu'elle est à l'écran. */
+function EarthReady({ onReady }: { onReady: () => void }) {
+  useEffect(() => { onReady(); }, [onReady]);
+  return null;
+}
+
+/** Part de la hauteur de l'écran qu'occupe le globe, vu de la distance d (champ de 45°). */
+const globeScreenShare = (d: number) => Math.tan(Math.asin(GLOBE_RADIUS / d)) / Math.tan((45 / 2) * (Math.PI / 180));
+
 export function WorldGlobe({ listings, favoriteIds, onSelectListing, focusListingId, interactive = true, currentUserId }: GlobeProps) {
   const isMobile = useIsMobile();
   // Le jour/nuit de la carte EST le thème du site. Avant, la carte avait son
@@ -981,6 +1029,9 @@ export function WorldGlobe({ listings, favoriteIds, onSelectListing, focusListin
   const isDayMode = resolvedTheme === 'light';
 
   const [isAutoRotate, setIsAutoRotate] = useState(false);
+  // la Terre est rendue (textures chargées) : la visite peut la montrer
+  const [earthReady, setEarthReady] = useState(false);
+  const markEarthReady = React.useCallback(() => setEarthReady(true), []);
   
   const [showLogos, setShowLogos] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -1022,10 +1073,21 @@ export function WorldGlobe({ listings, favoriteIds, onSelectListing, focusListin
         <Suspense fallback={null}>
           {isDayMode && <DaySky />}
           <Earth listings={listings} favoriteIds={favoriteIds} onSelectListing={onSelectListing} maxZoomDistance={maxZoomDistance} showLogos={showLogos} currentUserId={currentUserId} />
+          <EarthReady onReady={markEarthReady} />
+          {interactive && <TourTurnController controlsRef={controlsRef} />}
         </Suspense>
         
         <OrbitControls ref={controlsRef} enablePan={false} enableZoom={interactive} enableRotate={interactive} minDistance={MIN_DISTANCE} maxDistance={maxZoomDistance} enableDamping={true} dampingFactor={0.08} rotateSpeed={0.5} zoomSpeed={0.8} autoRotate={interactive ? isAutoRotate : true} autoRotateSpeed={interactive ? 0.3 : 1.0} />
       </Canvas>
+      {/* La Terre telle qu'on la voit à l'arrivée : ce que la visite de bienvenue éclaire */}
+      {interactive && earthReady && (
+        <div
+          aria-hidden="true"
+          data-tour="globe"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ height: `${globeScreenShare(cameraZPosition) * 100}%`, aspectRatio: '1 / 1' }}
+        />
+      )}
       {interactive && (
         <div className="absolute bottom-8 right-4 sm:right-8 z-20 flex gap-2 sm:gap-3 flex-col sm:flex-row items-end pointer-events-auto">
           {/* Fond planisphère : on comprend d'un coup d'œil que ce bouton règle la carte (jour / nuit) */}

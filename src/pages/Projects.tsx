@@ -221,7 +221,8 @@ export default function Projects() {
               </div>
             </motion.div>
           ) : (
-            <div className={PROJECTS_GRID}>
+            // la visite de bienvenue éclaire le premier projet
+            <div data-tour="projets-liste" className={PROJECTS_GRID}>
               {displayedProjects.map(p => (
                 <ProjectCard
                   key={p.id}

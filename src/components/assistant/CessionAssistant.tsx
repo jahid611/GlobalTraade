@@ -9,6 +9,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { ConfirmDialog } from '@/components/PickerKit';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useScrollLock } from '@/hooks/use-scroll-lock';
+import { useWelcomeTourActive } from '@/components/welcome-tour/tourBus';
 import type { ListingDraft } from '@/services/assistantService';
 import { AssistantChat, MAX_INPUT_LENGTH } from './AssistantChat';
 import { AssistantJourney } from './AssistantJourney';
@@ -105,6 +106,11 @@ export function CessionAssistant() {
     const timer = setTimeout(() => setTeaser(true), 1500);
     return () => clearTimeout(timer);
   }, []);
+
+  // Visite de bienvenue : Globi la présente lui-même ; son panneau se referme
+  // et sa bulle d'accroche s'efface le temps de la visite.
+  const tourActive = useWelcomeTourActive();
+  useEffect(() => { if (tourActive) setOpen(false); }, [tourActive]);
 
   const dismissTeaser = useCallback(() => {
     setTeaser(false);
@@ -298,6 +304,7 @@ export function CessionAssistant() {
               onClick={openPanel}
               aria-label={t('globi.open', 'Ouvrir Globi, votre assistant pour vendre votre entreprise')}
               aria-haspopup="dialog"
+              data-tour={stowed ? undefined : 'parcours'}
               tabIndex={stowed ? -1 : 0}
               disabled={stowed}
               title={t('globi.name', 'Globi')}
@@ -322,7 +329,7 @@ export function CessionAssistant() {
             </div>
 
             <AnimatePresence>
-              {teaser && !stowed && (
+              {teaser && !stowed && !tourActive && (
                 <motion.div
                   initial={{ opacity: 0, y: offset / 2 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: offset / 2 }}
                   transition={fade}
@@ -361,6 +368,7 @@ export function CessionAssistant() {
             transition={reduceMotion ? { duration: 0 } : { type: 'spring', damping: 20, stiffness: 260, delay: 0.12 }}
             whileTap={reduceMotion ? undefined : { scale: 0.94 }}
             aria-label={t('globi.unstow', 'Faire revenir Globi')}
+            data-tour="parcours"
             title={t('globi.unstow', 'Faire revenir Globi')}
             // Petite poignée discrète collée au bord : la zone cliquable est plus
             // large que ce qui se voit, pour rester facile à toucher sur mobile.

@@ -8,10 +8,13 @@ import { Loader2 } from '@/components/icons';
 import { Navbar } from './Navbar';
 import { SolarSystem } from './SolarSystem';
 import { rememberSession, sessionWasLost } from '@/lib/sessionMemory';
+import { useTourPageDemo } from '@/components/welcome-tour/tourBus';
 
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
+  // la scène que la visite de bienvenue joue, s'il y en a une (voir plus bas)
+  const tourDemo = useTourPageDemo();
 
   // Double authentification : une session issue du seul mot de passe est en
   // « aal1 ». Si le compte attend un code de sécurité, elle ne doit ouvrir
@@ -72,6 +75,12 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   // 2. Si la vérification est finie et qu'il n'y a pas d'utilisateur, on le vire
   if (!user) {
+    // Visite de bienvenue en cours : le tableau de bord et la prospection se
+    // montrent avec un contenu fictif, en mémoire (aucune donnée réelle, aucune
+    // requête pour ce contenu). La levée ne vaut que pour la page où la visite
+    // joue sa scène, et seulement tant qu'elle la joue.
+    if (tourDemo && `/${tourDemo.page}` === location.pathname) return <>{children}</>;
+
     // Une session existait dans cet onglet et personne ne s'est déconnecté :
     // elle a expiré. On le dit, au lieu de renvoyer sèchement à la connexion.
     if (sessionWasLost()) return <Navigate to="/session-expiree" replace />;
