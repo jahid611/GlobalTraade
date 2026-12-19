@@ -67,3 +67,6 @@ exemples-pdf/
 
 # Maquettes de travail (pages d erreur, gabarit PDF)
 maquettes/
+
+# Cloudflare Wrangler (fichiers locaux)
+.wrangler/

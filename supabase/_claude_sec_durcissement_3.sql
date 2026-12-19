@@ -124,9 +124,9 @@ DROP POLICY IF EXISTS "Owners manage VDR bucket" ON storage.objects;
 DROP POLICY IF EXISTS "VDR : vendeur, dossier de son annonce" ON storage.objects;
 CREATE POLICY "VDR : vendeur, dossier de son annonce" ON storage.objects FOR ALL TO authenticated
 USING (bucket_id = 'vdr' AND EXISTS (SELECT 1 FROM public.listings l
-        WHERE l.id::text = (storage.foldername(name))[1] AND l.owner_id = auth.uid()))
+        WHERE l.id::text = (storage.foldername(objects.name))[1] AND l.owner_id = auth.uid()))
 WITH CHECK (bucket_id = 'vdr' AND EXISTS (SELECT 1 FROM public.listings l
-        WHERE l.id::text = (storage.foldername(name))[1] AND l.owner_id = auth.uid()));
+        WHERE l.id::text = (storage.foldername(objects.name))[1] AND l.owner_id = auth.uid()));
 
 -- Journal d'accès : réservé aux signataires, horodaté par le serveur.
 DROP POLICY IF EXISTS "Journal data room : en son nom" ON public.vdr_access_logs;

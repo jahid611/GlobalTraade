@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
 import { MESSAGE_TEXTS, fill, recipientLang } from "../_shared/i18n.ts"
+import { EMAIL_FROM } from "../_shared/email.ts";
+import { isServiceCaller } from "../_shared/auth.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -34,8 +36,7 @@ serve(async (req) => {
     let isServiceRole = false;
     // Allow either a valid authenticated user OR a valid service role token (for webhooks)
     if (authError || !user) {
-      const token = authHeader.replace('Bearer ', '').trim();
-      if (token !== Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) {
+      if (!(await isServiceCaller(req))) {
         throw new Error("Unauthorized caller");
       }
       isServiceRole = true;
@@ -101,7 +102,7 @@ serve(async (req) => {
         'Authorization': `Bearer ${RESEND_API_KEY}`
       },
       body: JSON.stringify({
-        from: 'Globly <onboarding@resend.dev>', 
+        from: EMAIL_FROM, 
         to: receiverEmail,
         subject: listingName ? fill(t.subject, { listing: listingName }) : t.subjectNoListing,
         html: `

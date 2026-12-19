@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
 import { RENEWAL_TEXTS, fill, firstNameOf, recipientLang } from "../_shared/i18n.ts"
+import { EMAIL_FROM } from "../_shared/email.ts";
+import { isServiceCaller } from "../_shared/auth.ts";
 
 // Relance des vendeurs dont l'annonce attend une confirmation d'activité.
 // À appeler quotidiennement (cron Supabase) avec le service role key.
@@ -23,9 +25,7 @@ serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get('Authorization') || '';
-    const token = authHeader.replace('Bearer ', '').trim();
-    if (token !== Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) {
+    if (!(await isServiceCaller(req))) {
       throw new Error("Unauthorized caller");
     }
 
@@ -65,7 +65,7 @@ serve(async (req) => {
           'Authorization': `Bearer ${RESEND_API_KEY}`
         },
         body: JSON.stringify({
-          from: 'Globly <onboarding@resend.dev>',
+          from: EMAIL_FROM,
           to: email,
           subject: fill(t.subject, { listing: String(listing.name ?? '') }),
           html: `

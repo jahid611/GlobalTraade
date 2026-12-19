@@ -12,6 +12,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { hasZone, zoneFit } from "./geo.ts";
+import { EMAIL_FROM } from "../_shared/email.ts";
+import { isServiceCaller } from "../_shared/auth.ts";
 import {
   DIGEST_TEXTS, LANGS, countryName as countryLabel, fill, firstNameOf, formatMoney, recipientLang, type Lang,
 } from "../_shared/i18n.ts";
@@ -171,8 +173,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const token = (req.headers.get("Authorization") || "").replace("Bearer ", "").trim();
-    if (token !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) throw new Error("Unauthorized caller");
+    if (!(await isServiceCaller(req))) throw new Error("Unauthorized caller");
 
     const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
     const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
@@ -225,7 +226,7 @@ serve(async (req) => {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
         body: JSON.stringify({
-          from: "Globly <onboarding@resend.dev>",
+          from: EMAIL_FROM,
           to: email,
           subject: subject(matches.length, lang),
           html: html(firstName, matches, lang),

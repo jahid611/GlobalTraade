@@ -88,11 +88,15 @@ export function devViewAsFree(): boolean {
 export async function getPlan(userId: string | null | undefined): Promise<PlanType> {
   if (!userId) return 'free';
   if (devViewAsFree()) return 'free';
-  const { data } = await supabase
+  // maybeSingle : si la ligne n'est pas lisible à cet instant (session pas
+  // encore rattachée, déconnexion en cours), on obtient « rien » et non une
+  // erreur 406. Dans les deux cas le plan retombe sur « free », le plus prudent.
+  const { data, error } = await supabase
     .from('profiles')
     .select('plan_type')
     .eq('id', userId)
-    .single();
+    .maybeSingle();
+  if (error) console.warn('[plan] lecture de la formule impossible :', error.message);
   return normalizePlan(data?.plan_type);
 }
 

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Globly · Coûts d'exploitation selon le nombre d'utilisateurs</title>
+<style>
+  :root {
+    --bg: #07061a; --panel: #0f0d27; --panel2: #151336; --line: rgba(255,255,255,.09);
+    --txt: #f4f3ff; --soft: #b9b6d8; --mute: #7f7ca6; --violet: #8b7dff; --violet2: #5b4fe8;
+    --green: #34d399; --amber: #fbbf24; --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #03020d; color: var(--txt); font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .slide { width: 1600px; height: 900px; margin: 28px auto; padding: 56px 64px 48px; background:
+      radial-gradient(900px 500px at 88% -10%, rgba(91,79,232,.28), transparent 60%),
+      radial-gradient(700px 420px at -5% 110%, rgba(52,211,153,.10), transparent 60%), var(--bg);
+    border: 1px solid var(--line); border-radius: 22px; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .01em; font-size: 20px; }
+  .brand img { width: 34px; height: 34px; border-radius: 50%; }
+  .brand span.tag { font-weight: 500; color: var(--mute); font-size: 15px; margin-left: 10px; padding-left: 14px; border-left: 1px solid var(--line); }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 22px; display: flex; justify-content: space-between; color: var(--mute); font-size: 12.5px; }
+  h1 { font-size: 64px; line-height: 1.04; margin: 0; letter-spacing: -.025em; font-weight: 750; }
+  h2 { font-size: 38px; line-height: 1.1; margin: 22px 0 6px; letter-spacing: -.02em; font-weight: 720; }
+  h1 em, h2 em { font-style: normal; color: var(--violet); }
+  .lead { color: var(--soft); font-size: 19px; line-height: 1.5; max-width: 980px; margin: 10px 0 0; }
+  .eyebrow { color: var(--violet); font-weight: 650; font-size: 13.5px; letter-spacing: .16em; text-transform: uppercase; }
+  .card { background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.018)); border: 1px solid var(--line); border-radius: 18px; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* 1 : couverture */
+  .cover { justify-content: space-between; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .kpi { padding: 24px 26px; }
+  .kpi .l { color: var(--soft); font-size: 15px; }
+  .kpi .v { font-size: 50px; font-weight: 750; letter-spacing: -.03em; margin: 8px 0 4px; }
+  .kpi .s { color: var(--mute); font-size: 13.5px; line-height: 1.4; }
+  .kpi.hi { background: linear-gradient(160deg, rgba(139,125,255,.30), rgba(91,79,232,.10)); border-color: rgba(139,125,255,.5); }
+  .kpi .v small { font-size: 22px; font-weight: 600; color: var(--soft); letter-spacing: 0; }
+
+  /* 2 : services */
+  .grid8 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; flex: 1; }
+  .svc { padding: 20px 20px 18px; display: flex; flex-direction: column; }
+  .svc .top { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; background: #fff; display: grid; place-items: center; flex: none; font-weight: 800; color: #111; font-size: 15px; }
+  .logo img { width: 26px; height: 26px; }
+  .logo.dark { background: #000; border: 1px solid rgba(255,255,255,.2); color: #fff; }
+  .svc .n { font-weight: 700; font-size: 19px; white-space: nowrap; }
+  .svc .r { color: var(--mute); font-size: 12.5px; }
+  .svc ul { margin: 12px 0 0; padding: 0; list-style: none; color: var(--soft); font-size: 13.5px; line-height: 1.45; flex: 1; }
+  .svc li { padding-left: 14px; position: relative; }
+  .svc li::before { content: ""; position: absolute; left: 0; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--violet); }
+  .svc .price { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .svc .price b { font-size: 19px; letter-spacing: -.01em; white-space: nowrap; }
+  .svc .price span { color: var(--mute); font-size: 11.5px; line-height: 1.35; text-align: right; }
+  .pill { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 3px 9px; border-radius: 99px; margin-left: auto; white-space: nowrap; }
+  .pill.fix { background: rgba(139,125,255,.16); color: #c4bcff; }
+  .pill.var { background: rgba(251,191,36,.14); color: #fcd34d; }
+  .pill.free { background: rgba(52,211,153,.14); color: #6ee7b7; }
+
+  /* 3 : montée en charge */
+  .two { display: grid; grid-template-columns: 1.02fr 1fr; gap: 26px; margin-top: 20px; flex: 1; min-height: 0; }
+  .chart { padding: 20px 22px 12px; display: flex; flex-direction: column; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--soft); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { padding: 14px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { color: var(--mute); font-weight: 600; font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; }
+  tbody td:first-child { color: var(--soft); }
+  tr.tot td { font-weight: 750; font-size: 16px; border-top: 1px solid rgba(139,125,255,.5); border-bottom: none; color: #fff; }
+  tr.sub td { color: var(--violet); font-weight: 650; border-bottom: none; }
+  tr.rev td { color: var(--green); font-weight: 650; border-bottom: none; }
+  .tbl { padding: 14px 16px 10px; }
+  td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 8px; }
+
+  /* 4 : simulateur */
+  .sim { display: grid; grid-template-columns: 430px 1fr; gap: 24px; margin-top: 20px; flex: 1; min-height: 0; }
+  .ctl { padding: 26px 26px; display: flex; flex-direction: column; gap: 20px; }
+  .ctl label { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--soft); }
+  .ctl label b { color: #fff; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--violet); margin: 4px 0 0; }
+  .big { font-size: 46px; font-weight: 760; letter-spacing: -.03em; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chips button { background: rgba(255,255,255,.06); color: var(--soft); border: 1px solid var(--line); border-radius: 99px; padding: 6px 13px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chips button.on { background: var(--violet2); color: #fff; border-color: transparent; }
+  .res { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-height: 0; }
+  .res4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .res4 .kpi { padding: 16px 18px; }
+  .res4 .kpi .v { font-size: 34px; margin: 4px 0 2px; }
+  .res4 .kpi .l { font-size: 13px; }
+  .lines { padding: 12px 18px; overflow: hidden; }
+  .lines table { font-size: 14.5px; }
+  .lines td, .lines th { padding: 13px 8px; }
+  .lines td.d { color: var(--mute); text-align: left; white-space: normal; font-size: 13px; }
+  .sep { height: 1px; background: var(--line); margin: 2px 0; }
+
+  /* 5 : ventes + sources */
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 18px; }
+  .sale { padding: 18px 20px; }
+  .sale .t { color: var(--soft); font-size: 14px; }
+  .sale .p { font-size: 32px; font-weight: 750; letter-spacing: -.02em; margin: 4px 0 8px; }
+  .bar { height: 12px; border-radius: 99px; background: var(--green); position: relative; overflow: hidden; }
+  .bar i { position: absolute; right: 0; top: 0; bottom: 0; background: var(--amber); }
+  .sale .k { display: flex; justify-content: space-between; font-size: 13px; color: var(--soft); margin-top: 8px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 16px; flex: 1; min-height: 0; }
+  .note { padding: 16px 20px; font-size: 13px; line-height: 1.5; color: var(--soft); }
+  .note h3 { margin: 0 0 8px; font-size: 14px; color: #fff; letter-spacing: .02em; }
+  .note ul { margin: 0; padding-left: 16px; }
+  .note li { margin-bottom: 4px; }
+  .note a { color: #c4bcff; text-decoration: none; }
+
+  @media print {
+    @page { size: 1600px 900px; margin: 0; }
+    html, body { background: var(--bg); }
+    .slide { margin: 0; border: none; border-radius: 0; page-break-after: always; break-after: page; }
+    .noprint { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 1 ─────────────────────────────────────────────── -->
+<section class="slide cover">
+  <div class="brand"><img src="../../public/logo.png" alt=""> Globly <span class="tag">Coûts d'exploitation · octobre 2026</span></div>
+  <div>
+    <div class="eyebrow">Benchmark des coûts techniques</div>
+    <h1 style="margin-top:14px">Ce que coûte Globly,<br><em>du premier au 100 000ᵉ utilisateur.</em></h1>
+    <p class="lead">Chaque service payant dont le site dépend, son tarif public exact, et la facture mensuelle qui en découle selon le nombre d'utilisateurs actifs. Tarifs relevés sur les sites des éditeurs le 11 octobre 2026.</p>
+  </div>
+  <div class="kpis">
+    <div class="card kpi hi"><div class="l">Facture technique à 10 000 utilisateurs actifs</div><div class="v num" id="c-total">–</div><div class="s">par mois, hors commissions de paiement</div></div>
+    <div class="card kpi"><div class="l">Coût par utilisateur actif</div><div class="v num" id="c-unit">–</div><div class="s">par mois à 10 000 utilisateurs ; <span id="c-unit100k"></span> à 100 000</div></div>
+    <div class="card kpi"><div class="l">Socle fixe au lancement</div><div class="v num" id="c-floor">–</div><div class="s">par mois dès l'ouverture commerciale, quel que soit le trafic</div></div>
+    <div class="card kpi"><div class="l">Part du chiffre d'affaires absorbée</div><div class="v num" id="c-share">–</div><div class="s">technique + paiement, à 10 000 utilisateurs, selon les hypothèses de conversion page 4</div></div>
+  </div>
+  <div class="foot"><span>Globly · document de travail</span><span>1 / 5</span></div>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="brand"><img src="../../public/logo.png" alt=""> Globly <span class="tag">Les services derrière le site</span></div>
+  <h2>Huit briques techniques, <em>dont une seule proportionnelle aux ventes.</em></h2>
+  <p class="lead" style="font-size:16.5px">Ce que chaque service fait dans Globly et son tarif public. Les données d'entreprises et les cartes proviennent de sources publiques gratuites.</p>
+  <div class="grid8" id="services"></div>
+  <div class="foot"><span>Prix catalogue en dollars convertis au taux du 9 octobre 2026 (1 $ = 0,892 €). Stripe est facturé en euros.</span><span>2 / 5</span></div>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="brand"><img src="../../public/logo.png" alt=""> Globly <span class="tag">Montée en charge</span></div>
+  <h2>La facture suit le trafic <em>et se stabilise à 1 centime par utilisateur.</em></h2>
+  <div class="two">
+    <div class="card chart">
+      <div style="font-weight:650;font-size:15px">Facture technique mensuelle par palier d'utilisateurs actifs</div>
+      <div class="legend" id="legend"></div>
+      <svg id="chart" viewBox="0 0 700 470" style="width:100%;flex:1;margin-top:6px"></svg>
+    </div>
+    <div class="card tbl"><table id="scale"></table></div>
+  </div>
+  <div class="foot"><span>Hors commissions Stripe (détaillées page 5) et hors salaires, marketing, juridique et comptabilité.</span><span>3 / 5</span></div>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="brand"><img src="../../public/logo.png" alt=""> Globly <span class="tag">Simulateur</span></div>
+  <h2>Le détail pour <em><span id="s-title">10 000</span> utilisateurs actifs par mois.</em></h2>
+  <div class="sim">
+    <div class="card ctl">
+      <div><div style="color:var(--soft);font-size:13.5px">Utilisateurs actifs par mois</div><div class="big num" id="s-n">10 000</div>
+        <input class="noprint" type="range" id="r-n" min="0" max="1000" value="605">
+        <div class="chips noprint" id="chips" style="margin-top:8px"></div></div>
+      <div class="sep"></div>
+      <div style="font-weight:650;font-size:13.5px">Hypothèses de vente <span style="color:var(--mute);font-weight:500">(à ajuster)</span></div>
+      <div><label>Abonnés Pro à 70 € <b id="l-pro"></b></label><input class="noprint" type="range" id="r-pro" min="0" max="10" step="0.5" value="2"></div>
+      <div><label>Abonnés Business à 120 € <b id="l-biz"></b></label><input class="noprint" type="range" id="r-biz" min="0" max="5" step="0.25" value="0.5"></div>
+      <div><label>Déblocages à 5 € pour 100 utilisateurs <b id="l-unl"></b></label><input class="noprint" type="range" id="r-unl" min="0" max="20" step="1" value="3"></div>
+      <div class="sep"></div>
+      <div style="font-weight:650;font-size:13.5px">Hypothèses d'usage par utilisateur et par mois</div>
+      <div><label>E-mails envoyés <b id="l-mail"></b></label><input class="noprint" type="range" id="r-mail" min="1" max="20" step="1" value="6"></div>
+      <div><label>Données servies par le site <b id="l-net"></b></label><input class="noprint" type="range" id="r-net" min="5" max="100" step="5" value="30"></div>
+    </div>
+    <div class="res">
+      <div class="res4">
+        <div class="card kpi hi"><div class="l">Facture technique</div><div class="v num" id="s-infra">–</div><div class="s">par mois</div></div>
+        <div class="card kpi"><div class="l">Commissions Stripe</div><div class="v num" id="s-stripe">–</div><div class="s">par mois</div></div>
+        <div class="card kpi"><div class="l">Chiffre d'affaires simulé</div><div class="v num" id="s-rev">–</div><div class="s">par mois</div></div>
+        <div class="card kpi"><div class="l">Marge après technique et paiement</div><div class="v num" id="s-margin" style="color:var(--green)">–</div><div class="s" id="s-margin-s"></div></div>
+      </div>
+      <div class="card lines"><table id="detail"></table></div>
+    </div>
+  </div>
+  <div class="foot"><span>Simulation : le chiffre d'affaires dépend des taux de conversion saisis à gauche, qui sont des hypothèses et non des mesures.</span><span>4 / 5</span></div>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="brand"><img src="../../public/logo.png" alt=""> Globly <span class="tag">Paiement, hypothèses et sources</span></div>
+  <h2>Sur chaque vente, <em>Stripe prélève entre 2,5 % et 6,5 %.</em></h2>
+  <div class="three" id="sales"></div>
+  <div class="cols">
+    <div class="card note"><h3>Hypothèses du modèle</h3><ul>
+      <li>Offres payantes des éditeurs dès l'ouverture commerciale (Supabase Pro, Vercel Pro).</li>
+      <li>Par utilisateur actif et par mois : 6 e-mails, 30 Mo servis par le site, 20 Mo servis par la base, 200 requêtes, 4 Mo de photos stockées, 0,3 Mo en base.</li>
+      <li>2 % des utilisateurs actifs connectés en même temps au pic (messagerie en direct).</li>
+      <li>Puissance de la base : Micro jusqu'à 2 000 utilisateurs, Small jusqu'à 15 000, Medium jusqu'à 60 000, Large au-delà.</li>
+      <li>Cartes bancaires européennes standard ; les cartes premium ou hors Europe coûtent plus cher.</li>
+    </ul></div>
+    <div class="card note"><h3>Non compris et points d'attention</h3><ul>
+      <li>Hors périmètre : salaires, marketing, juridique, comptabilité, outils de développement, TVA.</li>
+      <li>L'offre gratuite de Vercel est réservée à un usage non commercial : l'offre Pro est requise pour vendre.</li>
+      <li>L'offre gratuite de Supabase met un projet en pause après une semaine d'inactivité et n'inclut pas de sauvegardes.</li>
+      <li>La recherche d'adresses repose sur un service public gratuit limité à environ une requête par seconde : à remplacer par une offre payante à fort trafic.</li>
+      <li>L'application iPhone n'est pas encore construite : le compte Apple n'est dû qu'à sa publication.</li>
+    </ul></div>
+    <div class="card note"><h3>Sources des tarifs, relevées le 11 octobre 2026</h3><ul>
+      <li><a href="https://supabase.com/pricing">supabase.com/pricing</a></li>
+      <li><a href="https://vercel.com/pricing">vercel.com/pricing</a></li>
+      <li><a href="https://stripe.com/fr/pricing">stripe.com/fr/pricing</a></li>
+      <li><a href="https://resend.com/pricing">resend.com/pricing</a></li>
+      <li><a href="https://sentry.io/pricing/">sentry.io/pricing</a></li>
+      <li>Comptes développeur Apple (99 $ par an) et Google Play (25 $ une fois) : montants recoupés sur des guides tiers, à confirmer sur les sites officiels.</li>
+      <li>Nom de domaine .fr : ordre de grandeur de 10 € par an, variable selon le bureau d'enregistrement.</li>
+      <li>Taux de change : <a href="https://frankfurter.dev">frankfurter.dev</a> (BCE), 9 octobre 2026.</li>
+    </ul></div>
+  </div>
+  <div class="foot"><span>Les tarifs des éditeurs évoluent : ce document est à actualiser avant toute diffusion.</span><span>5 / 5</span></div>
+</section>
+
+<script>
+const USD = 0.89238;                      // 1 $ en € (BCE, 9 octobre 2026)
+const SCEN = [100, 1000, 10000, 50000, 100000];
+const A = { pro: 2, biz: 0.5, unl: 3, mail: 6, net: 30, dbNet: 20, req: 200, store: 4, db: 0.3, peak: 2 };
+const fmt = (v, d = 0) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const eur = (v, d) => fmt(v, d ?? (v < 10 && v > 0 ? 2 : 0)) + ' €';
+const logo = (slug, color, cls = '') => `<div class="logo ${cls}"><img src="https://cdn.simpleicons.org/${slug}/${color}" alt="" onerror="this.replaceWith(document.createTextNode('${slug[0].toUpperCase()}'))"></div>`;
+
+// ── Modèle : coût mensuel en € de chaque service pour n utilisateurs actifs ──
+function supabase(n, a) {
+  const compute = n <= 2000 ? ['Micro', 10] : n <= 15000 ? ['Small', 15] : n <= 60000 ? ['Medium', 60] : ['Large', 110];
+  const over = (qty, inc, rate) => Math.max(0, qty - inc) * rate;
+  const parts = {
+    base: 25, compute: compute[1] - 10,
+    mau: over(n, 100000, 0.00325),
+    egress: over(n * a.dbNet / 1000, 250, 0.09),
+    storage: over(n * a.store / 1000, 100, 0.0213),
+    db: over(n * a.db / 1000, 8, 0.125),
+    rt: over(n * a.peak / 100, 500, 10 / 1000),
+  };
+  const usd = Object.values(parts).reduce((s, v) => s + v, 0);
+  const extra = usd - 25 - parts.compute;
+  return { eur: usd * USD, plan: 'Pro · base ' + compute[0], d: `25 $ + puissance ${compute[0]} (${compute[1]} $, dont 10 $ offerts)` + (extra > 0.5 ? ` + ${fmt(extra)} $ de dépassements (données servies, stockage, connexions)` : ', quotas inclus suffisants') };
+}
+function vercel(n, a) {
+  const gb = n * a.net / 1000, req = n * a.req / 1e6;
+  const o1 = Math.max(0, gb - 1000) * 0.15, o2 = Math.max(0, req - 10) * 2;
+  return { eur: (20 + o1 + o2) * USD, plan: 'Pro · 1 siège', d: `20 $ par siège, 1 To et 10 M de requêtes inclus ; ${fmt(gb)} Go servis` + (o1 + o2 > 0.5 ? `, soit ${fmt(o1 + o2)} $ de dépassement` : '') };
+}
+const RESEND = [[20, 50000, .9, 'Pro'], [35, 100000, .9, 'Pro'], [160, 200000, .8, 'Scale'], [350, 500000, .7, 'Scale'], [650, 1000000, .65, 'Scale'], [825, 1500000, .52, 'Scale'], [1150, 2500000, .46, 'Scale']];
+function resend(n, a) {
+  const m = n * a.mail;
+  if (m <= 3000) return { eur: 0, plan: 'Gratuit', d: `${fmt(m)} e-mails par mois, sous le plafond gratuit de 3 000 (100 par jour)` };
+  let best = null;
+  for (const [p, inc, rate, name] of RESEND) { const c = p + Math.max(0, m - inc) / 1000 * rate; if (!best || c < best.c) best = { c, name, inc }; }
+  return { eur: best.c * USD, plan: best.name, d: `${fmt(m)} e-mails par mois, palier ${fmt(best.inc)} e-mails` };
+}
+function sentry(n) {
+  return n < 1000 ? { eur: 0, plan: 'Developer', d: 'Offre gratuite : 5 000 erreurs par mois, un seul compte' } : { eur: 26 * USD, plan: 'Team', d: '26 $ par mois (facturation annuelle), 50 000 erreurs, comptes illimités' };
+}
+const domain = () => ({ eur: 10 / 12, plan: '.fr', d: 'Environ 10 € par an' });
+const stores = () => ({ eur: 99 / 12 * USD, plan: 'Apple', d: 'Apple 99 $ par an ; Google Play 25 $ une seule fois (non compté ici)' });
+function stripe(n, a) {
+  const pro = n * a.pro / 100, biz = n * a.biz / 100, unl = n * a.unl / 100;
+  const sub = p => p * (0.015 + 0.007) + 0.25, one = p => p * 0.015 + 0.25;
+  return { rev: pro * 70 + biz * 120 + unl * 5, fees: pro * sub(70) + biz * sub(120) + unl * one(5), pro, biz, unl };
+}
+const SVC = [
+  { k: 'supabase', n: 'Supabase', f: supabase, c: '#3ECF8E', role: 'Base de données et comptes', logo: logo('supabase', '3ECF8E', 'dark'), kind: 'var',
+    li: ['Comptes, connexion et code de sécurité', 'Annonces, projets, messagerie en direct', 'Photos, documents et salle de données'], price: 'dès 25 $', sub: 'par mois, 100 000 utilisateurs actifs inclus' },
+  { k: 'vercel', n: 'Vercel', f: vercel, c: '#e5e7eb', role: 'Hébergement du site', logo: logo('vercel', 'ffffff', 'dark'), kind: 'var',
+    li: ['Mise en ligne et diffusion mondiale du site', 'Vidéos, images et carte 3D servies aux visiteurs', 'Offre Pro obligatoire pour un usage commercial'], price: '20 $', sub: 'par siège et par mois, 1 To inclus' },
+  { k: 'resend', n: 'Resend', f: resend, c: '#a78bfa', role: 'E-mails automatiques', logo: logo('resend', '000000'), kind: 'var',
+    li: ['Nouveaux messages, décisions sur les dossiers', 'Résumés d\'annonces, rappels de renouvellement', 'Prospection ciblée des abonnés Business'], price: '0 à 20 $', sub: 'gratuit jusqu\'à 3 000 e-mails, puis 50 000 pour 20 $' },
+  { k: 'sentry', n: 'Sentry', f: sentry, c: '#f472b6', role: 'Surveillance des pannes', logo: logo('sentry', '362D59'), kind: 'fix',
+    li: ['Remonte les erreurs rencontrées par les utilisateurs', 'Gratuit en phase de test', 'Offre Team dès que l\'équipe s\'agrandit'], price: '0 à 26 $', sub: 'par mois, 50 000 erreurs en offre Team' },
+  { k: 'stores', n: 'Stores mobiles', f: stores, c: '#60a5fa', role: 'App Store et Google Play', logo: logo('apple', '000000'), kind: 'fix',
+    li: ['Publication de l\'application Android déjà prête', 'Compte Apple nécessaire pour la version iPhone', 'Aucun coût lié au nombre d\'utilisateurs'], price: '99 $ par an', sub: 'Apple ; Google Play 25 $ une seule fois' },
+  { k: 'domain', n: 'Nom de domaine', f: domain, c: '#94a3b8', role: 'Adresse du site', logo: '<div class="logo" style="font-size:13px">.fr</div>', kind: 'fix',
+    li: ['Adresse officielle du site et des e-mails', 'Renouvellement annuel', 'Certificat de sécurité inclus chez Vercel'], price: '≈ 10 €', sub: 'par an, selon le bureau d\'enregistrement' },
+];
+function model(n, a = A) {
+  const rows = SVC.map(s => ({ ...s, ...s.f(n, a) }));
+  const infra = rows.reduce((t, r) => t + r.eur, 0), st = stripe(n, a);
+  return { n, rows, infra, st, unit: infra / n, margin: st.rev ? (st.rev - infra - st.fees) / st.rev : 0 };
+}
+
+// ── Page 1 ──
+{
+  const m = model(10000), big = model(100000), small = model(100);
+  document.getElementById('c-total').textContent = eur(m.infra, 0);
+  document.getElementById('c-unit').innerHTML = fmt(m.unit * 100, 1) + ' <small>centime</small>';
+  document.getElementById('c-unit100k').textContent = fmt(big.unit * 100, 1) + ' centime';
+  document.getElementById('c-floor').textContent = eur(small.infra, 0);
+  document.getElementById('c-share').textContent = fmt((1 - m.margin) * 100, 1) + ' %';
+}
+// ── Page 2 ──
+{
+  const pill = { fix: ['fix', 'Fixe'], var: ['var', 'Selon l\'usage'], free: ['free', 'Gratuit'] };
+  const cards = SVC.map(s => ({ ...s }));
+  cards.splice(2, 0, { n: 'Stripe', role: 'Paiements et abonnements', logo: logo('stripe', '635BFF'), kind: 'var', pl: ['var', 'Selon les ventes'],
+    li: ['Abonnements Pro et Business, déblocages à 5 €', 'Factures, renouvellements, espace client', 'Aucun coût sans vente'], price: '1,5 % + 0,25 €', sub: 'par paiement, + 0,7 % sur les abonnements' });
+  cards.push({ n: 'Données publiques', role: 'Entreprises et cartes', logo: '<div class="logo" style="font-size:13px;color:#000091">RF</div>', kind: 'free',
+    li: ['Recherche d\'entreprises et SIRET (État français)', 'Adresses et cartes OpenStreetMap', 'Code du site et tests automatiques sur GitHub'], price: '0 €', sub: 'services publics et offres gratuites' });
+  document.getElementById('services').innerHTML = cards.map(s => { const p = s.pl || pill[s.kind];
+    return `<div class="card svc"><div class="top">${s.logo}<div><div class="n">${s.n}</div><div class="r">${s.role}</div></div><span class="pill ${p[0]}">${p[1]}</span></div>
+      <ul>${s.li.map(x => `<li>${x}</li>`).join('')}</ul><div class="price"><b>${s.price}</b><span>${s.sub}</span></div></div>`; }).join('');
+}
+// ── Page 3 ──
+{
+  const ms = SCEN.map(n => model(n));
+  document.getElementById('legend').innerHTML = SVC.map(s => `<span><i style="background:${s.c}"></i>${s.n}</span>`).join('');
+  const W = 700, H = 470, L = 54, B = 62, T = 44, max = Math.max(...ms.map(m => m.infra)) * 1.08, bw = 84, gap = (W - L - 20 - bw * 5) / 4;
+  const y = v => H - B - v / max * (H - B - T);
+  let s = '';
+  const step = max > 800 ? 200 : max > 300 ? 100 : 50;
+  for (let v = 0; v <= max; v += step) s += `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" fill="#7f7ca6" font-size="12">${fmt(v)} €</text>`;
+  ms.forEach((m, i) => { const x = L + 10 + i * (bw + gap); let acc = 0;
+    m.rows.forEach(r => { const h = r.eur / max * (H - B - T); if (h > 0.2) s += `<rect x="${x}" y="${y(acc + r.eur)}" width="${bw}" height="${Math.max(h - 1, .6)}" rx="3" fill="${r.c}"/>`; acc += r.eur; });
+    s += `<text x="${x + bw / 2}" y="${y(acc) - 22}" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">${eur(m.infra, 0)}</text>`;
+    s += `<text x="${x + bw / 2}" y="${y(acc) - 7}" text-anchor="middle" fill="#8b7dff" font-size="12" font-weight="600">${fmt(m.unit * 100, m.unit < 0.1 ? 1 : 0)} c par utilisateur</text>`;
+    s += `<text x="${x + bw / 2}" y="${H - B + 24}" text-anchor="middle" fill="#f4f3ff" font-size="15" font-weight="650">${fmt(m.n)}</text><text x="${x + bw / 2}" y="${H - B + 42}" text-anchor="middle" fill="#7f7ca6" font-size="11.5">utilisateurs</text>`; });
+  document.getElementById('chart').innerHTML = s;
+  let t = '<thead><tr><th>Par mois</th>' + ms.map(m => `<th>${fmt(m.n)}</th>`).join('') + '</tr></thead><tbody>';
+  SVC.forEach((sv, i) => t += `<tr><td><span class="dot" style="background:${sv.c}"></span>${sv.n}</td>` + ms.map(m => `<td class="num">${m.rows[i].eur < 0.005 ? '<span style="color:var(--green)">gratuit</span>' : eur(m.rows[i].eur, m.rows[i].eur < 10 ? 2 : 0)}</td>`).join('') + '</tr>');
+  t += '<tr class="tot"><td>Facture technique</td>' + ms.map(m => `<td class="num">${eur(m.infra, 0)}</td>`).join('') + '</tr>';
+  t += '<tr class="sub"><td>Par utilisateur actif</td>' + ms.map(m => `<td class="num">${m.unit >= 0.1 ? eur(m.unit, 2) : fmt(m.unit * 100, 1) + ' c'}</td>`).join('') + '</tr>';
+  t += '<tr class="sub"><td>Par an</td>' + ms.map(m => `<td class="num">${eur(m.infra * 12, 0)}</td>`).join('') + '</tr>';
+  t += '<tr><td style="padding-top:14px;color:var(--mute)">Commissions Stripe*</td>' + ms.map(m => `<td class="num" style="padding-top:14px;color:var(--mute)">${eur(m.st.fees, 0)}</td>`).join('') + '</tr>';
+  t += '<tr class="rev"><td>Chiffre d\'affaires simulé*</td>' + ms.map(m => `<td class="num">${eur(m.st.rev, 0)}</td>`).join('') + '</tr>';
+  t += `<tr><td colspan="6" style="text-align:left;color:var(--mute);font-size:12px;border:none;white-space:normal">* Avec 2 % d'abonnés Pro, 0,5 % d'abonnés Business et 3 déblocages à 5 € pour 100 utilisateurs : hypothèses de travail, à remplacer par les chiffres réels.</td></tr></tbody>`;
+  document.getElementById('scale').innerHTML = t;
+}
+// ── Page 4 : simulateur ──
+const $ = id => document.getElementById(id);
+const toN = v => Math.round(Math.pow(10, 2 + v / 1000 * 3.301) / (v < 300 ? 10 : v < 650 ? 100 : 1000)) * (v < 300 ? 10 : v < 650 ? 100 : 1000);
+const toV = n => Math.round((Math.log10(n) - 2) / 3.301 * 1000);
+function sim() {
+  const n = Math.max(100, toN(+$('r-n').value));
+  const a = { ...A, pro: +$('r-pro').value, biz: +$('r-biz').value, unl: +$('r-unl').value, mail: +$('r-mail').value, net: +$('r-net').value };
+  const m = model(n, a);
+  $('s-n').textContent = $('s-title').textContent = fmt(n);
+  $('l-pro').textContent = fmt(a.pro, 1) + ' %'; $('l-biz').textContent = fmt(a.biz, 2) + ' %'; $('l-unl').textContent = a.unl;
+  $('l-mail').textContent = a.mail; $('l-net').textContent = a.net + ' Mo';
+  $('s-infra').textContent = eur(m.infra, 0); $('s-stripe').textContent = eur(m.st.fees, 0); $('s-rev').textContent = eur(m.st.rev, 0);
+  $('s-margin').textContent = m.st.rev ? fmt(m.margin * 100, 1) + ' %' : '–';
+  $('s-margin-s').textContent = m.st.rev ? eur(m.st.rev - m.infra - m.st.fees, 0) + ' restants par mois' : 'aucune vente simulée';
+  let t = '<thead><tr><th>Service</th><th style="text-align:left">Offre</th><th style="text-align:left">Ce qui est facturé</th><th>Par mois</th></tr></thead><tbody>';
+  m.rows.forEach(r => t += `<tr><td><span class="dot" style="background:${r.c}"></span>${r.n}</td><td style="text-align:left">${r.plan}</td><td class="d">${r.d}</td><td class="num"><b>${r.eur < 0.005 ? 'gratuit' : eur(r.eur, r.eur < 10 ? 2 : 0)}</b></td></tr>`);
+  t += `<tr><td><span class="dot" style="background:#635BFF"></span>Stripe</td><td style="text-align:left">Standard</td><td class="d">${fmt(m.st.pro)} abonnés Pro, ${fmt(m.st.biz)} abonnés Business, ${fmt(m.st.unl)} déblocages : 1,5 % + 0,25 € par paiement, + 0,7 % sur les abonnements</td><td class="num"><b>${eur(m.st.fees, 0)}</b></td></tr>`;
+  t += `<tr class="tot"><td colspan="3">Total technique et paiement</td><td class="num">${eur(m.infra + m.st.fees, 0)}</td></tr></tbody>`;
+  $('detail').innerHTML = t;
+  document.querySelectorAll('#chips button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+}
+$('chips').innerHTML = SCEN.map(n => `<button data-n="${n}">${fmt(n)}</button>`).join('');
+$('chips').onclick = e => { if (e.target.dataset.n) { $('r-n').value = toV(+e.target.dataset.n); sim(); } };
+document.querySelectorAll('input[type=range]').forEach(i => i.oninput = sim);
+$('r-n').value = toV(10000); sim();
+// ── Page 5 : une vente ──
+{
+  const S = [['Abonnement Pro', 70, true], ['Abonnement Business', 120, true], ['Déblocage d\'une annonce', 5, false]];
+  document.getElementById('sales').innerHTML = S.map(([t, p, sub]) => { const fee = p * 0.015 + 0.25 + (sub ? p * 0.007 : 0), pc = fee / p * 100;
+    return `<div class="card sale"><div class="t">${t}${sub ? ', par mois' : ''}</div><div class="p num">${fmt(p)} €</div><div class="bar"><i style="width:${Math.max(pc, 1.5)}%"></i></div>
+      <div class="k"><span><b style="color:var(--amber)">${eur(fee, 2)}</b> pour Stripe, soit ${fmt(pc, 1)} %</span><span><b style="color:var(--green)">${eur(p - fee, 2)}</b> encaissés</span></div>
+      <div class="k" style="color:var(--mute);font-size:12px;margin-top:4px"><span>1,5 % + 0,25 €${sub ? ' + 0,7 % (gestion des abonnements)' : ''}</span></div></div>`; }).join('');
+}
+</script>
+</body>
+</html>

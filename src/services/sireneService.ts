@@ -156,7 +156,11 @@ async function proxyHeaders(): Promise<Record<string, string>> {
   if (Capacitor.isNativePlatform()) return {};
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  // `apikey` : clé publique Supabase, dont le relais Cloudflare a besoin pour
+  // vérifier le jeton (elle est déjà dans le code du site, rien de secret).
+  return token
+    ? { Authorization: `Bearer ${token}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY ?? '' }
+    : {};
 }
 
 export async function searchCompanies(params: SearchParams): Promise<SearchResponse> {

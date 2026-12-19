@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
 import { DECISION_TEXTS, decisionContent, fill, firstNameOf, recipientLang, type Lang } from "../_shared/i18n.ts"
+import { EMAIL_FROM } from "../_shared/email.ts";
+import { isServiceCaller } from "../_shared/auth.ts";
 
 // Prévient un membre par email d'une décision de l'administration : identité
 // validée ou refusée, projet validé ou refusé, compte suspendu ou réactivé.
@@ -19,8 +21,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const SITE_URL = (Deno.env.get('SITE_URL') || 'https://globaltrade-six.vercel.app').replace(/\/$/, '');
-const FROM = Deno.env.get('DECISION_FROM') || Deno.env.get('PROSPECT_FROM') || 'Globly <onboarding@resend.dev>';
+const SITE_URL = (Deno.env.get('SITE_URL') || 'https://globly.fr').replace(/\/$/, '');
+const FROM = Deno.env.get('DECISION_FROM') || Deno.env.get('PROSPECT_FROM') || EMAIL_FROM;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -82,7 +84,7 @@ serve(async (req) => {
 
     // Appelant : la clé service role (cron), ou un administrateur — c'est la
     // base qui le dit, avec la même règle que pour toutes les actions admin.
-    if (token !== Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) {
+    if (!(await isServiceCaller(req))) {
       const asCaller = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '',
         { global: { headers: { Authorization: authHeader } } });
       const { data: isAdmin, error } = await asCaller.rpc('current_user_is_admin');
