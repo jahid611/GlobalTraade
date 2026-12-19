@@ -6,7 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Handshake, Search, Plus, MessageCircle, MoreVertical, Archive, Trash2, Send, ChevronLeft, Lock, ListChecks } from '@/components/icons';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { showSuccess, showError } from '@/utils/toast';
@@ -38,6 +38,29 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
   const [isMobileListOpen, setIsMobileListOpen] = useState(true);
   const [contactStatus, setContactStatus] = useState<'none' | 'pending' | 'connected'>('none');
   const [activeTab, setActiveTab] = useState<'messages' | 'workflow'>('messages');
+
+  // Lien direct (bouton d'un e-mail) : /messages?c=<conversation>&offre=<message>
+  // ouvre la conversation (le fil, pas la liste, aussi sur mobile) et montre l'offre.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [focusMessageId, setFocusMessageId] = useState<string | null>(null);
+  const linkedConvDone = useRef<string | null>(null);
+  useEffect(() => {
+    if (variant !== 'full' || loading) return;
+    const convId = searchParams.get('c');
+    if (!convId || linkedConvDone.current === convId) return;
+    linkedConvDone.current = convId;
+    const conv = conversations.find((c) => c.id === convId);
+    if (conv) {
+      setActiveConv(conv);
+      setIsMobileListOpen(false);
+      setActiveTab('messages');
+      setFocusMessageId(searchParams.get('offre'));
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete('c');
+    next.delete('offre');
+    setSearchParams(next, { replace: true });
+  }, [variant, loading, conversations, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (user) {
@@ -534,6 +557,7 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
                 if (activeTab === 'workflow') setActiveTab('messages');
                 else setIsMobileListOpen(true);
               }}
+              focusMessageId={focusMessageId}
               activeTab={activeTab}
               onTabChange={setActiveTab}
               t={t}

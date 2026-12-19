@@ -42,7 +42,7 @@ export default function AppMap() {
   const queryClient = useQueryClient();
   const navFocusId = location.state?.focusId;
   const { theme, setTheme } = useTheme();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { plan } = usePlan(user?.id);
   const { t, i18n } = useTranslation();
 
@@ -63,6 +63,8 @@ export default function AppMap() {
   const [industrySearch, setIndustrySearch] = useState('');
   const [celebrateUnlock, setCelebrateUnlock] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  // Lien direct `&section=documents` : la fiche s'ouvre sur sa Data Room.
+  const [dataRoomFor, setDataRoomFor] = useState<string | null>(null);
 
   // Fiche à ouvrir dès que son annonce est présente dans la liste. Mémorisée
   // AVANT de nettoyer l'URL / l'état de navigation : un rafraîchissement de la
@@ -79,13 +81,19 @@ export default function AppMap() {
   useEffect(() => {
     const focus = searchParams.get('focus') || searchParams.get('listing');
     if (!focus) return;
+    if (searchParams.get('section') === 'documents') {
+      // La Data Room demande d'être connecté : on passe par la connexion, qui revient ici.
+      if (authLoading) return;
+      if (!user) { navigate('/login', { state: { from: location }, replace: true }); return; }
+      setDataRoomFor(focus);
+    }
     pendingOpen.current = { id: focus, celebrate: searchParams.get('celebrate') === '1' };
     setFocusListingId(focus);
     setOpenRequest((n) => n + 1);
     const rest = new URLSearchParams(searchParams);
-    ['focus', 'listing', 'celebrate', 'session_id', 'success'].forEach((k) => rest.delete(k));
+    ['focus', 'listing', 'celebrate', 'session_id', 'success', 'section'].forEach((k) => rest.delete(k));
     setSearchParams(rest, { replace: true, state: location.state });
-  }, [searchParams]);
+  }, [searchParams, authLoading]);
 
   // Navigation interne (`navigate('/app', { state: { focusId } })`) : l'état est
   // consommé UNE fois puis vidé dans React Router — sinon `navFocusId` persiste
@@ -499,7 +507,8 @@ export default function AppMap() {
         listing={selectedListing}
         user={user}
         celebrate={celebrateUnlock}
-        onClose={() => { setSelectedListing(null); setCelebrateUnlock(false); }}
+        openDataRoom={!!selectedListing && dataRoomFor === selectedListing.id}
+        onClose={() => { setSelectedListing(null); setCelebrateUnlock(false); setDataRoomFor(null); }}
         onContact={(l, need) => { 
           setChatListing(l); 
           setSelectedNeed(need || null);

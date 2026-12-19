@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PageTitle } from '@/components/PageTitle';
 import type { Listing } from '@/types/domain';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Storefront, Trash, PencilSimple, Eye, User as UserIcon, Heart, TrendUp, ChatTeardrop, Users, ShieldCheck, Crown, Sparkle, Target, Activity, ClockCounterClockwise, Pause, CheckCircle, DownloadSimple, RocketLaunch, WarningCircle, ArrowRight } from '@/components/icons/ph';
@@ -52,6 +52,10 @@ initNativeFeel();
 const INDUSTRY_SET = new Set<string>(INDUSTRIES);
 const listVal = (v: unknown): string[] =>
   (typeof v === 'string' ? v.split(',') : []).map((x) => x.trim()).filter(Boolean);
+
+// Liens « confirmer » déjà exécutés dans cet onglet (garde contre une double
+// exécution : double montage du mode strict, retour arrière sur l'URL…).
+const consumedDashLinks = new Set<string>();
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -178,6 +182,33 @@ export default function Dashboard() {
     setIsDeleting(false);
     setListingToDelete(null);
   };
+
+  // Liens directs de l'e-mail « Votre annonce est-elle toujours en vente ? » :
+  //  ?confirmer=<id> → l'annonce est confirmée d'office (un seul clic : celui du mail)
+  //  ?vendue=<id>    → la confirmation de suppression s'ouvre (rien n'est supprimé sans accord)
+  // Chaque lien n'agit qu'une fois, même si la page se monte deux fois (mode strict).
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const confirmId = searchParams.get('confirmer');
+    const soldId = searchParams.get('vendue');
+    if ((!confirmId && !soldId) || demo || !queryData) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('confirmer');
+    next.delete('vendue');
+    setSearchParams(next, { replace: true });
+    const mine = (id: string) => (queryData.myListings as Listing[]).find((l) => l.id === id);
+    if (confirmId && !consumedDashLinks.has(`confirmer:${confirmId}`)) {
+      consumedDashLinks.add(`confirmer:${confirmId}`);
+      const listing = mine(confirmId);
+      if (listing) handleConfirmActive(listing);
+      else showError(t('lifecycle.link_not_found', "Cette annonce n'est pas (ou plus) dans votre compte."));
+    }
+    if (soldId) {
+      const listing = mine(soldId);
+      if (listing) setListingToDelete(listing);
+      else showError(t('lifecycle.link_not_found', "Cette annonce n'est pas (ou plus) dans votre compte."));
+    }
+  }, [searchParams, queryData, demo]);
 
   // Arrivée depuis la carte sur une rubrique précise : on descend jusqu'à elle,
   // une seule fois, quand les données sont là (sinon la page n'a pas sa hauteur).

@@ -12,7 +12,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { hasZone, zoneFit } from "./geo.ts";
-import { EMAIL_FROM } from "../_shared/email.ts";
+import { sendEmail } from "../_shared/email.ts";
+import { EMAIL_UI, hello } from "../_shared/emailTexts.ts";
+import type { EmailContent } from "../_shared/emailLayout.ts";
 import { isServiceCaller } from "../_shared/auth.ts";
 import {
   DIGEST_TEXTS, LANGS, countryName as countryLabel, fill, firstNameOf, formatMoney, recipientLang, type Lang,
@@ -133,40 +135,37 @@ function placeLine(l: Listing, lang: Lang): string {
   return [l.industry, l.address, known ? "" : country].filter(Boolean).join(" · ");
 }
 
-// Tout texte saisi par un membre est échappé avant d'entrer dans le HTML d'un e-mail.
-const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 function subject(count: number, lang: Lang): string {
   const t = DIGEST_TEXTS[lang];
   return count === 1 ? t.subjectOne : fill(t.subjectMany, { count });
 }
 
-function html(firstName: string, matches: { l: Listing; s: number }[], lang: Lang) {
+function digestContent(firstName: string, matches: { l: Listing; s: number }[], lang: Lang): EmailContent {
   const t = DIGEST_TEXTS[lang];
+  const ui = EMAIL_UI[lang];
   const count = matches.length;
-  const rows = matches.map(({ l, s }) => `
-    <a href="${SITE_URL}/app?focus=${l.id}" style="display:block;text-decoration:none;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin-bottom:12px;">
-      <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#A855F7;font-weight:700;">${fill(t.matchPct, { score: s })}</div>
-      <div style="font-size:17px;color:#111827;font-weight:600;margin:6px 0 2px;">${esc(l.name).slice(0, 160)}</div>
-      <div style="font-size:14px;color:#6b7280;">${esc(placeLine(l, lang)).slice(0, 240) || "-"}</div>
-      <div style="font-size:15px;color:#111827;margin-top:8px;">${esc(money(l.price, lang))}</div>
-    </a>`).join("");
-
-  const title = firstName
-    ? fill(count === 1 ? t.titleOne : t.titleMany, { firstName: esc(firstName), count })
-    : fill(count === 1 ? t.titleOneNoName : t.titleManyNoName, { count });
-
-  return `
-  <div style="font-family:sans-serif;max-width:600px;margin:0 auto;background:#f9fafb;padding:32px;border-radius:16px;">
-    <h2 style="color:#111827;margin:0 0 4px;">${title}</h2>
-    <p style="color:#6b7280;font-size:15px;margin:0 0 20px;">${esc(t.intro)}</p>
-    ${rows}
-    <a href="${SITE_URL}/marketplace" style="display:inline-block;background:#A855F7;color:#fff;text-decoration:none;padding:12px 24px;border-radius:99px;font-weight:bold;margin:12px 0;">${esc(t.cta)}</a>
-    <p style="color:#9ca3af;font-size:12px;margin-top:20px;">
-      ${esc(t.footer)}
-      <a href="${SITE_URL}/settings" style="color:#9ca3af;">${esc(t.unsubscribe)}</a>.
-    </p>
-  </div>`;
+  const title = fill(count === 1 ? t.titleOneNoName : t.titleManyNoName, { count }).replace(/^[^,]+,\s*/, "");
+  return {
+    preheader: matches.map(({ l }) => String(l.name || "").trim()).filter(Boolean).slice(0, 3).join(" · "),
+    eyebrow: ui.eyebrow.alert,
+    title: title.charAt(0).toUpperCase() + title.slice(1),
+    mascot: "peche",
+    greeting: hello(ui, firstName),
+    blocks: [
+      { type: "text", text: t.intro },
+      { type: "listings", items: matches.map(({ l, s }) => ({
+        title: String(l.name || "").slice(0, 160),
+        meta: placeLine(l, lang).slice(0, 240) || "—",
+        price: money(l.price, lang),
+        badge: fill(ui.digestBadge, { score: s }),
+        url: `${SITE_URL}/app?focus=${l.id}`,
+      })) },
+    ],
+    cta: { label: t.cta, url: `${SITE_URL}/marketplace?pour-moi=1` },
+    footerNote: t.footer,
+    manageUrl: `${SITE_URL}/settings#notifications`,
+    manageLabel: ui.digestManage,
+  };
 }
 
 serve(async (req) => {
@@ -222,16 +221,7 @@ serve(async (req) => {
       const firstName = firstNameOf(p.full_name);
       // Langue du destinataire, lue seulement pour les membres à qui l'on écrit.
       const lang = await recipientLang(admin, p.id);
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-        body: JSON.stringify({
-          from: EMAIL_FROM,
-          to: email,
-          subject: subject(matches.length, lang),
-          html: html(firstName, matches, lang),
-        }),
-      });
+      const res = await sendEmail({ to: email, lang, unsubscribe: true, tag: "digest", subject: subject(matches.length, lang), content: digestContent(firstName, matches, lang) });
 
       if (res.ok) {
         await admin.from("profiles").update({ last_digest_sent_at: new Date().toISOString() }).eq("id", p.id);

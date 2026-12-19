@@ -70,3 +70,4 @@ maquettes/
 
 # Cloudflare Wrangler (fichiers locaux)
 .wrangler/
+public/apercu-emails/

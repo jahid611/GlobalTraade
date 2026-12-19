@@ -1,7 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
 import { RENEWAL_TEXTS, fill, firstNameOf, recipientLang } from "../_shared/i18n.ts"
-import { EMAIL_FROM } from "../_shared/email.ts";
+import { SITE_URL as SITE, sendEmail } from "../_shared/email.ts";
+import { EMAIL_UI, hello } from "../_shared/emailTexts.ts";
 import { isServiceCaller } from "../_shared/auth.ts";
 
 // Relance des vendeurs dont l'annonce attend une confirmation d'activité.
@@ -39,7 +40,7 @@ serve(async (req) => {
 
     const { data: listings, error } = await supabaseAdmin
       .from('listings')
-      .select('id, name, owner_id, renewal_requested_at')
+      .select('id, name, owner_id, renewal_requested_at, view_count')
       .eq('status', 'pending_renewal')
       .is('renewal_reminder_sent_at', null)
       .limit(50);
@@ -58,25 +59,34 @@ serve(async (req) => {
       // Le rappel est écrit dans la langue du vendeur (profiles.language, vide = français).
       const t = RENEWAL_TEXTS[await recipientLang(supabaseAdmin, listing.owner_id)];
 
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${RESEND_API_KEY}`
+      const lang = await recipientLang(supabaseAdmin, listing.owner_id);
+      const ui = EMAIL_UI[lang];
+      const [{ count: msgCount }, { count: favCount }] = await Promise.all([
+        supabaseAdmin.from('messages').select('id', { count: 'exact', head: true }).eq('listing_id', listing.id).eq('receiver_id', listing.owner_id),
+        supabaseAdmin.from('favorites').select('id', { count: 'exact', head: true }).eq('listing_id', listing.id),
+      ]);
+      const name = String(listing.name ?? '').trim();
+      const res = await sendEmail({
+        to: email, lang, tag: 'renewal',
+        subject: fill(t.subject, { listing: name }),
+        content: {
+          preheader: fill(t.body, { listing: name }),
+          eyebrow: ui.eyebrow.listing,
+          title: firstName ? fill(t.title, { firstName }) : t.titleNoName,
+          mascot: 'fusee',
+          blocks: [
+            { type: 'text', text: fill(t.body, { listing: `**${name}**` }) },
+            { type: 'facts', rows: [
+              { label: ui.renewalViews, value: String(listing.view_count ?? 0) },
+              { label: ui.renewalMessages, value: String(msgCount ?? 0) },
+              { label: ui.renewalFavorites, value: String(favCount ?? 0) },
+            ] },
+          ],
+          cta: { label: t.cta, url: `${SITE}/dashboard?confirmer=${listing.id}` },
+          secondary: { label: ui.renewalSold, url: `${SITE}/dashboard?vendue=${listing.id}` },
+          reassurance: t.note,
+          footerNote: ui.renewalFooter,
         },
-        body: JSON.stringify({
-          from: EMAIL_FROM,
-          to: email,
-          subject: fill(t.subject, { listing: String(listing.name ?? '') }),
-          html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9fafb; padding: 40px; border-radius: 16px;">
-              <h2 style="color: #111827;">${firstName ? fill(t.title, { firstName: esc(firstName) }) : t.titleNoName}</h2>
-              <p style="color: #4b5563; font-size: 16px;">${fill(t.body, { listing: `<strong>${esc(listing.name)}</strong>` })}</p>
-              <a href="${SITE_URL}/dashboard" style="display: inline-block; background-color: #A855F7; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 99px; font-weight: bold; margin: 24px 0;">${t.cta}</a>
-              <p style="color: #9ca3af; font-size: 13px;">${t.note}</p>
-            </div>
-          `
-        })
       });
 
       if (res.ok) {

@@ -11,6 +11,7 @@ import { HelpBanner } from "@/components/HelpBanner";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { flashWhenReady } from "@/lib/deepLink";
 import { fetchProjects, deleteProject, incrementProjectViews, Project, HelpType } from "@/services/projectService";
 import { canonicalIndustry } from "@/lib/industries";
 import { countryLabel } from "@/lib/countries";
@@ -30,7 +31,7 @@ const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-�
 // ─── Main Page ────────────────────────────────────────────────
 export default function Projects() {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -73,26 +74,43 @@ export default function Projects() {
 
   // Retour de paiement : /projects?focus=<id>&celebrate=1 rouvre la fiche payée.
   const [searchParams, setSearchParams] = useSearchParams();
-  const [pendingFocus, setPendingFocus] = useState<{ id: string; celebrate: boolean } | null>(null);
+  // Liens directs des e-mails (porteur du projet) : `&demandes=1` amène aux
+  // demandes d'accès reçues, `&modifier=1` ouvre le projet en modification.
+  const [pendingFocus, setPendingFocus] = useState<{ id: string; celebrate: boolean; requests: boolean; edit: boolean } | null>(null);
   useEffect(() => {
     const id = searchParams.get('focus');
     if (!id) return;
-    setPendingFocus({ id, celebrate: searchParams.get('celebrate') === '1' });
+    const requests = searchParams.get('demandes') === '1';
+    const edit = searchParams.get('modifier') === '1';
+    if (requests || edit) {
+      // Réservé au porteur connecté : on passe par la connexion, qui revient ici.
+      if (authLoading) return;
+      if (!user) { navigate('/login', { state: { from: location }, replace: true }); return; }
+    }
+    setPendingFocus({ id, celebrate: searchParams.get('celebrate') === '1', requests, edit });
     queryClient.invalidateQueries({ queryKey: ['unlock'] });
     queryClient.invalidateQueries({ queryKey: ['projects'] });
     const next = new URLSearchParams(searchParams);
-    ['focus', 'celebrate', 'session_id'].forEach((k) => next.delete(k));
+    ['focus', 'celebrate', 'session_id', 'demandes', 'modifier'].forEach((k) => next.delete(k));
     setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams, queryClient]);
+  }, [searchParams, setSearchParams, queryClient, authLoading, user]);
   useEffect(() => {
     if (!pendingFocus || isLoading) return;
     const found = projects.find((p: Project) => p.id === pendingFocus.id);
     if (found) {
-      setSelectedProject(found);
-      if (pendingFocus.celebrate) showSuccess(t('unlock.project_done', 'Projet débloqué : le dossier complet est ouvert.'));
+      const mine = !!user && found.owner_id === user.id;
+      if (pendingFocus.edit && mine) {
+        // le formulaire de modification, directement (sans passer par la fiche)
+        setProjectToEdit(found);
+        setIsFormOpen(true);
+      } else {
+        setSelectedProject(found);
+        if (pendingFocus.celebrate) showSuccess(t('unlock.project_done', 'Projet débloqué : le dossier complet est ouvert.'));
+        if (pendingFocus.requests && mine) flashWhenReady(() => document.getElementById('projet-demandes'));
+      }
     }
     setPendingFocus(null);
-  }, [pendingFocus, projects, isLoading, t]);
+  }, [pendingFocus, projects, isLoading, t, user]);
 
   const displayedProjects = useMemo(() => {
     let base = mineOnly && user ? projects.filter((p: Project) => p.owner_id === user.id) : projects;

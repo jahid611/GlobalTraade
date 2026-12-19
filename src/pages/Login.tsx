@@ -116,9 +116,10 @@ export default function Login() {
   const [error, setError] = useState("");
   // Message d'information (email envoyé, vérifiez votre boîte mail…)
   const [info, setInfo] = useState("");
-  // Double authentification : renseigné dès qu'un code de sécurité est attendu
-  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
-  const [mfaCode, setMfaCode] = useState("");
+  // Inscription : adresse qui attend son code de confirmation à 6 chiffres (envoyé par email)
+  const [codeEmail, setCodeEmail] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [resent, setResent] = useState(false);
   // Une action de ce formulaire est en cours : elle gère elle-même la suite,
   // la redirection automatique « déjà connecté » ne doit pas la doubler.
   const busyRef = useRef(false);
@@ -150,6 +151,39 @@ export default function Login() {
       }
     });
     return () => subscription.unsubscribe();
+  }, []);
+
+  // Liens en un clic reçus par email : /login?token_hash=…&type=signup|recovery|email_change
+  const linkDone = useRef(false);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const tokenHash = params.get('token_hash');
+    const type = params.get('type');
+    if (!tokenHash || !type || linkDone.current) return;
+    linkDone.current = true;
+    busyRef.current = true;
+    (async () => {
+      setLoading(true);
+      const otpType = type === 'recovery' ? 'recovery' : type === 'email_change' ? 'email_change' : 'email';
+      const { error: linkError } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: otpType });
+      setLoading(false);
+      busyRef.current = false;
+      window.history.replaceState({}, document.title, location.pathname + (type === 'recovery' ? '?mode=reset' : ''));
+      if (linkError) {
+        setMode(type === 'recovery' ? 'forgot_password' : 'signin');
+        setError(t('auth.link_expired', 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.') as string);
+        return;
+      }
+      if (type === 'recovery') { setMode('reset_password'); return; }
+      if (type === 'email_change') {
+        showSuccess(t('auth.email_changed', 'Votre nouvelle adresse email est confirmée.') as string);
+        navigate('/settings', { replace: true });
+        return;
+      }
+      showSuccess(t('auth.account_confirmed', 'Votre compte est activé. Bienvenue sur Globly !') as string);
+      navigate(returnTo, { replace: true });
+    })();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const switchMode = (next: AuthMode) => {
@@ -184,42 +218,28 @@ export default function Login() {
     return t('auth.err_generic', 'Une erreur est survenue. Veuillez réessayer.') as string;
   };
 
-  // Double authentification : après le mot de passe, la session est en « aal1 ».
-  // Si le compte a un code de sécurité, Supabase attend « aal2 » → on demande
-  // le code à 6 chiffres avant d'entrer dans l'app.
-  // Renvoie null si le niveau n'a pas pu être vérifié (on n'entre alors pas).
-  const requiresMfa = async (): Promise<boolean | null> => {
-    const { data, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aalError || !data) return null;
-    if (data.nextLevel !== 'aal2' || data.nextLevel === data.currentLevel) return false;
-    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
-    if (factorsError) return null;
-    const totp = (factors?.totp || []).find((f) => f.status === 'verified');
-    if (!totp) return false;
-    setMfaFactorId(totp.id);
-    setMfaCode('');
-    return true;
+  // Entre dans l'app une fois la session ouverte.
+  const enterApp = async () => {
+    navigate(returnTo, { replace: true });
   };
 
-  // Entre dans l'app (ou demande le code de sécurité) une fois la session ouverte.
-  const enterApp = async () => {
-    const needsCode = await requiresMfa();
-    if (needsCode === false) navigate(returnTo, { replace: true });
-    else if (needsCode === null) setError(t('auth.err_generic', 'Une erreur est survenue. Veuillez réessayer.') as string);
+  // Demande le code de confirmation pour cette adresse (écran « Code reçu par email »).
+  const askCode = (address: string) => {
+    setCodeEmail(address);
+    setCode('');
+    setResent(false);
+    setError('');
+    setInfo('');
   };
 
   // Déjà connecté en arrivant sur /login → on repart vers la page demandée.
   // (Sauf pendant la réinitialisation du mot de passe, qui a besoin de la session.)
   useEffect(() => {
     if (authLoading || !user || busyRef.current) return;
-    if (mode === 'reset_password' || mfaFactorId) return;
-    let cancelled = false;
-    (async () => {
-      const needsCode = await requiresMfa();
-      if (!cancelled && !busyRef.current && needsCode === false) navigate(returnTo, { replace: true });
-    })();
-    return () => { cancelled = true; };
-  }, [authLoading, user?.id, mode, mfaFactorId]);
+    if (mode === 'reset_password' || codeEmail) return;
+    navigate(returnTo, { replace: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, user?.id, mode, codeEmail]);
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -243,14 +263,16 @@ export default function Login() {
         } else if (data.session) {
           await enterApp();
         } else {
-          // Aucune session : le compte attend la confirmation de l'adresse email.
-          setPassword("");
-          setMode('signin');
-          setInfo(t('auth.check_inbox', 'Vérifiez votre boîte mail : un lien de confirmation vient de vous être envoyé. Cliquez dessus puis connectez-vous.') as string);
+          // Aucune session : le compte attend le code à 6 chiffres envoyé par email.
+          askCode(email.trim());
         }
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-        if (signInError) setError(authErrorMessage(signInError));
+        if (signInError?.code === 'email_not_confirmed') {
+          // Compte jamais confirmé : on renvoie un code et on le demande ici.
+          await supabase.auth.resend({ type: 'signup', email: email.trim() });
+          askCode(email.trim());
+        } else if (signInError) setError(authErrorMessage(signInError));
         else await enterApp();
       }
     } catch (err) {
@@ -286,7 +308,6 @@ export default function Login() {
       if (updateError) {
         // Compte protégé par un code de sécurité : Supabase l'exige avant de
         // changer le mot de passe → on le demande, puis on enregistre.
-        if (updateError.code === 'insufficient_aal' && (await requiresMfa())) return;
         setError(authErrorMessage(updateError));
         return;
       }
@@ -315,28 +336,42 @@ export default function Login() {
     await updatePassword();
   };
 
-  const submitMfa = async (e: React.FormEvent) => {
+  // Code de confirmation reçu par email à l'inscription.
+  const submitCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!mfaFactorId || mfaCode.length < 6) return;
+    if (!codeEmail || code.length < 6) return;
     setLoading(true);
     setError("");
-    const { error: mfaError } = await supabase.auth.mfa.challengeAndVerify({ factorId: mfaFactorId, code: mfaCode });
+    busyRef.current = true;
+    let { error: codeError } = await supabase.auth.verifyOtp({ email: codeEmail, token: code, type: 'email' });
+    if (codeError) ({ error: codeError } = await supabase.auth.verifyOtp({ email: codeEmail, token: code, type: 'signup' }));
     setLoading(false);
-    if (mfaError) { setError(t('mfa.bad_code', 'Code incorrect. Réessayez.') as string); return; }
-    setMfaFactorId(null);
-    // Code demandé pendant une réinitialisation : on termine l'enregistrement.
-    if (mode === 'reset_password') { await updatePassword(); return; }
+    busyRef.current = false;
+    if (codeError) {
+      const expired = (codeError.message || '').toLowerCase().includes('expired');
+      setError(expired
+        ? t('auth.code_expired', 'Ce code a expiré. Demandez-en un nouveau ci-dessous.') as string
+        : t('auth.code_wrong', 'Code incorrect. Vérifiez les 6 chiffres reçus par email.') as string);
+      return;
+    }
+    setCodeEmail(null);
+    showSuccess(t('auth.account_confirmed', 'Votre compte est activé. Bienvenue sur Globly !') as string);
     navigate(returnTo, { replace: true });
   };
 
-  const cancelMfa = async () => {
-    // La session « aal1 » ne donne accès à rien : on la ferme proprement.
-    markIntentionalSignOut();
-    await supabase.auth.signOut();
-    setMfaFactorId(null);
-    setMfaCode('');
+  const resendCode = async () => {
+    if (!codeEmail) return;
     setError("");
-    if (mode === 'reset_password') switchMode('signin');
+    const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: codeEmail });
+    if (resendError) { setError(authErrorMessage(resendError)); return; }
+    setResent(true);
+  };
+
+  const cancelCode = () => {
+    setCodeEmail(null);
+    setCode('');
+    setError("");
+    switchMode('signin');
   };
 
   const handleGoogleLogin = async () => {
@@ -481,31 +516,41 @@ export default function Login() {
                 : mode === 'reset_password' ? t('auth.reset_title', 'Nouveau mot de passe')
                 : t('auth.signin')}</h2>
             </div>
-            {mfaFactorId ? (
-              <form onSubmit={submitMfa} className="flex flex-col gap-6">
+            {codeEmail ? (
+              <form onSubmit={submitCode} className="flex flex-col gap-6">
                 <div>
-                  <label className="text-slate-700 dark:text-white font-bold tracking-[0.12em] text-xs uppercase mb-2 block ml-2">
-                    {t('mfa.login_label', 'Code de sécurité')}
+                  <p className="text-slate-800 dark:text-white text-[15px] leading-relaxed mb-4 ml-2">
+                    {t('auth.code_sent', 'Nous venons de vous envoyer un code à 6 chiffres à')}{' '}
+                    <strong className="font-semibold break-all">{codeEmail}</strong>
+                  </p>
+                  <label htmlFor="signup-code" className="text-slate-700 dark:text-white font-bold tracking-[0.12em] text-xs uppercase mb-2 block ml-2">
+                    {t('auth.code_label', 'Code reçu par email')}
                   </label>
                   <input
+                    id="signup-code"
                     autoFocus
                     inputMode="numeric"
-                    value={mfaCode}
-                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    autoComplete="one-time-code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="123456"
-                    className={`${inputClass} text-center tracking-[0.4em]`}
+                    className={`${inputClass} text-center text-2xl tracking-[0.4em]`}
                   />
                   <p className="text-slate-700 dark:text-white/90 text-[13px] font-normal leading-snug mt-2 ml-2">
-                    {t('mfa.login_hint', "Tapez le code à 6 chiffres affiché par l'application de votre téléphone.")}
+                    {t('auth.code_hint', 'Pensez à regarder dans les courriers indésirables si vous ne le voyez pas.')}
                   </p>
                 </div>
                 {error && <p className="text-red-400 text-sm font-light text-center">{error}</p>}
-                <Button type="submit" disabled={loading || mfaCode.length < 6}
+                <Button type="submit" disabled={loading || code.length < 6}
                   className="w-full rounded-full h-14 bg-primary hover:bg-primary/90 text-white font-light disabled:opacity-40">
-                  {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('mfa.confirm', 'Valider')}
+                  {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : t('auth.code_confirm', 'Activer mon compte')}
                 </Button>
-                <button type="button" onClick={cancelMfa}
-                  className="text-slate-800 dark:text-white hover:text-primary text-sm font-medium transition-colors">
+                <button type="button" onClick={resendCode} disabled={resent}
+                  className="text-slate-800 dark:text-white hover:text-primary text-sm font-medium transition-colors disabled:opacity-60">
+                  {resent ? t('auth.code_resent', 'Nouveau code envoyé ✓') : t('auth.code_resend', 'Je n\'ai rien reçu : renvoyer le code')}
+                </button>
+                <button type="button" onClick={cancelCode}
+                  className="text-slate-600 dark:text-white/70 hover:text-primary text-sm transition-colors">
                   {t('common.cancel', 'Annuler')}
                 </button>
               </form>

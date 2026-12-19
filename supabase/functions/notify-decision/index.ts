@@ -1,7 +1,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
 import { DECISION_TEXTS, decisionContent, fill, firstNameOf, recipientLang, type Lang } from "../_shared/i18n.ts"
-import { EMAIL_FROM } from "../_shared/email.ts";
+import { EMAIL_FROM, sendEmail } from "../_shared/email.ts";
+import { EMAIL_UI, hello } from "../_shared/emailTexts.ts";
+import type { Block, EmailContent } from "../_shared/emailLayout.ts";
 import { isServiceCaller } from "../_shared/auth.ts";
 
 // Prévient un membre par email d'une décision de l'administration : identité
@@ -24,7 +26,6 @@ const corsHeaders = {
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://globly.fr').replace(/\/$/, '');
 const FROM = Deno.env.get('DECISION_FROM') || Deno.env.get('PROSPECT_FROM') || EMAIL_FROM;
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 type Notice = { id: string; user_id: string; kind: string; reason: string | null; target_id: string | null; target_label: string | null };
 
@@ -34,10 +35,14 @@ type Content = { subject: string; title: string; text: string; cta: string; url:
 function targetUrl(n: Notice): string {
   switch (n.kind) {
     case 'project_verified':
-    case 'project_rejected':
       return `${SITE_URL}/projects?focus=${n.target_id}`;
+    case 'project_rejected':
+      return `${SITE_URL}/projects?focus=${n.target_id}&modifier=1`;
     case 'account_suspended':
-      return `${SITE_URL}/contact`;
+      return `${SITE_URL}/contact?sujet=compte`;
+    case 'kyc_rejected':
+    case 'kyc_reset':
+      return `${SITE_URL}/profile?verification=1`;
     case 'account_restored':
       return `${SITE_URL}/dashboard`;
     default:
@@ -51,25 +56,35 @@ function content(n: Notice, lang: Lang): Content | null {
   return c ? { ...c, url: targetUrl(n) } : null;
 }
 
-function html(firstName: string, c: Content, reason: string | null, lang: Lang) {
+/** Mail aux couleurs de Globly pour un avis de l'équipe. */
+function emailContent(firstName: string, c: Content, n: Notice, lang: Lang): EmailContent {
   const t = DECISION_TEXTS[lang];
-  const reasonBlock = reason
-    ? `<div style="background:#ffffff;padding:16px 20px;border-radius:12px;border:1px solid #e5e7eb;margin:20px 0;">
-         <p style="color:#6b7280;font-size:13px;margin:0 0 6px;">${esc(t.reasonLabel)}</p>
-         <p style="color:#111827;font-size:16px;margin:0;white-space:pre-wrap;">${esc(reason)}</p>
-       </div>`
-    : '';
-  return `
-  <div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;background:#f9fafb;padding:36px;border-radius:16px;">
-    <p style="color:#6b7280;font-size:15px;margin:0 0 8px;">${firstName ? fill(t.greeting, { name: esc(firstName) }) : t.greetingNoName}</p>
-    <h2 style="color:#111827;font-size:22px;margin:0 0 14px;">${esc(c.title)}</h2>
-    <p style="color:#374151;font-size:16px;line-height:1.55;margin:0;">${esc(c.text)}</p>
-    ${reasonBlock}
-    <p style="margin:26px 0 0;">
-      <a href="${c.url}" style="display:inline-block;background:#5955e8;color:#ffffff;text-decoration:none;padding:13px 26px;border-radius:99px;font-weight:bold;font-size:15px;">${esc(c.cta)}</a>
-    </p>
-    <p style="color:#9ca3af;font-size:13px;line-height:1.5;margin:28px 0 0;">${esc(t.footer)}</p>
-  </div>`;
+  const ui = EMAIL_UI[lang];
+  const look: Record<string, { mascot?: EmailContent['mascot']; tone: EmailContent['tone']; eyebrow: string }> = {
+    kyc_verified: { mascot: 'bravo', tone: 'success', eyebrow: ui.eyebrow.verification },
+    kyc_rejected: { mascot: 'reflexion', tone: 'warning', eyebrow: ui.eyebrow.verification },
+    kyc_reset: { mascot: 'reflexion', tone: 'warning', eyebrow: ui.eyebrow.verification },
+    project_verified: { mascot: 'etoile', tone: 'success', eyebrow: ui.eyebrow.project },
+    project_rejected: { mascot: 'reflexion', tone: 'warning', eyebrow: ui.eyebrow.project },
+    account_suspended: { tone: 'danger', eyebrow: ui.eyebrow.account },
+    account_restored: { mascot: 'bravo', tone: 'success', eyebrow: ui.eyebrow.account },
+  };
+  const l = look[n.kind] || { tone: 'brand', eyebrow: ui.eyebrow.account };
+  const blocks: Block[] = [];
+  if (n.kind === 'account_restored') blocks.push({ type: 'text', text: ui.restoredText });
+  else blocks.push({ type: 'text', text: c.text });
+  if (n.kind === 'kyc_verified') blocks.push({ type: 'checks', items: ui.kycChecks });
+  if (n.reason) blocks.push({ type: 'note', title: t.reasonLabel, text: n.reason, tone: l.tone === 'danger' ? 'danger' : 'warning' });
+  if (n.kind === 'kyc_rejected') blocks.push({ type: 'text', text: ui.kycRetry });
+  return {
+    preheader: c.text.slice(0, 120),
+    eyebrow: l.eyebrow, mascot: l.mascot, tone: l.tone,
+    title: n.kind === 'account_restored' ? ui.restoredTitle : c.title,
+    greeting: hello(ui, firstName),
+    blocks,
+    cta: { label: c.cta, url: c.url },
+    footerNote: t.footer,
+  };
 }
 
 serve(async (req) => {
@@ -117,13 +132,9 @@ serve(async (req) => {
         const { data: profile } = await admin.from('profiles').select('full_name').eq('id', n.user_id).maybeSingle();
         const firstName = firstNameOf(profile?.full_name);
 
-        const res = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${RESEND_API_KEY}` },
-          body: JSON.stringify({ from: FROM, to: email, subject: c.subject, html: html(firstName, c, n.reason, lang) }),
-        });
+        const res = await sendEmail({ from: FROM, to: email, subject: c.subject, lang, tag: n.kind, content: emailContent(firstName, c, n, lang) });
         if (res.ok) { await mark('sent'); sent++; }
-        else { await mark('failed', `Resend ${res.status}`); failed++; }
+        else { await mark('failed', `Resend ${res.error}`); failed++; }
       } catch (e) {
         await mark('failed', e instanceof Error ? e.message : 'erreur');
         failed++;

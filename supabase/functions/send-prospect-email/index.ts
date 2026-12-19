@@ -19,7 +19,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { PROSPECT_TEXTS, pickLang } from "../_shared/i18n.ts";
-import { EMAIL_FROM } from "../_shared/email.ts";
+import { EMAIL_FROM, SITE_URL, sendEmail } from "../_shared/email.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -135,9 +135,14 @@ serve(async (req) => {
     if (!cleanSubject || !cleanBody) return json({ error: "Objet ou message vide." }, 400);
 
     // La mention de désinscription est ajoutée ICI : le client ne peut pas la retirer.
-    const htmlBody = `<div style="font-family:sans-serif;font-size:15px;color:#111827;line-height:1.6;white-space:pre-wrap;">${esc(cleanBody)}</div>
-      <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;" />
-      <p style="font-family:sans-serif;font-size:12px;color:#9ca3af;">${esc(PROSPECT_TEXTS[l].optOut)}</p>`;
+    const letter = {
+      preheader: cleanBody.replace(/\s+/g, " ").slice(0, 120),
+      eyebrow: "Globly",
+      title: cleanSubject,
+      blocks: [{ type: "text" as const, text: cleanBody.replace(/\*\*/g, "") }],
+      cta: { label: { fr: "Découvrir Globly", en: "Discover Globly", es: "Descubrir Globly", it: "Scoprire Globly", pt: "Descobrir a Globly", de: "Globly entdecken" }[l], url: `${SITE_URL}/` },
+      footerNote: PROSPECT_TEXTS[l].optOut,
+    };
 
     // L'envoi est réservé AVANT de partir : deux appels simultanés ne passent pas tous les deux.
     const { data: reserved } = await admin.from("prospection_contacts")
@@ -145,20 +150,11 @@ serve(async (req) => {
       .eq("id", contact.id).eq("sent_count", sentCount).select("id");
     if (!reserved?.length) return json({ error: "Envoi déjà en cours pour cette entreprise." }, 429);
 
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${RESEND_API_KEY}` },
-      body: JSON.stringify({
-        from: FROM,
-        to: recipient,
-        reply_to: user.email,          // les réponses vont au membre, pas à Globly
-        subject: cleanSubject,
-        html: htmlBody,
-      }),
-    });
+    // Les réponses vont au membre, pas à Globly.
+    const res = await sendEmail({ from: FROM, to: recipient, replyTo: user.email, subject: cleanSubject, lang: l, tag: "prospect", content: letter });
 
     if (!res.ok) {
-      console.error("[send-prospect-email] relais", res.status, (await res.text()).slice(0, 300));
+      console.error("[send-prospect-email] relais", res.error);
       // L'email n'est pas parti : on rend l'envoi réservé.
       await admin.from("prospection_contacts")
         .update({ sent_count: sentCount, last_sent_at: contact.last_sent_at })

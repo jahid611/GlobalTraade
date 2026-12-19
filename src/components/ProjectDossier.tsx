@@ -211,7 +211,7 @@ export function ProjectAccessSection({ project, userId }: { project: Project; us
 
       {/* Demandes reçues (porteur) */}
       {isOwner && pendingRequests.length > 0 && (
-        <section className="rounded-3xl bg-white/[0.04] border border-white/10 p-4 sm:p-5 space-y-3">
+        <section id="projet-demandes" className="rounded-3xl bg-white/[0.04] border border-white/10 p-4 sm:p-5 space-y-3">
           <div>
             <h4 className="text-base font-medium text-white flex items-center gap-2">
               {t('pp.requests_title', 'Demandes d\'accès')}

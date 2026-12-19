@@ -18,7 +18,7 @@ import { HelpBanner } from '@/components/HelpBanner';
 import { Dropdown } from '@/components/PickerKit';
 import { Store, Filter, Plus, Loader2, Search, X, Target } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useListings } from '@/hooks/use-listings';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -77,7 +77,7 @@ export default function Marketplace() {
   // (la base les masque). Tant que la liste charge, on ne conclut pas.
   const financialsVisible = isLoading || listings.length === 0 || listings.some(l => l.revenue_n1 != null || l.ebitda != null);
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
 
   const [mode, setMode] = useState<'listings' | 'search_ads'>('listings');
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -107,7 +107,7 @@ export default function Marketplace() {
   const navigate = useNavigate();
 
   // Le projet de reprise du membre, lu dans son profil (inscription ou Réglages).
-  const { data: projectRow } = useQuery({
+  const { data: projectRow, isFetched: projectFetched } = useQuery({
     queryKey: ['my-buyer-project', user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -232,16 +232,29 @@ export default function Marketplace() {
     setMode('listings');
     handleSmartMatch(criteria);
   };
-  // Lien direct depuis le profil ou les Réglages : /marketplace?projet=1
+  // Lien direct depuis le profil ou les Réglages : /marketplace?projet=1 ;
+  // depuis les e-mails (« annonces pour vous ») : /marketplace?pour-moi=1.
+  // Les deux lancent la recherche avec le projet de reprise enregistré.
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   useEffect(() => {
-    if (searchParams.get('projet') !== '1' || !user) return;
+    const fromProfile = searchParams.get('projet') === '1';
+    const fromEmail = searchParams.get('pour-moi') === '1';
+    if (!fromProfile && !fromEmail) return;
+    if (!user) {
+      // Lien d'un e-mail ouvert déconnecté : la connexion ramène ici.
+      if (fromEmail && !authLoading) navigate('/login', { state: { from: location }, replace: true });
+      return;
+    }
+    // attendre le projet enregistré, sinon la recherche partirait sans lui
+    if (!projectFetched) return;
     if (canSearchWithProject) searchWithProject();
     const next = new URLSearchParams(searchParams);
     next.delete('projet');
+    next.delete('pour-moi');
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, user]);
+  }, [searchParams, user, authLoading, projectFetched]);
 
   const getActiveFilterCount = () => {
     let count = 0;

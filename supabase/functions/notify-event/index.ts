@@ -7,17 +7,18 @@
 // (profiles.email_notifications = false).
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { EVENT_TEXTS, fill, isEventKind, recipientLang, type EventKind } from "../_shared/i18n.ts";
-import { EMAIL_FROM } from "../_shared/email.ts";
+import { EVENT_TEXTS, fill, firstNameOf, isEventKind, recipientLang, type EventKind } from "../_shared/i18n.ts";
+import { SITE_URL, sendEmail } from "../_shared/email.ts";
+import { EMAIL_UI, hello } from "../_shared/emailTexts.ts";
+import type { Block, EmailContent } from "../_shared/emailLayout.ts";
 import { isServiceCaller } from "../_shared/auth.ts";
 
-const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-const SITE_URL = (Deno.env.get("SITE_URL") || "https://globly.fr").replace(/\/$/, "");
 
-type Admin = ReturnType<typeof createClient>;
+// deno-lint-ignore no-explicit-any
+type Admin = any;
 type Resolved = { recipientId: string; actorId: string; target: string; link: string } | null;
 
 // Qui reçoit le mail, qui en est à l'origine, sur quoi, et où cliquer.
@@ -27,24 +28,24 @@ async function resolve(admin: Admin, kind: EventKind, id: string): Promise<Resol
     if (!c) return null;
     if (kind === "connection_request") {
       if (c.status !== "pending") return null;
-      return { recipientId: c.recipient_id, actorId: c.requester_id, target: "", link: `${SITE_URL}/profile/${c.requester_id}` };
+      return { recipientId: c.recipient_id, actorId: c.requester_id, target: "", link: `${SITE_URL}/profile/${c.requester_id}?demande=1` };
     }
     if (c.status !== "accepted") return null;
-    return { recipientId: c.requester_id, actorId: c.recipient_id, target: "", link: `${SITE_URL}/messages` };
+    return { recipientId: c.requester_id, actorId: c.recipient_id, target: "", link: `${SITE_URL}/profile/${c.recipient_id}?ecrire=1` };
   }
   if (kind === "nda_signed") {
     const { data: n } = await admin.from("ndas").select("listing_id, buyer_id, status").eq("id", id).maybeSingle();
     if (!n || n.status !== "signed") return null;
     const { data: l } = await admin.from("listings").select("owner_id, name").eq("id", n.listing_id).maybeSingle();
     if (!l?.owner_id) return null;
-    return { recipientId: l.owner_id, actorId: n.buyer_id, target: String(l.name || "").trim(), link: `${SITE_URL}/dashboard` };
+    return { recipientId: l.owner_id, actorId: n.buyer_id, target: String(l.name || "").trim(), link: `${SITE_URL}/app?focus=${n.listing_id}&section=documents` };
   }
   // project_access_request
   const { data: r } = await admin.from("project_access_requests").select("project_id, requester_id, status").eq("id", id).maybeSingle();
   if (!r) return null;
   const { data: p } = await admin.from("projects").select("owner_id, title").eq("id", r.project_id).maybeSingle();
   if (!p?.owner_id) return null;
-  return { recipientId: p.owner_id, actorId: r.requester_id, target: String(p.title || "").trim(), link: `${SITE_URL}/projects?focus=${r.project_id}` };
+  return { recipientId: p.owner_id, actorId: r.requester_id, target: String(p.title || "").trim(), link: `${SITE_URL}/projects?focus=${r.project_id}&demandes=1` };
 }
 
 serve(async (req) => {
@@ -66,38 +67,51 @@ serve(async (req) => {
     const to = u?.user?.email;
     if (!to) return json({ skipped: "no_email" });
 
-    const { data: actor } = await admin.from("profiles").select("full_name").eq("id", ev.actorId).maybeSingle();
-    const all = EVENT_TEXTS[await recipientLang(admin, ev.recipientId)];
+    const [{ data: actor }, { data: me }] = await Promise.all([
+      admin.from("profiles").select("full_name, kyc_status").eq("id", ev.actorId).maybeSingle(),
+      admin.from("profiles").select("full_name").eq("id", ev.recipientId).maybeSingle(),
+    ]);
+    const lang = await recipientLang(admin, ev.recipientId);
+    const all = EVENT_TEXTS[lang];
+    const ui = EMAIL_UI[lang];
     const t = all[kind];
     const member = String(actor?.full_name || "").trim() || all.memberFallback;
+    const memberFirst = firstNameOf(actor?.full_name) || member;
     const target = ev.target || "—";
+    const body = fill(t.body, { member: `**${member}**`, target: `**${target}**` });
 
-    const key = Deno.env.get("RESEND_API_KEY");
-    if (!key) throw new Error("RESEND_API_KEY manquante");
+    const blocks: Block[] = [{ type: "text", text: body }];
+    let title = t.title, eyebrow = ui.eyebrow.network, cta = t.cta;
+    let mascot: EmailContent["mascot"] = "bonjour", tone: EmailContent["tone"] = "brand";
+    if (kind === "connection_request") {
+      title = fill(ui.connectTitle, { name: memberFirst });
+      blocks.push({ type: "facts", rows: [{ label: ui.factIdentity, value: actor?.kyc_status === "verified" ? ui.factVerified : ui.factNotVerified }] });
+    } else if (kind === "connection_accepted") {
+      title = ui.acceptedTitle; mascot = "vente"; tone = "success"; cta = fill(ui.writeTo, { name: memberFirst });
+    } else if (kind === "nda_signed") {
+      eyebrow = ui.eyebrow.dataroom; mascot = "loupe"; cta = ui.ndaCta;
+      blocks.push({ type: "note", text: ui.ndaNote, tone: "brand" });
+    } else {
+      eyebrow = ui.eyebrow.project; mascot = "guide";
+    }
 
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        from: EMAIL_FROM,
-        to,
-        subject: fill(t.subject, { member, target }),
-        html: `
-          <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background-color:#f9fafb;padding:40px;border-radius:16px;">
-            <h2 style="color:#111827;margin-top:0;">${esc(t.title)}</h2>
-            <p style="color:#4b5563;font-size:16px;">${fill(esc(t.body), { member: `<strong>${esc(member)}</strong>`, target: `<strong>${esc(target)}</strong>` })}</p>
-            <a href="${ev.link}" style="display:inline-block;background-color:#A855F7;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:99px;font-weight:bold;margin-top:8px;">${esc(t.cta)}</a>
-            <p style="color:#9ca3af;font-size:12px;margin-top:32px;">${esc(all.footer)}
-              <a href="${SITE_URL}/settings" style="color:#9ca3af;">${SITE_URL.replace(/^https?:\/\//, "")}/settings</a></p>
-          </div>`,
-      }),
+    const sent = await sendEmail({
+      to, lang, unsubscribe: true, tag: kind,
+      subject: fill(t.subject, { member, target }),
+      content: {
+        preheader: fill(t.body, { member, target }).slice(0, 120),
+        eyebrow, title, mascot, tone,
+        greeting: hello(ui, firstNameOf(me?.full_name)),
+        blocks,
+        cta: { label: cta, url: ev.link },
+        footerNote: ui.activityFooter, manageUrl: `${SITE_URL}/settings#notifications`, manageLabel: ui.activityManage,
+      },
     });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      console.error("[notify-event] Resend", res.status, body);
+    if (!sent.ok) {
+      console.error("[notify-event] Resend", sent.error);
       return json({ error: "send_failed" }, 502);
     }
-    return json({ sent: true, id: body.id });
+    return json({ sent: true, id: sent.id });
   } catch (e) {
     console.error("[notify-event]", e);
     return json({ error: "internal" }, 500);

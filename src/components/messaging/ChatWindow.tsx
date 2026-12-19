@@ -17,6 +17,7 @@ import type { ChatMessage, Conversation } from '@/types/domain';
 import { OfferCard } from './OfferCard';
 import { isOfferMessage } from '@/lib/offers';
 import { formatMoney, localeFor } from '@/lib/markets';
+import { flashWhenReady } from '@/lib/deepLink';
 
 type Message = ChatMessage;
 
@@ -34,6 +35,8 @@ interface ChatWindowProps {
   onClose?: () => void;
   activeTab: 'messages' | 'workflow';
   onTabChange: (tab: 'messages' | 'workflow') => void;
+  /** Message à montrer à l'ouverture (lien direct d'un e-mail vers une offre). */
+  focusMessageId?: string | null;
   t: TFunction;
 }
 
@@ -51,6 +54,7 @@ export function ChatWindow({
   onClose,
   activeTab,
   onTabChange,
+  focusMessageId,
   t
 }: ChatWindowProps) {
   const { i18n } = useTranslation();
@@ -79,6 +83,22 @@ export function ChatWindow({
     openedConv.current = activeConv?.id;
     scrollRef.current?.scrollIntoView({ behavior: first ? 'auto' : 'smooth', block: 'end' });
   }, [messages.length, lastKey, activeTab, activeConv?.id]);
+
+  // Lien direct vers une offre : une fois le fil affiché (et descendu en bas),
+  // on remonte jusqu'à elle et on la signale d'un halo. Une seule fois par offre.
+  const shownFocus = useRef<string | null>(null);
+  const focusPresent = !!focusMessageId && messages.some((m) => String(m.id) === String(focusMessageId));
+  useEffect(() => {
+    if (!focusMessageId || !focusPresent || activeTab !== 'messages') return;
+    if (shownFocus.current === focusMessageId) return;
+    shownFocus.current = focusMessageId;
+    const id = String(focusMessageId);
+    return flashWhenReady(() => {
+      const row = Array.from(document.querySelectorAll<HTMLElement>('[data-msg-id]')).find((el) => el.dataset.msgId === id);
+      // une offre : le halo suit la carte elle-même, pas toute la ligne
+      return row?.dataset.offer === '1' ? row.firstElementChild ?? row : row;
+    });
+  }, [focusMessageId, focusPresent, activeTab]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,6 +253,8 @@ export function ChatWindow({
                   return (
                     <motion.div 
                       key={msg.client_key || msg.id}
+                      data-msg-id={String(msg.id)}
+                      data-offer="1"
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="w-full py-2 flex"
@@ -245,6 +267,7 @@ export function ChatWindow({
                 return (
                   <motion.div 
                     key={msg.client_key || msg.id}
+                    data-msg-id={String(msg.id)}
                     initial={{ opacity: 0, y: 15, scale: 0.95 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={{ type: 'spring', damping: 25, stiffness: 300 }}

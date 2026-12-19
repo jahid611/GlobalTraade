@@ -70,6 +70,8 @@ interface BusinessModalProps {
   onContact: (listing: Listing, need?: string) => void;
   onEdit?: (listing: Listing) => void;
   celebrate?: boolean; // joue l'animation de déblocage à l'ouverture (retour de paiement)
+  /** Lien direct d'un e-mail : ouvre la Data Room dès l'ouverture de la fiche (propriétaire, ou accès complet). */
+  openDataRoom?: boolean;
   /**
    * Annonce de démonstration (visite de bienvenue) : la fiche s'affiche en
    * entier, mais AUCUNE requête n'est faite pour elle (vues, favori, profil du
@@ -89,7 +91,7 @@ export interface ListingDemo {
   seller?: { id: string; full_name: string; avatar_url: string | null };
 }
 
-export function BusinessModal({ listing, user, onContact, onClose, onEdit, celebrate, demo }: BusinessModalProps) {
+export function BusinessModal({ listing, user, onContact, onClose, onEdit, celebrate, openDataRoom, demo }: BusinessModalProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
@@ -265,6 +267,19 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
   // Accès complet = annonce débloquée à 5 €, formule Pro/Business, ou propriétaire.
   const { plan, isFetching: planFetching } = usePlan(user?.id);
   const { unlocked, isFetching: unlockFetching } = useIsUnlocked(demo ? undefined : user?.id, 'listing', demo ? undefined : listing?.id);
+
+  // Lien direct vers les documents : la Data Room s'ouvre d'elle-même, une fois
+  // par fiche, dès que le droit d'y entrer est confirmé (jamais avant).
+  const dataRoomAllowed = !!openDataRoom && !demo && !!listing && !!user && (
+    listing.owner_id === user.id ||
+    hasContentAccess({ isOwner: false, plan, planFetching, unlocked, unlockFetching })
+  );
+  const dataRoomAutoOpened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!dataRoomAllowed || !listing || dataRoomAutoOpened.current === listing.id) return;
+    dataRoomAutoOpened.current = listing.id;
+    setIsDataRoomOpen(true);
+  }, [dataRoomAllowed, listing?.id]);
 
   if (!listing) return null;
   const isOwner = user && listing.owner_id === user.id;
@@ -837,6 +852,7 @@ export function BusinessModal({ listing, user, onContact, onClose, onEdit, celeb
       <DataRoomPanel
         key="data-room"
         isOpen={dataRoomOpen}
+        initialTab={openDataRoom ? 'access' : undefined}
         onClose={() => setIsDataRoomOpen(false)}
         listing={listing}
         user={user}

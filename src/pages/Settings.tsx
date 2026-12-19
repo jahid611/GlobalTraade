@@ -3,10 +3,10 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { PageTitle } from '@/components/PageTitle';
 import { markIntentionalSignOut } from '@/lib/sessionMemory';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { TwoFactorSettings } from '@/components/TwoFactorSettings';
-import { LogOut, Upload, Loader2, ExternalLink, UserRound, Target, Phone, Bell, ShieldCheck, Palette, CreditCard, Check, Search } from '@/components/icons';
+import { openBillingPortal } from '@/services/stripe';
+import { LogOut, Upload, Loader2, ExternalLink, UserRound, Target, Phone, Bell, Palette, CreditCard, Check, Search } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -38,7 +38,7 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
 
   // Scroll pile sur la section visée si on arrive via /settings#criteres
-  // (ou toute autre section : #compte, #contact, #securite…).
+  // (ou toute autre section : #compte, #contact, #notifications…).
   useEffect(() => {
     if (!loading && typeof window !== 'undefined' && window.location.hash) {
       const id = window.location.hash.slice(1);
@@ -48,6 +48,21 @@ export default function Settings() {
     }
   }, [loading]);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Lien reçu par email : /settings?abonnement=1 (ouvre directement la gestion de l'abonnement Stripe).
+  const billingDone = useRef(false);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('abonnement') === '1' && !billingDone.current) {
+      billingDone.current = true;
+      window.history.replaceState({}, document.title, location.pathname + '#abonnement');
+      openBillingPortal().then((r) => {
+        if (!r.ok) document.getElementById('abonnement')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const queryClient = useQueryClient();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -276,7 +291,6 @@ export default function Settings() {
     { id: 'criteres', icon: Target, label: t('acc.nav_project', 'Mon projet de reprise') },
     { id: 'contact', icon: Phone, label: t('acc.nav_contact', 'Mes coordonnées') },
     { id: 'notifications', icon: Bell, label: t('acc.nav_notifications', 'Notifications') },
-    { id: 'securite', icon: ShieldCheck, label: t('acc.nav_security', 'Sécurité') },
     { id: 'abonnement', icon: CreditCard, label: t('acc.nav_plan', 'Ma formule') },
     { id: 'affichage', icon: Palette, label: t('acc.nav_display', 'Affichage') },
   ];
@@ -545,17 +559,6 @@ export default function Settings() {
               />
             </SectionCard>
 
-            {/* ── Sécurité ── */}
-            <SectionCard
-              id="securite"
-              icon={ShieldCheck}
-              title={t('acc.security_title', 'Sécurité')}
-              description={t('acc.security_desc', "Protégez votre compte avec une double vérification : en plus du mot de passe, un code à 6 chiffres vous est demandé à la connexion. Ce code s'affiche dans une application gratuite sur votre téléphone.")}
-            >
-              <div className="rounded-2xl bg-white/[0.03] border border-white/10 px-4 sm:px-5 py-4">
-                <TwoFactorSettings />
-              </div>
-            </SectionCard>
 
             {/* ── Ma formule ── */}
             <SectionCard

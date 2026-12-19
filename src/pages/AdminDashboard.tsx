@@ -9,7 +9,7 @@ import {
 } from "@/components/icons/ph";
 import { Navbar } from "@/components/Navbar";
 import { SolarSystem } from "@/components/SolarSystem";
-import { getOverview, isTwoFactorSession } from "@/services/adminService";
+import { getOverview } from "@/services/adminService";
 import { Loading, TONE } from "@/components/admin/ui";
 
 /**
@@ -61,8 +61,6 @@ export default function AdminDashboard() {
   const todoTotal = useMemo(() => (todo ? Object.values(todo).reduce((a, b) => a + b, 0) : 0), [todo]);
 
   // La double authentification protège-t-elle cette session ?
-  const [twoFactor, setTwoFactor] = useState<boolean | null>(null);
-  useEffect(() => { isTwoFactorSession().then(setTwoFactor).catch(() => setTwoFactor(false)); }, []);
 
   const Current = LAZY[section];
   const currentLabel = ALL.find((s) => s.id === section)?.label ?? "";
@@ -89,22 +87,6 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Sécurité de la session */}
-        {twoFactor !== null && (
-          <div className="mb-6 rounded-2xl border px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3" style={twoFactor ? TONE.green : TONE.amber}>
-            {twoFactor ? <ShieldCheck size={22} weight="fill" className="shrink-0" /> : <ShieldWarning size={22} weight="fill" className="shrink-0" />}
-            <p className="text-sm leading-relaxed flex-1" style={{ color: "#ffffff" }}>
-              {twoFactor
-                ? "Session protégée par la double authentification. Chaque action faite ici est enregistrée dans le journal."
-                : "Votre compte administrateur n'est protégé que par un mot de passe. Activez la double authentification (code à 6 chiffres) : un mot de passe volé ne suffira plus pour entrer ici."}
-            </p>
-            {!twoFactor && (
-              <Link to="/settings" className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-full bg-white text-black text-sm font-semibold shrink-0 hover:bg-white/90">
-                Activer maintenant
-              </Link>
-            )}
-          </div>
-        )}
 
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
           {/* Menu : une colonne sur ordinateur, une liste déroulante sur téléphone */}

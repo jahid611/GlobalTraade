@@ -12,6 +12,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@12.0.0?target=deno";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { fulfillSession } from "../_shared/fulfill.ts";
+import { sendCheckoutEmail, sendPaymentFailedEmail, sendSubscriptionEndedEmail } from "../_shared/paymentEmails.ts";
 
 serve(async (req) => {
   const secret = Deno.env.get("STRIPE_SECRET_KEY");
@@ -61,15 +62,25 @@ serve(async (req) => {
           console.error("[stripe-webhook] ancien abonnement non résilié", replacedSubscriptionId, (e as Error).message);
         }
       }
+      // Mail de confirmation (formule, mise en avant, déblocage) — jamais bloquant.
+      await sendCheckoutEmail(admin, stripe, {
+        metadata: s.metadata as Record<string, string> | null,
+        amount_total: s.amount_total,
+        subscription: s.subscription as string | null,
+        payment_intent: s.payment_intent as string | null,
+      });
     } else if (event.type === "customer.subscription.deleted") {
       // On ne repasse en gratuit que si c'est bien l'abonnement EN COURS du
       // membre qui s'arrête — pas l'ancien, résilié lors d'un changement de formule.
       const sub = event.data.object as Stripe.Subscription;
       const userId = (sub.metadata as Record<string, string>)?.user_id;
       if (userId) {
-        await admin.from("profiles").update({ plan_type: "free", stripe_subscription_id: null })
-          .eq("id", userId).eq("stripe_subscription_id", sub.id);
+        const { data: ended } = await admin.from("profiles").update({ plan_type: "free", stripe_subscription_id: null })
+          .eq("id", userId).eq("stripe_subscription_id", sub.id).select("id");
+        if (ended?.length) await sendSubscriptionEndedEmail(admin, userId, (sub.metadata as Record<string, string>)?.plan);
       }
+    } else if (event.type === "invoice.payment_failed") {
+      await sendPaymentFailedEmail(admin, stripe, event.data.object as Stripe.Invoice);
     } else if (event.type === "customer.subscription.updated") {
       // Changement de formule, impayé, résiliation immédiate… On aligne le plan
       // sur l'état réel de l'abonnement plutôt que de le laisser figé.

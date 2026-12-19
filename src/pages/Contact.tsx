@@ -9,6 +9,8 @@ import { Footer } from '@/components/Footer';
 import { SolarSystem } from '@/components/SolarSystem';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
+import { useSearchParams } from 'react-router-dom';
+import { flashWhenReady } from '@/lib/deepLink';
 
 // Limites alignées sur les contraintes de la table `contact_messages`.
 const MAX_NAME = 120;
@@ -39,6 +41,25 @@ export default function Contact() {
       email: f.email || user.email || '',
     }));
   }, [user]);
+
+  // Lien direct d'un e-mail : /contact?sujet=compte → le sujet est déjà écrit,
+  // il ne reste qu'à taper le message. Seuls des sujets connus sont acceptés.
+  const [searchParams] = useSearchParams();
+  const subjectKey = searchParams.get('sujet');
+  useEffect(() => {
+    if (!subjectKey) return;
+    const subjects: Record<string, string> = {
+      compte: t('contact.subject_account', 'Mon compte') as string,
+      paiement: t('contact.subject_payment', 'Paiement et abonnement') as string,
+      annonce: t('contact.subject_listing', 'Mon annonce') as string,
+      verification: t('contact.subject_verification', "Vérification d'identité") as string,
+      signalement: t('contact.subject_report', 'Signaler un problème') as string,
+    };
+    const subject = subjects[subjectKey];
+    if (!subject) return;
+    setForm((f) => ({ ...f, subject: f.subject || subject }));
+    return flashWhenReady(() => document.getElementById('contact-message'));
+  }, [subjectKey, t]);
 
   const setField = (field: ContactField) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((f) => ({ ...f, [field]: e.target.value }));

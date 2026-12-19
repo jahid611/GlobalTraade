@@ -1,10 +1,11 @@
 "use client";
 
 import { CountryFlag } from '@/components/CountryFlag';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { countryLabel } from '@/lib/countries';
 import type { Listing } from '@/types/domain';
-import { useNavigate, useParams, Link, useLocation } from 'react-router-dom';
+import { useNavigate, useParams, Link, useLocation, useSearchParams } from 'react-router-dom';
+import { flashWhenReady } from '@/lib/deepLink';
 import { supabase } from '@/integrations/supabase/client';
 import { Share, Eye, Heart, Edit, Trash2, Mail, Phone, UserPlus, UserCheck, UserMinus, Clock, Check, X as XIcon, Users, IdCardCheck, Upload, Loader2, Store, Star as StarIcon, UserX, MessageCircle, Settings as SettingsIcon } from '@/components/icons';
 import { ROLE_FUNCTION_LABELS } from '@/lib/ranges';
@@ -210,6 +211,72 @@ export default function Profile() {
     },
     enabled: !!currentUser?.id && !isOwnProfile && !isEmptyProject(buyerProject),
   });
+
+  // Liens directs des e-mails :
+  //  ?demande=1      → la demande de mise en relation reçue : on amène au bouton « Accepter »
+  //  ?ecrire=1       → relation acceptée : on ouvre de quoi lui écrire tout de suite
+  //  ?verification=1 → son propre profil : on amène à l'envoi de la pièce d'identité
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deepLinkDone = useRef(false);
+  useEffect(() => {
+    const wantsRequest = searchParams.get('demande') === '1';
+    const wantsWrite = searchParams.get('ecrire') === '1';
+    const wantsKyc = searchParams.get('verification') === '1';
+    if (!wantsRequest && !wantsWrite && !wantsKyc) { deepLinkDone.current = false; return; }
+    if (authLoading) return;
+    // Ces actions demandent d'être connecté : on passe par la connexion, qui
+    // ramène ici avec les mêmes paramètres.
+    if (!currentUser) { navigate('/login', { state: { from: location }, replace: true }); return; }
+    if (!data?.targetUser || deepLinkDone.current) return;
+    deepLinkDone.current = true;
+    const clean = () => {
+      const next = new URLSearchParams(searchParams);
+      ['demande', 'ecrire', 'verification'].forEach((k) => next.delete(k));
+      setSearchParams(next, { replace: true });
+    };
+
+    if (wantsKyc && isOwnProfile) {
+      clean();
+      flashWhenReady(() => document.getElementById('profil-verification'));
+      return;
+    }
+    if (wantsRequest && !isOwnProfile) {
+      clean();
+      // Demande déjà traitée entre-temps : rien à montrer, la page dit l'état.
+      if (data.connectionStatus === 'pending_received') flashWhenReady(() => document.getElementById('profil-accepter'));
+      return;
+    }
+    if (wantsWrite && !isOwnProfile) {
+      clean();
+      // Un message est toujours rattaché à une annonce (ou à un projet) :
+      // 1. le membre a une annonce → la fenêtre de discussion s'ouvre dessus ;
+      // 2. sinon, une conversation existe déjà entre vous → on l'ouvre dans la messagerie ;
+      // 3. sinon, on montre le bouton « Contacter ».
+      if (data.listings.length > 0) {
+        setChatListing(data.listings[0]);
+        setIsChatOpen(true);
+        return;
+      }
+      const me = currentUser.id;
+      const them = data.targetUser.id;
+      (async () => {
+        const { data: last } = await supabase.from('messages')
+          .select('listing_id, project_id')
+          .or(`and(sender_id.eq.${me},receiver_id.eq.${them}),and(sender_id.eq.${them},receiver_id.eq.${me})`)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        const m = last?.[0];
+        if (m && (m.project_id || m.listing_id)) {
+          const convId = m.project_id ? `project_${m.project_id}_${them}` : `${m.listing_id}_${them}`;
+          navigate(`/messages?c=${encodeURIComponent(convId)}`);
+          return;
+        }
+        flashWhenReady(() => document.getElementById('profil-contacter'));
+      })();
+      return;
+    }
+    clean();
+  }, [searchParams, authLoading, currentUser, data, isOwnProfile]);
 
   const connectionError = () => showError(t('profile.connection_error', "L'action n'a pas pu être enregistrée. Réessayez."));
 
@@ -480,7 +547,7 @@ export default function Profile() {
   );
 
   const kycBlock = (tone: { rgb: string; text: string }, Icon: React.ElementType, body: React.ReactNode, action?: React.ReactNode) => (
-    <section className={`${SURFACE} p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5`} style={{ borderColor: `rgba(${tone.rgb},0.35)` }}>
+    <section id="profil-verification" className={`${SURFACE} p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5`} style={{ borderColor: `rgba(${tone.rgb},0.35)` }}>
       <span className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border" style={{ background: `rgba(${tone.rgb},0.15)`, borderColor: `rgba(${tone.rgb},0.35)`, color: tone.text }}>
         <Icon className="w-6 h-6" />
       </span>
@@ -558,7 +625,7 @@ export default function Profile() {
                 <div className="flex flex-wrap items-center gap-2.5 xl:justify-end xl:max-w-[52%] shrink-0">
                   {!isOwnProfile && (
                     <>
-                      <button onClick={handleContact} className={`${actionBtn} px-7 bg-primary hover:bg-primary/90 text-white shadow-[0_10px_30px_rgba(89,85,232,0.55)]`}>
+                      <button id="profil-contacter" onClick={handleContact} className={`${actionBtn} px-7 bg-primary hover:bg-primary/90 text-white shadow-[0_10px_30px_rgba(89,85,232,0.55)]`}>
                         <MessageCircle className="w-4 h-4 shrink-0" /> {t('profile.contact')}
                       </button>
                       {connectionStatus === 'none' && (
@@ -576,7 +643,7 @@ export default function Profile() {
                       )}
                       {connectionStatus === 'pending_received' && (
                         <>
-                          <button onClick={() => handleAccept(connectionId)} className={`${actionBtn} bg-primary hover:bg-primary/90 text-white`}>
+                          <button id="profil-accepter" onClick={() => handleAccept(connectionId)} className={`${actionBtn} bg-primary hover:bg-primary/90 text-white`}>
                             <Check className="w-4 h-4 shrink-0" /> {t('acc.accept_request', 'Accepter sa demande')}
                           </button>
                           <button onClick={() => handleDeclineOrRemove(true, connectionId)} className={ghostBtn}>

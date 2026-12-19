@@ -24,6 +24,8 @@ interface DataRoomPanelProps {
   user: User | null;
   /** Démonstration (visite de bienvenue) : rien n'est lu ni écrit en base. */
   demo?: DataRoomDemo;
+  /** Onglet ouvert d'emblée pour le propriétaire (lien direct d'un e-mail). */
+  initialTab?: 'docs' | 'access' | 'audit';
 }
 
 /**
@@ -71,7 +73,7 @@ const errorMessage = (err: unknown, fallback: string): string => {
   return fallback;
 };
 
-export function DataRoomPanel({ isOpen, onClose, listing, user, demo }: DataRoomPanelProps) {
+export function DataRoomPanel({ isOpen, onClose, listing, user, demo, initialTab }: DataRoomPanelProps) {
   useScrollLock(isOpen);
   const [ndaStatus, setNdaStatus] = useState<string | null>(null);
   // l'accord signé par le visiteur (pour son attestation)
@@ -86,6 +88,10 @@ export function DataRoomPanel({ isOpen, onClose, listing, user, demo }: DataRoom
   const { t, i18n } = useTranslation();
 
   const isOwner = !demo && user && listing?.owner_id === user.id;
+  // Lien direct : le propriétaire arrive sur l'onglet demandé (qui a accès).
+  useEffect(() => {
+    if (isOpen && initialTab && isOwner) setActiveTab(initialTab);
+  }, [isOpen, initialTab, isOwner]);
   // En démonstration, l'état de l'accord et les documents viennent de l'appelant.
   const buyerNdaStatus = demo ? (demo.agreement === 'signed' ? 'signed' : null) : ndaStatus;
   const buyerDocuments = demo ? demo.documents : documents;

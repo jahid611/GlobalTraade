@@ -13,8 +13,10 @@
 // Les messages « system » (suivi des tâches) ne sont pas envoyés par mail.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0'
-import { MESSAGE_TEXTS, fill, formatMoney, recipientLang } from "../_shared/i18n.ts"
-import { EMAIL_FROM } from "../_shared/email.ts";
+import { MESSAGE_TEXTS, fill, firstNameOf, formatMoney, recipientLang } from "../_shared/i18n.ts"
+import { SITE_URL, sendEmail } from "../_shared/email.ts";
+import { EMAIL_UI, hello } from "../_shared/emailTexts.ts";
+import type { EmailContent } from "../_shared/emailLayout.ts";
 import { isServiceCaller } from "../_shared/auth.ts";
 
 const corsHeaders = {
@@ -22,11 +24,9 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-const SITE_URL = (Deno.env.get('SITE_URL') || 'https://globly.fr').replace(/\/$/, '');
 const THROTTLE_MINUTES = 30;
 const PREVIEW_MAX = 400;
 
@@ -88,62 +88,72 @@ serve(async (req) => {
     if (!receiverEmail) return json({ skipped: 'no_email' });
 
     let subjectName = '';
+    let listedPrice: number | null = null;
     if (msg.listing_id) {
-      const { data } = await admin.from('listings').select('name').eq('id', msg.listing_id).maybeSingle();
+      const { data } = await admin.from('listings').select('name, price').eq('id', msg.listing_id).maybeSingle();
       subjectName = String(data?.name || '').trim();
+      listedPrice = data?.price != null ? Number(data.price) : null;
     } else if (msg.project_id) {
       const { data } = await admin.from('projects').select('title').eq('id', msg.project_id).maybeSingle();
       subjectName = String(data?.title || '').trim();
     }
 
-    const { data: senderProfile } = await admin.from('profiles').select('full_name').eq('id', msg.sender_id).maybeSingle();
+    const [{ data: senderProfile }, { data: receiverProfile }] = await Promise.all([
+      admin.from('profiles').select('full_name').eq('id', msg.sender_id).maybeSingle(),
+      admin.from('profiles').select('full_name').eq('id', msg.receiver_id).maybeSingle(),
+    ]);
     const lang = await recipientLang(admin, msg.receiver_id);
     const t = MESSAGE_TEXTS[lang];
-    const senderName = String(senderProfile?.full_name || '').trim() || t.senderFallback;
+    const ui = EMAIL_UI[lang];
+    const senderFull = String(senderProfile?.full_name || '').trim();
+    const senderName = senderFull || t.senderFallback;
+    const senderFirst = firstNameOf(senderFull) || senderName;
 
-    const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
-    if (!RESEND_API_KEY) throw new Error('RESEND_API_KEY manquante');
+    // La conversation telle que la messagerie la nomme, vue par le destinataire.
+    const convId = msg.project_id ? `project_${msg.project_id}_${msg.sender_id}` : `${msg.listing_id}_${msg.sender_id}`;
+    const convUrl = `${SITE_URL}/messages?c=${encodeURIComponent(convId)}`;
+    const greeting = hello(ui, firstNameOf(receiverProfile?.full_name));
+    const common = { greeting, footerNote: ui.activityFooter, manageUrl: `${SITE_URL}/settings#notifications`, manageLabel: ui.activityManage };
 
-    let subject: string, title: string, intro: string, quote = '';
+    let subject: string;
+    let content: EmailContent;
     if (isOffer) {
       const amount = Number((msg.metadata as Record<string, unknown> | null)?.amount);
-      subject = fill(t.offerSubject, { sender: senderName });
-      title = fill(t.offerTitle, { sender: esc(senderName) });
-      intro = fill(t.offerIntro, { amount: Number.isFinite(amount) ? esc(formatMoney(amount, lang)) : '—' });
+      const amountText = Number.isFinite(amount) ? formatMoney(amount, lang) : '—';
+      subject = subjectName ? fill(ui.offerSubject, { amount: amountText, listing: subjectName }) : fill(t.offerSubject, { sender: senderName });
+      content = {
+        ...common,
+        preheader: fill(t.offerTitle, { sender: senderName }) + ` · ${amountText}`,
+        eyebrow: ui.eyebrow.offer, title: ui.offerTitle, mascot: 'offre', tone: 'success',
+        blocks: [
+          { type: 'text', text: fill(ui.offerIntro, { sender: senderName, listing: subjectName || '—' }) },
+          { type: 'figure', label: ui.offerLabel, value: amountText, sub: listedPrice ? fill(ui.offerListed, { price: formatMoney(listedPrice, lang) }) : undefined },
+          { type: 'text', text: ui.offerNext },
+        ],
+        cta: { label: ui.seeOffer, url: `${convUrl}&offre=${msg.id}` },
+      };
     } else {
       subject = subjectName ? fill(t.subject, { listing: subjectName }) : t.subjectNoListing;
-      title = fill(t.title, { sender: esc(senderName) });
-      intro = subjectName ? fill(t.intro, { listing: `<strong>${esc(subjectName)}</strong>` }) : t.introNoListing;
-      const text = String(msg.content || '');
+      const text = String(msg.content || '').replace(/\*\*/g, '');
       const preview = text.length > PREVIEW_MAX ? text.slice(0, PREVIEW_MAX).trimEnd() + '…' : text;
-      quote = `<div style="background-color:#ffffff;padding:20px;border-radius:12px;border:1px solid #e5e7eb;margin:24px 0;">
-        <p style="color:#1f2937;margin:0;white-space:pre-line;">${esc(preview)}</p></div>`;
+      content = {
+        ...common,
+        preheader: preview.slice(0, 110),
+        eyebrow: ui.eyebrow.messaging, title: fill(t.title, { sender: senderFirst }), mascot: 'bonjour',
+        blocks: [
+          { type: 'text', text: subjectName ? fill(t.intro, { listing: `**${subjectName}**` }) : t.introNoListing },
+          { type: 'quote', author: senderName, text: preview },
+        ],
+        cta: { label: fill(ui.replyTo, { name: senderFirst }), url: convUrl },
+      };
     }
 
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${RESEND_API_KEY}` },
-      body: JSON.stringify({
-        from: EMAIL_FROM,
-        to: receiverEmail,
-        subject,
-        html: `
-          <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background-color:#f9fafb;padding:40px;border-radius:16px;">
-            <h2 style="color:#111827;margin-top:0;">${title}</h2>
-            <p style="color:#4b5563;font-size:16px;">${intro}</p>
-            ${quote}
-            <a href="${SITE_URL}/messages" style="display:inline-block;background-color:#A855F7;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:99px;font-weight:bold;margin-top:8px;">${esc(t.cta)}</a>
-            <p style="color:#9ca3af;font-size:12px;margin-top:32px;">${esc(t.footer)}
-              <a href="${SITE_URL}/settings" style="color:#9ca3af;">${SITE_URL.replace(/^https?:\/\//, '')}/settings</a></p>
-          </div>`,
-      }),
-    });
-    const resData = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      console.error('[notify-message] Resend', res.status, resData);
+    const sent = await sendEmail({ to: receiverEmail, subject, content, lang, unsubscribe: true, tag: isOffer ? 'offer' : 'message' });
+    if (!sent.ok) {
+      console.error('[notify-message] Resend', sent.error);
       return json({ error: 'send_failed' }, 502);
     }
-    return json({ sent: true, id: resData.id });
+    return json({ sent: true, id: sent.id });
   } catch (error) {
     console.error('[notify-message] Error', error);
     return json({ error: 'Internal server error' }, 500);
