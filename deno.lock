@@ -27,6 +27,7 @@
     "https://deno.land/std@0.190.0/async/retry.ts": "c9248325ec08cc2cceb7618472e77589a51a25cee460e07b6096be34966c2ead",
     "https://deno.land/std@0.190.0/async/tee.ts": "47e42d35f622650b02234d43803d0383a89eb4387e1b83b5a40106d18ae36757",
     "https://deno.land/std@0.190.0/http/server.ts": "1b23463b5b36e4eebc495417f6af47a6f7d52e3294827a1226d2a1aab23d9d20",
+    "https://esm.sh/@anthropic-ai/sdk@1.23.0": "dcc152c4b9cb5ed90c35d601cd8268d6077ea1b96aca97c24d205393132039a1",
     "https://esm.sh/@supabase/supabase-js@2.120.1": "4bdd16d0a097c786ecb23ca69e8361e4d5e731e4060cd4bf6d1195c0673a0abc",
     "https://esm.sh/@supabase/supabase-js@2.45.0": "36ae57c3f2dc3f94fd122a846b40a87114d29bb2f47e910cb46bee5575febf2e",
     "https://esm.sh/stripe@12.0.0?target=deno": "51c7cb95f744d2604222ac19ad1e1fc32fc263c2c1c134a30dcc7022cebb3f94"
@@ -34,6 +35,7 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
+        "npm:@base-ui/react@^1.9.0",
         "npm:@capacitor/android@^8.4.2",
         "npm:@capacitor/app@^8.1.1",
         "npm:@capacitor/browser@^8.0.4",
@@ -48,6 +50,7 @@
         "npm:@dyad-sh/react-vite-component-tagger@0.8",
         "npm:@eslint/js@^9.9.0",
         "npm:@hookform/resolvers@^3.9.0",
+        "npm:@liqui-design/glass@0.8",
         "npm:@playwright/test@^1.61.1",
         "npm:@radix-ui/react-accordion@^1.2.0",
         "npm:@radix-ui/react-alert-dialog@^1.1.1",

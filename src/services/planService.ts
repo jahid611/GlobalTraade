@@ -5,18 +5,18 @@ import { useQuery } from '@tanstack/react-query';
 //  free     : publication gratuite (1 annonce active toutes catégories
 //             confondues), prix + photos seulement, pas de messagerie,
 //             pas d'analyses, pas de CRM ni prospection.
-//  pro      : 70 €/mois — accès complet annonces + analyses, 20 nouveaux
+//  pro      : 29 €/mois — accès complet annonces + analyses, 20 nouveaux
 //             contacts/mois, CRM individuel, prospection limitée,
 //             5 annonces actives.
-//  business : 120 €/mois — tout illimité + prospection ciblée APE
+//  business : 59 €/mois — tout illimité + prospection ciblée APE
 //             (20 entreprises contactées/mois puis 2 €/contact).
 // À l'acte : déblocage d'une annonce 5 €, mise en avant 10 € (30 jours).
 
 export type PlanType = 'free' | 'pro' | 'business';
 
 export const PLAN_PRICES: Record<Exclude<PlanType, 'free'>, number> = {
-  pro: 70,
-  business: 120,
+  pro: 29,
+  business: 59,
 };
 
 export const UNLOCK_PRICE = 5;

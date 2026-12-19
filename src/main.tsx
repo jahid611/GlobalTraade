@@ -4,11 +4,14 @@ import "./globals.css";
 import { languageReady } from "./i18n";
 import { initMonitoring } from "./monitoring";
 import { initNative } from "./native";
+import { installGlassTilt } from "./lib/glassTilt";
 
 // Monitoring d'erreurs prod (no-op sans VITE_SENTRY_DSN)
 initMonitoring();
 // Initialisation native (no-op hors app Capacitor)
 initNative();
+// Cartes de verre : sortie en 3D au survol
+installGlassTilt();
 
 // Une langue téléchargée (espagnol, italien, portugais, allemand) est attendue
 // avant le premier affichage, pour ne pas montrer du français puis basculer.

@@ -65,4 +65,27 @@ export const stageMeta = (stage: string) => STAGE_META[stage] || { key: stage, t
 export const coverGradient = (tn: Tone) =>
   `linear-gradient(135deg, ${tn.solid.replace("rgb(", "rgba(").replace(")", ",0.42)")} 0%, rgba(89,85,232,0.28) 55%, rgba(43,42,47,0.7) 100%)`;
 
+// Visuel d'un projet sans photo, aux couleurs de Globly : nuit violette,
+// quelques étoiles et l'illustration 3D « projet » de l'accueil.
+const STARS = "radial-gradient(1.5px 1.5px at 18% 24%, rgba(255,255,255,0.7), transparent), radial-gradient(1px 1px at 72% 18%, rgba(255,255,255,0.55), transparent), radial-gradient(1px 1px at 84% 62%, rgba(255,255,255,0.45), transparent), radial-gradient(1.5px 1.5px at 30% 78%, rgba(255,255,255,0.5), transparent), radial-gradient(1px 1px at 58% 42%, rgba(255,255,255,0.35), transparent)";
+export function ProjectCoverFallback({ large = false }: { large?: boolean }) {
+  return (
+    <div
+      className="absolute inset-0 flex items-center justify-center overflow-hidden"
+      style={{ background: `${STARS}, radial-gradient(120% 90% at 50% 110%, rgba(89,85,232,0.55) 0%, rgba(53,51,177,0.25) 45%, rgba(24,23,30,0.95) 100%)` }}
+    >
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2/3 aspect-square rounded-full bg-primary/25 blur-3xl pointer-events-none" />
+      <img
+        src="/parcours/accueil-projet.webp"
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        width={360}
+        height={360}
+        className={`relative object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.5)] transition-transform duration-500 group-hover:scale-[1.06] ${large ? "h-[75%]" : "h-[68%]"}`}
+      />
+    </div>
+  );
+}
+
 export const PROJECTS_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5";

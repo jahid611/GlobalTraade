@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Project } from "@/services/projectService";
 import { BOOST_PRICE } from "@/services/planService";
 import { isBoosted } from "@/services/boostService";
-import { HELP_META, TONES, coverGradient, pillStyle, stageMeta } from "./projectMeta";
+import { HELP_META, TONES, ProjectCoverFallback, pillStyle, stageMeta } from "./projectMeta";
 
 const coverBadge = "px-2.5 py-1 rounded-full text-[11px] font-bold border backdrop-blur-md flex items-center gap-1.5";
 const ownerButton = "w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md border border-white/15 flex items-center justify-center text-white transition-colors";
@@ -20,7 +20,6 @@ export function ProjectCard({ project, onClick, userId, onEdit, onDelete }: { pr
   const navigate = useNavigate();
   const stage = stageMeta(project.stage);
   const boosted = isBoosted(project);
-  const initial = (project.title || "?").trim().charAt(0).toUpperCase();
   const authorName = project.profiles?.full_name;
   const summary = project.description || project.description_excerpt;
 
@@ -42,10 +41,7 @@ export function ProjectCard({ project, onClick, userId, onEdit, onDelete }: { pr
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03] pointer-events-none"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center overflow-hidden" style={{ background: coverGradient(stage.tone) }}>
-            <stage.Icon className="absolute -right-5 -bottom-7 w-36 h-36 opacity-20 rotate-[-8deg]" style={{ color: stage.tone.color }} weight="fill" />
-            <span className="relative text-6xl font-light text-white/85 leading-none">{initial}</span>
-          </div>
+          <ProjectCoverFallback />
         )}
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
 

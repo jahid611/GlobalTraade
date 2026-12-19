@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { SolarSystem } from '@/components/SolarSystem';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, Check, Star, Building2, User, Unlock, Rocket, Loader2, Lock } from '@/components/icons';
+import { ShieldCheck, Check, Minus, Star, Building2, User, Unlock, Rocket, Loader2, Lock } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { useAuth } from '@/components/AuthProvider';
@@ -83,39 +83,46 @@ export default function Payment() {
   // — au retour de Stripe la page se recharge et `user` est d'abord nul.
   const { plan: currentPlan, isLoading: planLoading } = usePlan(user?.id);
 
+  // Les trois cartes donnent les MÊMES lignes, dans le même ordre, pour se
+  // comparer d'un coup d'œil ; ce qu'une formule n'inclut pas reste affiché, grisé.
+  // Questions par jour à Globi : quotas de la fonction globi-chat (DAILY_LIMIT).
+  const row = (key: string) => t(`pay.row_${key}`);
+  type Feature = { label: string; value: string; included: boolean; strong?: string };
   const plans = useMemo(() => [
     { id: 'free' as PlanType, name: t('pay.plan_free', 'Gratuite'), icon: User, price: '0', period: t('pay.per_month', '/ mois'),
       description: t('pay.free_desc', 'Publiez gratuitement et découvrez le marché.'),
       features: [
-        t('pay.free_f1', { n: PLAN_RULES.free.activeListings, defaultValue: 'Publication gratuite ({{n}} annonce active)' }),
-        t('pay.free_f2', 'Prix demandé et photos des annonces'),
-        t('pay.free_f3', "Favoris, vues de profil et d'annonces"),
-        t('pay.free_f4', 'Tendances générales du marché'),
-        t('pay.free_f5', { price: UNLOCK_PRICE, defaultValue: "Déblocage d'une annonce : {{price}} €" }),
-      ] as string[],
+        { label: row('listings'), value: t('pay.free_v_listings', { n: PLAN_RULES.free.activeListings }), included: true },
+        { label: row('sheets'), value: t('pay.free_v_sheets', { price: UNLOCK_PRICE }), included: true },
+        { label: row('contacts'), value: t('pay.free_v_contacts'), included: true },
+        { label: row('crm'), value: t('pay.free_v_crm'), included: false },
+        { label: row('profile'), value: t('pay.free_v_profile'), included: false },
+        { label: row('globi'), strong: t('pay.globi_basic'), value: t('pay.free_v_globi', { n: 25 }), included: true },
+      ] as Feature[],
       highlight: false, cta: t('pay.plan_free_cta', 'Formule gratuite'), color: 'text-white/70', visual: 'gratuite' },
     { id: 'pro' as PlanType, name: t('pay.plan_pro', 'Pro'), icon: Star, price: String(PLAN_PRICES.pro), period: t('pay.per_month', '/ mois'),
       description: t('pay.pro_desc', 'Pour des besoins réguliers : accès complet et CRM.'),
       features: [
-        t('pay.pro_f1', 'Accès complet aux annonces et analyses'),
-        t('pay.pro_f2', { n: PLAN_RULES.pro.monthlyContacts, defaultValue: '{{n}} nouvelles prises de contact / mois' }),
-        t('pay.pro_f3', 'Messagerie illimitée avec vos contacts'),
-        t('pay.pro_f4', 'CRM individuel + prospection limitée'),
-        t('pay.pro_f5', { n: PLAN_RULES.pro.activeListings, defaultValue: "Jusqu'à {{n}} annonces actives" }),
-        t('pay.pro_f6', 'Email et téléphone affichables sur le profil'),
-      ] as string[],
+        { label: row('listings'), value: t('pay.pro_v_listings', { n: PLAN_RULES.pro.activeListings }), included: true },
+        { label: row('sheets'), value: t('pay.pro_v_sheets'), included: true },
+        { label: row('contacts'), value: t('pay.pro_v_contacts', { n: PLAN_RULES.pro.monthlyContacts }), included: true },
+        { label: row('crm'), value: t('pay.pro_v_crm'), included: true },
+        { label: row('profile'), value: t('pay.pro_v_profile'), included: true },
+        { label: row('globi'), strong: t('pay.globi_expert'), value: t('pay.pro_v_globi', { n: 150 }), included: true },
+      ] as Feature[],
       highlight: true, cta: t('pay.pro_cta', 'Passer Pro'), color: 'text-primary', visual: 'pro' },
     { id: 'business' as PlanType, name: t('pay.plan_business', 'Business'), icon: Building2, price: String(PLAN_PRICES.business), period: t('pay.per_month', '/ mois'),
       description: t('pay.business_desc', 'Tout illimité, avec la prospection ciblée par code APE.'),
       features: [
-        t('pay.business_f1', 'Annonces, analyses et contacts illimités'),
-        t('pay.business_f2', 'Messagerie et CRM illimités'),
-        t('pay.business_f3', 'Publications illimitées'),
-        t('pay.business_f4', 'Prospection ciblée par code APE'),
-        t('pay.business_f5', { n: PLAN_RULES.business.prospectionContacts, defaultValue: '{{n}} entreprises contactées / mois incluses' }),
-        t('pay.business_f6', { price: EXTRA_PROSPECT_PRICE, defaultValue: 'Puis {{price}} € par contact supplémentaire' }),
-      ] as string[],
+        { label: row('listings'), value: t('pay.business_v_listings'), included: true },
+        { label: row('sheets'), value: t('pay.pro_v_sheets'), included: true },
+        { label: row('contacts'), value: t('pay.business_v_contacts'), included: true },
+        { label: row('crm'), value: t('pay.business_v_crm', { n: PLAN_RULES.business.prospectionContacts, price: EXTRA_PROSPECT_PRICE }), included: true },
+        { label: row('profile'), value: t('pay.pro_v_profile'), included: true },
+        { label: row('globi'), strong: t('pay.globi_expert'), value: t('pay.business_v_globi', { n: 300 }), included: true },
+      ] as Feature[],
       highlight: false, cta: t('pay.business_cta', 'Passer Business'), color: 'text-cyan-400', visual: 'business' },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [t]);
 
   const planName = (p: PlanType) => plans.find((x) => x.id === p)?.name || p;
@@ -332,7 +339,7 @@ export default function Payment() {
         {oneShot ? (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md mx-auto pt-[5vh]">
             <div className="relative">
-              <div className="absolute -inset-1 bg-gradient-to-r from-primary/30 to-blue-500/30 blur-2xl opacity-50 rounded-[3rem] pointer-events-none" />
+              <div className="absolute -inset-1 bg-primary/30 blur-2xl opacity-50 rounded-[3rem] pointer-events-none" />
               <div className="relative liquid-glass rounded-[2rem] p-8 border border-white/10 text-center">
                 <div className={`w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-5 ${oneShot.accent}`}>
                   <oneShot.icon className="w-7 h-7" />
@@ -418,11 +425,23 @@ export default function Payment() {
                       <span className="text-sm text-white/40 ml-1">{plan.period}</span>
                     </div>
                     <p className="text-sm text-white/50 font-light mb-8 h-10 line-clamp-2">{plan.description}</p>
-                    <ul className="space-y-4 mb-10 flex-1">
+                    <ul className="space-y-3.5 mb-10 flex-1">
                       {plan.features.map((feature, idx) => (
                         <li key={idx} className="flex items-start gap-3">
-                          <div className={`mt-0.5 shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${plan.highlight ? 'bg-primary/20 text-primary' : 'bg-white/10 text-white/60'}`}><Check className="w-3 h-3" strokeWidth={3} /></div>
-                          <span className="text-sm text-white/80 font-light leading-snug">{feature}</span>
+                          {feature.included ? (
+                            <div className={`mt-0.5 shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${plan.id === 'business' ? 'bg-[#e8b84a]/15 text-[#f3c95c]' : plan.highlight ? 'bg-primary/20 text-primary' : 'bg-white/10 text-white/60'}`}><Check className="w-3 h-3" strokeWidth={3} /></div>
+                          ) : (
+                            <div className="mt-0.5 shrink-0 w-5 h-5 rounded-full flex items-center justify-center bg-white/[0.04] text-white/25"><Minus className="w-3 h-3" strokeWidth={3} /></div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-medium uppercase tracking-wider text-white/40">{feature.label}</p>
+                            <p className={`text-sm font-light leading-snug mt-0.5 ${feature.included ? 'text-white/85' : 'text-white/35'}`}>
+                              {feature.strong && (
+                                <span className={`block font-medium ${plan.id === 'business' ? 'text-[#f3c95c]' : plan.highlight ? 'text-primary' : 'text-white'}`}>{feature.strong}</span>
+                              )}
+                              {feature.value}
+                            </p>
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -434,7 +453,7 @@ export default function Payment() {
                       </Button>
                     ) : (
                       <Button onClick={() => pay({ kind: 'subscription', plan: plan.id as 'pro' | 'business', returnPath: `/payment?success=1&paid=plan:${plan.id}` }, plan.id)} disabled={loadingThis || !planKnown}
-                        className={`w-full rounded-full h-12 text-sm font-medium ${plan.highlight ? 'bg-primary hover:bg-primary/90 text-white' : 'bg-white text-black hover:bg-white/90'}`}>
+                        className={`w-full rounded-full h-12 text-sm font-medium ${plan.id === 'business' ? 'bg-gradient-to-b from-[#f6d77a] to-[#d9a73c] text-[#2a1d05] hover:brightness-105 shadow-[0_6px_20px_rgba(232,184,74,0.25)]' : plan.highlight ? 'bg-primary hover:bg-primary/90 text-white' : 'bg-white text-black hover:bg-white/90'}`}>
                         {loadingThis || !planKnown ? <Loader2 className="w-5 h-5 animate-spin" /> : plan.cta}
                       </Button>
                     )}

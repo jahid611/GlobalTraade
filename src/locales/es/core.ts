@@ -802,6 +802,9 @@ export const core: Record<string, string> = {
   "timeline.offer": "Oferta",
   "timeline.accepted": "Aceptada",
   "timeline.diligence": "Due Diligence",
+  "timeline.interest": "Interés",
+  "timeline.validated": "Validado",
+  "timeline.success": "Éxito",
 
   "kyc.verified_badge": "Perfil verificado",
   "kyc.status_none": "No verificado",

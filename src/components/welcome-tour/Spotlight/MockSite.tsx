@@ -43,7 +43,7 @@ export default function MockSite({ firstName }: { firstName: string }) {
       <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full opacity-60"
         style={{ background: 'radial-gradient(closest-side, rgba(89,85,232,0.35), transparent)' }} />
       <div className="pointer-events-none absolute -bottom-48 -right-40 h-[480px] w-[620px] rounded-full opacity-50"
-        style={{ background: 'radial-gradient(closest-side, rgba(52,211,153,0.18), transparent)' }} />
+        style={{ background: 'radial-gradient(closest-side, rgba(139,135,255,0.18), transparent)' }} />
 
       {/* barre de navigation en verre, comme la Navbar */}
       <nav className="absolute left-1/2 top-3 sm:top-6 w-[96%] sm:w-[94%] max-w-6xl -translate-x-1/2">

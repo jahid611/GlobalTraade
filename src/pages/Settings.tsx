@@ -566,6 +566,16 @@ export default function Settings() {
               icon={CreditCard}
               title={t('acc.plan_title', 'Ma formule')}
               description={t('acc.plan_desc', "La formule de votre compte et ce qu'elle débloque.")}
+              background={!planLoading && (
+                <img
+                  src={`/formules/logo-${plan === 'pro' ? 'pro' : plan === 'business' ? 'business' : 'gratuite'}.webp`}
+                  alt=""
+                  aria-hidden="true"
+                  width={288}
+                  height={288}
+                  className="pointer-events-none select-none absolute -right-10 -top-10 w-48 h-48 sm:w-72 sm:h-72 object-contain opacity-20 rotate-[-12deg]"
+                />
+              )}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-white/[0.03] border border-white/10 px-4 sm:px-5 py-4">
                 <div className="min-w-0">
@@ -578,7 +588,7 @@ export default function Settings() {
                 <button
                   type="button"
                   onClick={() => navigate('/payment')}
-                  className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-primary/25 hover:bg-primary/40 border border-primary/50 text-sm font-medium text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/50 shrink-0"
+                  className="relative inline-flex items-center justify-center min-h-[48px] px-6 rounded-full bg-primary/25 hover:bg-primary/40 border border-primary/50 text-sm font-medium text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/50 shrink-0"
                 >
                   {t('nav.premium')}
                 </button>

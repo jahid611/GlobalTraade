@@ -2262,8 +2262,8 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
         "Globly propose trois formules.",
         ul(
           "**Gratuite** : une annonce active. Publier est gratuit, et vous ne payez rien pour recevoir des messages et y répondre.",
-          "**Pro**, 70 € par mois : 5 annonces actives, 20 nouveaux contacts par mois, annonces et analyses complètes.",
-          "**Business**, 120 € par mois : illimité, avec la prospection ciblée.",
+          "**Pro**, 29 € par mois : 5 annonces actives, 20 nouveaux contacts par mois, annonces et analyses complètes.",
+          "**Business**, 59 € par mois : illimité, avec la prospection ciblée.",
         ),
         "S'y ajoutent deux achats à l'unité :",
         ul(
@@ -2276,8 +2276,8 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
         "Globly offers three plans.",
         ul(
           "**Free**: one active listing. Publishing is free, and you pay nothing to receive messages and reply.",
-          "**Pro**, €70 a month: 5 active listings, 20 new contacts a month, full listings and analyses.",
-          "**Business**, €120 a month: unlimited, with targeted prospecting.",
+          "**Pro**, €29 a month: 5 active listings, 20 new contacts a month, full listings and analyses.",
+          "**Business**, €59 a month: unlimited, with targeted prospecting.",
         ),
         "Two one-off purchases come on top:",
         ul(

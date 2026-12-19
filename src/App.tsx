@@ -20,6 +20,7 @@ import { AccessDenied, SessionExpired, Maintenance, ListingUnavailable } from "@
 import ErrorPreview from "@/pages/ErrorPreview";
 import { OnboardingGate } from "@/components/OnboardingModal";
 import WelcomeTourHost from "@/components/welcome-tour/WelcomeTourHost";
+import { LiquidGlassFilters } from "@/components/ui/liquid-glass-button";
 
 // Stripe
 import { Elements } from '@stripe/react-stripe-js';
@@ -37,6 +38,7 @@ const Settings = React.lazy(() => import("./pages/Settings"));
 const Login = React.lazy(() => import("./pages/Login"));
 const Messages = React.lazy(() => import("./pages/Messages"));
 const Faq = React.lazy(() => import("./pages/Faq"));
+const GlassPreview = React.lazy(() => import("./pages/GlassPreview"));
 const Contact = React.lazy(() => import("./pages/Contact"));
 const Terms = React.lazy(() => import("./pages/Terms"));
 const Privacy = React.lazy(() => import("./pages/Privacy"));
@@ -99,6 +101,8 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                 <OnboardingGate />
                 {/* Visite de bienvenue après l'inscription (chargée à part, une seule fois) */}
                 <WelcomeTourHost />
+                {/* Filtres SVG du verre liquide (réfraction des boutons) */}
+                <LiquidGlassFilters />
                 <HotToaster position="top-right" />
                 <SonnerToaster position="bottom-right" />
                 <Suspense fallback={<PageLoaderSkeleton />}>
@@ -108,6 +112,7 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                     <Route path="/app" element={<AppMap />} />
                     <Route path="/marketplace" element={<Marketplace />} />
                     <Route path="/faq" element={<Faq />} />
+                    <Route path="/apercu-verre" element={<GlassPreview />} />
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/terms" element={<Terms />} />
                     <Route path="/privacy" element={<Privacy />} />

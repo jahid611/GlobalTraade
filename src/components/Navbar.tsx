@@ -47,6 +47,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "react-i18next";
 import { usePlan, PlanType } from "@/services/planService";
 import { onTourMenu } from "@/components/welcome-tour/tourBus";
+import { LiquidNavbar } from "@/components/ui/liquid-glass-navbar";
 
 // Badge du plan actuel de l'utilisateur
 // `className` : la pastille (menu du téléphone). `text` : la couleur du nom de
@@ -285,25 +286,17 @@ export function Navbar() {
 
               <div className="hidden lg:flex items-center gap-2">
 
-              {NAV_LINKS.map((link) => {
-                const Icon = link.icon;
-                const active = location.pathname === link.path;
-                return (
-                  <div key={link.name} className="relative group flex">
-                    <Link
-                      to={link.path}
-                      aria-label={link.name}
-                      data-tour={link.tour}
-                      className={`flex w-9 h-9 sm:w-10 sm:h-10 items-center justify-center rounded-full transition-all ${active ? "text-white bg-white/10" : "text-white/70 hover:text-white hover:bg-white/10"}`}
-                    >
-                      <Icon className="w-[18px] h-[18px]" />
-                    </Link>
-                    <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2.5 py-1 rounded-lg bg-[#211f25] border border-white/10 text-white text-xs font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-75 shadow-xl z-[120]">
-                      {link.name}
-                    </span>
-                  </div>
-                );
-              })}
+              {/* Barre « Waterline » : l'onglet de la page en cours est une goutte de verre violette */}
+              <LiquidNavbar
+                tone="dark"
+                compact
+                active={NAV_LINKS.findIndex((link) => location.pathname === link.path)}
+                onChange={(i) => navigate(NAV_LINKS[i].path)}
+                items={NAV_LINKS.map((link) => {
+                  const Icon = link.icon;
+                  return { label: link.name, icon: <Icon className="w-[18px] h-[18px]" />, fx: "pop" as const, tour: link.tour };
+                })}
+              />
               </div>
 
               <div className="hidden lg:flex items-center gap-1 ml-2 border-l border-white/20 pl-3">

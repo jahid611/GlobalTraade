@@ -58,7 +58,7 @@ export function MarketPulse({ listings }: MarketPulseProps) {
   return (
     <div className="liquid-glass dark:bg-white/[0.02] border-white/30 dark:border-white/5 rounded-[2rem] p-6 sm:p-8 relative overflow-hidden group hover:border-white/50 dark:hover:bg-white/[0.04] transition-all duration-500">
       {/* Background Glow */}
-      <div className="absolute -top-24 -right-24 w-48 h-48 bg-emerald-500/10 dark:bg-emerald-500/5 blur-[80px] rounded-full" />
+      <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/10 dark:bg-primary/5 blur-[80px] rounded-full" />
       
       {/* Téléphone : le titre puis l'étiquette dessous ; côte à côte, ils se chevauchaient */}
       <div className="flex max-sm:flex-col max-sm:items-start max-sm:gap-3 items-center justify-between mb-8 max-sm:mb-6 relative z-10">
@@ -68,7 +68,7 @@ export function MarketPulse({ listings }: MarketPulseProps) {
           </div>
           <span className="text-[clamp(10px,1vw,12px)] max-sm:text-xs uppercase tracking-[0.2em] max-sm:tracking-[0.14em] text-white dark:text-white/80 font-medium">{t('pulse.title')}</span>
         </div>
-        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap bg-emerald-500/20 dark:bg-emerald-500/10 border border-emerald-500/40 dark:border-emerald-500/20 px-4 max-sm:px-3 py-1.5 rounded-full shadow-[0_0_15px_rgba(16,185,129,0.2)] dark:shadow-none">
+        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap bg-white/5 border border-white/10 px-4 max-sm:px-3 py-1.5 rounded-full">
           <div className={`w-2 h-2 rounded-full ${stats.enough ? 'animate-pulse' : ''} ${!stats.enough ? 'bg-white/40' : stats.trend >= 10 ? 'bg-emerald-400' : stats.trend >= -5 ? 'bg-blue-400' : 'bg-amber-400'}`} />
           <span className="text-[11px] uppercase tracking-widest text-white font-medium">
             {!stats.enough
@@ -87,7 +87,7 @@ export function MarketPulse({ listings }: MarketPulseProps) {
               {stats.sparkData.map((h, i) => (
                 <div key={i} className="flex-1 flex flex-col items-center justify-end group/bar">
                   <div
-                    className={`w-full rounded-sm transition-all duration-500 ${i === stats.sparkData.length - 1 ? 'bg-gradient-to-t from-emerald-500 to-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.5)]' : 'bg-white/30 dark:bg-white/10 group-hover/bar:bg-white/50 dark:group-hover/bar:bg-white/20'}`}
+                    className={`w-full rounded-sm transition-all duration-500 ${i === stats.sparkData.length - 1 ? 'bg-primary' : 'bg-white/30 dark:bg-white/10 group-hover/bar:bg-white/50 dark:group-hover/bar:bg-white/20'}`}
                     style={{ height: `${Math.max(h, 6)}%` }}
                   />
                 </div>

@@ -3,7 +3,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Crown, X, ArrowRight } from '@/components/icons';
+import { X, ArrowRight, Trash } from '@/components/icons';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -36,12 +36,18 @@ export function UpgradeModal({
             </button>
 
             {/* Halo */}
-            <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 h-48 bg-cyan-400/20 blur-[70px] rounded-full pointer-events-none" />
+            <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-48 h-48 bg-primary/20 blur-[70px] rounded-full pointer-events-none" />
 
             <div className="relative">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-400/25 to-primary/20 border border-cyan-400/30 flex items-center justify-center mx-auto mb-6">
-                <Crown className="w-8 h-8 text-cyan-300" />
-              </div>
+              {/* Globi triste : la limite est atteinte */}
+              <img
+                src="/mascot/globi-pleure.png"
+                alt=""
+                aria-hidden="true"
+                width={112}
+                height={112}
+                className="w-28 h-28 object-contain mx-auto mb-5 drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
+              />
               <h3 className="text-xl font-light text-white mb-3">
                 {title || t('upgrade.title', 'Limite atteinte')}
               </h3>
@@ -50,9 +56,16 @@ export function UpgradeModal({
               </p>
               <button
                 onClick={() => { onClose(); navigate('/payment'); }}
-                className="w-full h-12 rounded-full bg-gradient-to-r from-cyan-500 to-primary hover:opacity-90 text-white font-medium text-sm flex items-center justify-center gap-2 transition-opacity shadow-[0_0_25px_rgba(34,211,238,0.3)]"
+                className="w-full h-12 rounded-full bg-primary hover:opacity-90 text-white font-medium text-sm flex items-center justify-center gap-2 transition-opacity "
               >
                 {ctaLabel || t('upgrade.cta', 'Passer en Business')} <ArrowRight className="w-4 h-4" />
+              </button>
+              {/* Autre solution : libérer une place en supprimant une annonce (tableau de bord, « Mes annonces ») */}
+              <button
+                onClick={() => { onClose(); navigate('/dashboard', { state: { tab: 'listings' } }); }}
+                className="mt-3 w-full h-12 rounded-full liquid-btn text-white/90 font-medium text-sm flex items-center justify-center gap-2"
+              >
+                <Trash className="w-4 h-4" /> {t('upgrade.delete_listing', 'Supprimer une annonce')}
               </button>
               <button onClick={onClose} className="mt-3 text-xs text-white/40 hover:text-white transition-colors">
                 {t('upgrade.later', 'Plus tard')}

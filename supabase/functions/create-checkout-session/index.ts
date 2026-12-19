@@ -1,5 +1,5 @@
 // Crée une session Stripe Checkout (hébergée) pour TOUS les paiements Globly :
-//  - subscription : abonnement Pro (70 €/mois) ou Business (120 €/mois)
+//  - subscription : abonnement Pro (29 €/mois) ou Business (59 €/mois)
 //  - unlock       : déblocage d'une annonce/projet/recherche (5 €)
 //  - boost        : mise en avant d'une annonce/projet/recherche (10 €, 30 j)
 //  - prospection  : contact de prospection supplémentaire (2 €)
@@ -27,8 +27,8 @@ const corsHeaders = {
 
 // Tarifs (centimes €) — doivent rester alignés avec src/services/planService.ts
 const PRICES = {
-  pro: 70_00,
-  business: 120_00,
+  pro: 29_00,
+  business: 59_00,
   unlock: 5_00,
   boost: 10_00,
   prospection: 2_00,

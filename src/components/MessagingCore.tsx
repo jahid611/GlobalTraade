@@ -39,7 +39,7 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
   const [contactStatus, setContactStatus] = useState<'none' | 'pending' | 'connected'>('none');
   const [activeTab, setActiveTab] = useState<'messages' | 'workflow'>('messages');
 
-  // Lien direct (bouton d'un e-mail) : /messages?c=<conversation>&offre=<message>
+  // Lien direct (bouton d'un e-mail) : /messages?c=<conversation>&offre=<message>&onglet=workflow
   // ouvre la conversation (le fil, pas la liste, aussi sur mobile) et montre l'offre.
   const [searchParams, setSearchParams] = useSearchParams();
   const [focusMessageId, setFocusMessageId] = useState<string | null>(null);
@@ -53,12 +53,14 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
     if (conv) {
       setActiveConv(conv);
       setIsMobileListOpen(false);
-      setActiveTab('messages');
+      // &onglet=workflow (mails du workflow) : ouvre directement le suivi des tâches.
+      setActiveTab(searchParams.get('onglet') === 'workflow' ? 'workflow' : 'messages');
       setFocusMessageId(searchParams.get('offre'));
     }
     const next = new URLSearchParams(searchParams);
     next.delete('c');
     next.delete('offre');
+    next.delete('onglet');
     setSearchParams(next, { replace: true });
   }, [variant, loading, conversations, searchParams, setSearchParams]);
 
@@ -486,6 +488,7 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
                 if (activeTab === 'workflow') setActiveTab('messages');
                 else setView('list');
               }}
+              alwaysShowBack
               onClose={onClose}
               activeTab={activeTab}
               onTabChange={setActiveTab}

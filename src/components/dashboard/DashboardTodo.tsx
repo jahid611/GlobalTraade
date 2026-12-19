@@ -11,6 +11,8 @@ const RED_TEXT = "#fca5a5";
 export interface TodoItem {
   key: string;
   Icon: React.ElementType;
+  /** Image à la place de l'icône (logo de la formule). */
+  image?: string;
   title: React.ReactNode;
   desc: React.ReactNode;
   /** Déjà réglé : la ligne reste visible, sans bouton, avec une coche verte. */
@@ -51,14 +53,18 @@ export function DashboardTodo({ items }: { items: TodoItem[] }) {
             }`}
           >
             <div className="flex items-start gap-4 flex-1 min-w-0">
-              <div
-                className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${item.done ? "" : "bg-primary/20 border-primary/40"}`}
-                style={item.done ? GREEN : undefined}
-              >
-                {item.done
-                  ? <CheckCircle size={24} weight="fill" />
-                  : <item.Icon size={24} className="text-[#a5b4fc]" />}
-              </div>
+              {item.image ? (
+                <img src={item.image} alt="" aria-hidden="true" width={48} height={48} className="w-12 h-12 object-contain shrink-0 drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]" />
+              ) : (
+                <div
+                  className={`w-12 h-12 rounded-xl border flex items-center justify-center shrink-0 ${item.done ? "" : "bg-primary/20 border-primary/40"}`}
+                  style={item.done ? GREEN : undefined}
+                >
+                  {item.done
+                    ? <CheckCircle size={24} weight="fill" />
+                    : <item.Icon size={24} className="text-[#a5b4fc]" />}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <p className="text-base font-medium text-white leading-snug flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   {item.title}

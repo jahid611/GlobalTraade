@@ -20,10 +20,10 @@ describe('cohérence des tarifs front ↔ Edge Function Stripe', () => {
     return parseInt(m[1].replace(/_/g, ''), 10);
   };
 
-  it('pro = 70 € des deux côtés', () => {
+  it('pro = 29 € des deux côtés', () => {
     expect(cents('pro')).toBe(PLAN_PRICES.pro * 100);
   });
-  it('business = 120 € des deux côtés', () => {
+  it('business = 59 € des deux côtés', () => {
     expect(cents('business')).toBe(PLAN_PRICES.business * 100);
   });
   it('déblocage = 5 € des deux côtés', () => {

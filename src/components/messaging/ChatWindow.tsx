@@ -32,6 +32,8 @@ interface ChatWindowProps {
   onAddContact: () => void;
   contactStatus: 'none' | 'pending' | 'connected';
   onBack?: () => void;
+  /** Panneau étroit (liste et conversation l'une après l'autre) : la flèche de retour reste visible. */
+  alwaysShowBack?: boolean;
   onClose?: () => void;
   activeTab: 'messages' | 'workflow';
   onTabChange: (tab: 'messages' | 'workflow') => void;
@@ -51,6 +53,7 @@ export function ChatWindow({
   onAddContact,
   contactStatus,
   onBack,
+  alwaysShowBack,
   onClose,
   activeTab,
   onTabChange,
@@ -135,12 +138,12 @@ export function ChatWindow({
   return (
     <div className="flex flex-col h-full bg-transparent text-white">
       {/* Header */}
-      <div className="px-3 sm:px-6 py-2 sm:py-3 flex items-center justify-between shrink-0 bg-transparent z-10 border-b border-white/5">
-        <div className="flex items-start gap-3 min-w-0 pr-2">
+      <div className="px-3 sm:px-6 py-2 sm:py-3 flex items-center justify-between gap-2 shrink-0 bg-transparent z-10 border-b border-white/5">
+        <div className="flex items-center gap-2 sm:gap-3 flex-1">
           {onBack && (
             <button 
               onClick={onBack} 
-              className={`${activeTab === 'workflow' ? 'flex' : 'md:hidden'} p-2 -ml-2 text-white/50 hover:text-white transition-colors mt-0.5`} 
+              className={`${alwaysShowBack || activeTab === 'workflow' ? 'flex' : 'flex md:hidden'} shrink-0 p-1.5 -ml-1.5 text-white/50 hover:text-white transition-colors`} 
               title={t('back', 'Retour')}
             >
               <ChevronLeft className="w-6 h-6" strokeWidth={2} />
@@ -161,7 +164,7 @@ export function ChatWindow({
             )}
           </div>
 
-          <div className="flex flex-col min-w-0 pt-0.5 sm:pt-1">
+          <div className="flex flex-col w-0 flex-1 overflow-hidden pt-0.5 sm:pt-1">
             <div className="flex items-center gap-2">
               <Link to={`/profile/${activeConv.other_user_id}`} className="font-medium text-white text-[13px] sm:text-[14px] truncate hover:text-primary transition-colors">
                 {activeConv.contact_name}
@@ -174,11 +177,14 @@ export function ChatWindow({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          <Link to={`/profile/${activeConv.other_user_id}`} className="hidden sm:block">
-            <Button variant="outline" size="sm" className="rounded-full liquid-glass border-white/10 hover:bg-white/10 hover:border-white/20 text-[10px] h-8 px-3 transition-all text-white/80 hover:text-white">
-              <User className="w-3 h-3 sm:mr-1.5" /> <span className="hidden sm:inline">{t('msg.view_profile', 'Voir profil')}</span>
-            </Button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Link
+            to={`/profile/${activeConv.other_user_id}`}
+            title={t('msg.view_profile', 'Voir profil')}
+            aria-label={t('msg.view_profile', 'Voir profil')}
+            className="hidden sm:flex w-8 h-8 items-center justify-center rounded-full liquid-btn text-white/80 hover:text-white"
+          >
+            <User className="w-3.5 h-3.5" />
           </Link>
           
           <Button onClick={onOpenOffer} size="sm" className="rounded-full bg-primary hover:bg-primary/90 text-white text-[10px] sm:text-[11px] h-8 px-3 sm:px-4 transition-all border-none">
@@ -189,7 +195,7 @@ export function ChatWindow({
           </Button>
           
           {onClose && (
-            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-white/60 hover:text-white hover:bg-white/10 transition-all border border-white/10 ml-1" title={t('settings.cancel', 'Fermer')}>
+            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-white/60 hover:text-white hover:bg-white/10 transition-all border border-white/10 shrink-0" title={t('settings.cancel', 'Fermer')}>
               <X className="w-4 h-4" strokeWidth={2} />
             </button>
           )}

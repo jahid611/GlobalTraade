@@ -16,9 +16,11 @@
     "e2e": "playwright test",
     "cap:sync": "pnpm build && cap sync",
     "cap:ios": "pnpm build && cap sync ios && cap open ios",
-    "cap:android": "pnpm build && cap sync android && cap open android"
+    "cap:android": "pnpm build && cap sync android && cap open android",
+    "build:globi-match": "esbuild src/lib/server/globiMatch.ts --bundle --format=esm --platform=neutral --alias:@=./src --outfile=supabase/functions/globi-chat/match.bundle.js --log-level=warning"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@capacitor/app": "^8.1.1",
     "@capacitor/browser": "^8.0.4",
     "@capacitor/core": "^8.4.2",
@@ -28,6 +30,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^3.9.0",
+    "@liqui-design/glass": "^0.8.0",
     "@radix-ui/react-accordion": "^1.2.0",
     "@radix-ui/react-alert-dialog": "^1.1.1",
     "@radix-ui/react-aspect-ratio": "^1.1.0",

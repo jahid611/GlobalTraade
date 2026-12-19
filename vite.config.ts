@@ -34,6 +34,18 @@ export default defineConfig(() => {
     }
   });
 
+  // Liqui (verre liquide) importe sa feuille glass.css, écrite pour Tailwind 4 :
+  // Tailwind 3 la refuse. On neutralise cet import ; la feuille est injectée
+  // brute (« ?raw ») là où Liqui est utilisé.
+  plugins.push({
+    name: "liqui-css-brute",
+    enforce: "pre",
+    load(id: string) {
+      if (/@liqui-design[\\/]glass[\\/]dist[\\/]glass\.css$/.test(id)) return "";
+      return null;
+    },
+  } as never);
+
   return {
     server: {
       host: "::",

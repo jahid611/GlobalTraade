@@ -1,5 +1,6 @@
 import React from "react";
 import type { IconDef } from "./defs";
+import { ICON_3D } from "./icons3d";
 
 // Les icônes de Globly, dessinées pour le site : on ne les trouve dans aucune
 // bibliothèque. Deux motifs reviennent, repris du logo : le ruban (une vague qui
@@ -30,7 +31,37 @@ const STROKE: Record<IconWeight, number> = { thin: 1.1, light: 1.35, regular: 1.
  * - pleins `f` : petites formes toujours pleines (étoile, points)
  * - pleins posés `k` : petite forme pleine sur le corps, évidée en version pleine
  */
-export function createIcon([b, d, s, f, k]: IconDef, defaultSize: number | string): Icon {
+export function createIcon(def: IconDef, defaultSize: number | string): Icon {
+  const [b, d, s, f, k] = def;
+  // Version 3D Globly : une image à la même taille que le dessin au trait.
+  const image3d = ICON_3D.get(def);
+  if (image3d) {
+    const Image3D = React.forwardRef<SVGSVGElement, IconProps>(function GloblyIcon3D(
+      { size = defaultSize, className, style, mirrored, ...rest },
+      _ref,
+    ) {
+      const label = rest["aria-label"];
+      return (
+        <img
+          src={image3d}
+          alt={label ?? ""}
+          aria-hidden={label ? undefined : true}
+          width={typeof size === "number" ? size : undefined}
+          height={typeof size === "number" ? size : undefined}
+          draggable={false}
+          className={`inline-block shrink-0 object-contain select-none ${className ?? ""}`}
+          // Comme le dessin au trait : la taille donnée sert par défaut, les classes
+          // de taille (w-6 h-6…) l'emportent.
+          style={{
+            ...(typeof size === "string" && !/(^|\s)(w|size)-/.test(className ?? "") ? { width: size, height: size } : null),
+            ...(mirrored ? { transform: "scaleX(-1)" } : null),
+            ...style,
+          }}
+        />
+      );
+    });
+    return Image3D as unknown as Icon;
+  }
   const Component = React.forwardRef<SVGSVGElement, IconProps>(function GloblyIcon(
     { size = defaultSize, color = "currentColor", weight = "regular", strokeWidth, absoluteStrokeWidth: _a, mirrored, style, children, ...rest },
     ref,

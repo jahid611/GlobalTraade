@@ -45,7 +45,7 @@ export function EmptyState({ Icon, title, desc, action }: { Icon: React.ElementT
 export const primaryBtn =
   "inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full bg-primary hover:bg-primary/90 text-white text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 export const outlineBtn =
-  "inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full border border-white/25 bg-white/[0.04] hover:bg-white/10 text-white text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+  "inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-full liquid-btn text-white text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
 // Montre quelques cartes, puis « Voir tout (N) » déplie le reste sur place.
 export function ShowAllGrid<T>({

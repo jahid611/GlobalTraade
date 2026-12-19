@@ -11,6 +11,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useScrollLock } from '@/hooks/use-scroll-lock';
 import { useWelcomeTourActive } from '@/components/welcome-tour/tourBus';
 import type { ListingDraft } from '@/services/assistantService';
+import { askGlobiAi } from '@/services/globiAiService';
 import { AssistantChat, MAX_INPUT_LENGTH } from './AssistantChat';
 import { AssistantJourney } from './AssistantJourney';
 import { Mascot, MascotAvatar } from './Mascot';
@@ -32,6 +33,23 @@ const focusRing = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-wh
 const HIDDEN_ROUTES = ['/login', '/admin'];
 // Posé avant d'envoyer un visiteur se connecter pour ouvrir son annonce pré-remplie.
 const PENDING_DRAFT_KEY = 'globi.draft.pending';
+
+// Une demande courte et explicite (« estimer mon commerce », « créer mon annonce »)
+// ouvre le parcours guidé du moteur local. Tout le reste part à l'IA : une question
+// qui contient seulement « annonce » ou « prix » (« quelles annonces me
+// correspondent ? ») attend une vraie réponse, pas un questionnaire.
+const GUIDED_FLOW_PATTERNS = [
+  /\b(estimer|evaluer|valoriser)\s+(mon|ma|notre|le prix de mon|le prix de ma)\b/,
+  /\b(creer|rediger|ecrire|preparer|faire)\s+(mon|une|l)\s*annonce\b/,
+  /\bpublier\s+(mon|ma|une)\b/,
+  /\b(estimate|value)\s+my\b/,
+  /\b(create|write|draft)\s+(my|a)\s+listing\b/,
+];
+function wantsGuidedFlow(text: string): boolean {
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, ' ');
+  if (t.trim().split(/\s+/).length > 10) return false;
+  return GUIDED_FLOW_PATTERNS.some(re => re.test(t));
+}
 
 // Globi, la mascotte-assistant de cession : bouton flottant en bas à gauche,
 // panneau de discussion et parcours guidé. Monté une seule fois dans App.
@@ -91,9 +109,16 @@ export function CessionAssistant() {
 
   useScrollLock(visible && isMobile);
 
+  // Réponse de l'IA en attente : un numéro d'appel permet d'ignorer une réponse
+  // arrivée après une remise à zéro ou un changement de compte.
+  const aiCall = useRef(0);
+  const aiPending = useRef(false);
+
   const cancelPendingReply = useCallback(() => {
     if (replyTimer.current) clearTimeout(replyTimer.current);
     replyTimer.current = null;
+    aiCall.current += 1;
+    aiPending.current = false;
     setThinking(false);
   }, []);
 
@@ -176,7 +201,7 @@ export function CessionAssistant() {
   // Affiche `label` comme message de l'utilisateur, puis la réponse du moteur
   // après un court délai. Renvoie true si le message est parti.
   const dispatch = useCallback((label: string, engineInput: EngineInput): boolean => {
-    if (replyTimer.current) return false;
+    if (replyTimer.current || aiPending.current) return false;
     const current = sessionRef.current;
     const result = respond(engineInput, current.engine, lang, engineCtx);
     setSession({
@@ -198,12 +223,65 @@ export function CessionAssistant() {
     return true;
   }, [lang, engineCtx, setSession, applyJourney]);
 
-  // Renvoie true si le message est parti.
+  // Question libre : l'IA de Globi répond, avec le profil du membre et les vraies
+  // annonces (fonction globi-chat). Si l'IA ne répond pas, le moteur local prend le relais.
+  const dispatchAi = useCallback((text: string): boolean => {
+    if (replyTimer.current || aiPending.current) return false;
+    const current = sessionRef.current;
+    const history = current.messages.map(m => ({ role: m.role, content: m.content }));
+    setSession({
+      messages: trimMessages([...current.messages, { id: newId(), role: 'user', content: text }]),
+      engine: current.engine,
+    });
+    setThinking(true);
+    aiPending.current = true;
+    const call = ++aiCall.current;
+
+    void askGlobiAi([...history, { role: 'user', content: text }], i18n.language || 'fr', location.pathname).then(res => {
+      if (call !== aiCall.current) return;
+      aiPending.current = false;
+      setThinking(false);
+      if (res.ok && res.text) {
+        setSession(prev => ({ ...prev, messages: trimMessages([...prev.messages, { id: newId(), role: 'assistant', content: res.text, pose: 'guide' }]) }));
+        return;
+      }
+      if (res.reason === 'quota') {
+        const anon = !userId;
+        const content = lang === 'fr'
+          ? (anon
+            ? "Vous avez posé beaucoup de questions aujourd'hui. Créez un compte gratuit pour continuer, et pour que je vous propose les annonces qui correspondent à votre projet."
+            : `Vous avez atteint les ${res.limit} questions du jour de votre formule. Je serai de nouveau disponible demain, ou dès maintenant avec une formule supérieure.`)
+          : (anon
+            ? 'You have asked a lot of questions today. Create a free account to keep going and get listings that match your project.'
+            : `You have reached today's ${res.limit} questions on your plan. I will be back tomorrow, or right away with a higher plan.`);
+        const quickReplies = anon
+          ? [{ label: lang === 'fr' ? 'Créer mon compte' : 'Create my account', action: { type: 'link' as const, to: '/login' } }]
+          : [{ label: lang === 'fr' ? 'Voir les formules' : 'See plans', action: { type: 'link' as const, to: '/payment' } }];
+        setSession(prev => ({ ...prev, messages: trimMessages([...prev.messages, { id: newId(), role: 'assistant', content, pose: 'reflexion', quickReplies }]) }));
+        return;
+      }
+      // IA indisponible : le moteur local répond (fiches de la base, parcours guidés).
+      const result = respond(text, sessionRef.current.engine, lang, engineCtx);
+      const replies: ChatMsg[] = result.replies.map(reply => ({
+        id: newId(), role: 'assistant', content: reply.text, draft: reply.draft, pose: reply.pose, quickReplies: reply.quickReplies,
+      }));
+      setSession(prev => ({ messages: trimMessages([...prev.messages, ...replies]), engine: result.state }));
+      applyJourney(result.replies);
+    });
+    return true;
+  }, [i18n.language, location.pathname, lang, engineCtx, userId, setSession, applyJourney]);
+
+  // Renvoie true si le message est parti. Un parcours guidé en cours (estimation,
+  // annonce) ou une phrase qui en lance un reste au moteur local, qui pose ses
+  // questions une par une ; le reste part à l'IA.
   const send = useCallback((raw: string): boolean => {
     const text = raw.trim().slice(0, MAX_INPUT_LENGTH);
     if (!text) return false;
-    return dispatch(text, text);
-  }, [dispatch]);
+    const engineState = sessionRef.current.engine;
+    if (engineState.flow) return dispatch(text, text);
+    if (wantsGuidedFlow(text) && respond(text, engineState, lang, engineCtx).state.flow) return dispatch(text, text);
+    return dispatchAi(text);
+  }, [dispatch, dispatchAi, lang, engineCtx]);
 
   const closeAndGo = useCallback((to: string) => {
     setOpen(false);
@@ -455,6 +533,7 @@ export function CessionAssistant() {
                     onSend={(text) => { if (send(text) && text === input) setInput(''); }}
                     onQuickReply={pickQuickReply}
                     onOpenDraft={openDraft}
+                    onNavigate={closeAndGo}
                     inputRef={inputRef}
                   />
                 ) : (

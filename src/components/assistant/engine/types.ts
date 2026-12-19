@@ -1,6 +1,8 @@
-// Globi sans IA — contrat du moteur de dialogue.
+// Moteur local de Globi — contrat du moteur de dialogue.
 //
-// Globi n'appelle aucun modèle : il suit des parcours écrits à l'avance
+// Les questions libres partent à l'IA (fonction Supabase globi-chat, voir
+// src/services/globiAiService.ts). Ce moteur garde les parcours guidés et
+// répond quand l'IA est indisponible : il suit des parcours écrits à l'avance
 // (questions une par une, boutons de réponse) et répond aux questions libres
 // en cherchant, par mots-clés, dans une base de fiches rédigées à la main.
 // Tout tourne dans le navigateur : gratuit, instantané, toujours identique.

@@ -18,7 +18,7 @@ import { usePlan, hasContentAccess, UNLOCK_PRICE } from "@/services/planService"
 import { useIsUnlocked } from "@/services/unlockService";
 import { isBoosted } from "@/services/boostService";
 import { checkContactQuota } from "@/services/quotaService";
-import { HELP_META, TONES, coverGradient, pillStyle, stageMeta, type Tone } from "./projectMeta";
+import { HELP_META, TONES, ProjectCoverFallback, pillStyle, stageMeta, type Tone } from "./projectMeta";
 
 const sectionTitle = "flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white/70 mb-3";
 const fieldLabel = "text-white/50 text-xs mb-1";
@@ -100,7 +100,6 @@ export function ProjectDetail({ project, onClose, userId, onEdit, onDelete }: { 
     setSending(false);
   };
 
-  const initial = (project.title || "?").trim().charAt(0).toUpperCase();
 
   return (
     <div className="fixed inset-0 z-[400] flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -133,10 +132,7 @@ export function ProjectDetail({ project, onClose, userId, onEdit, onDelete }: { 
             {project.cover_image_url ? (
               <img src={project.cover_image_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center overflow-hidden" style={{ background: coverGradient(stage.tone) }}>
-                <stage.Icon className="absolute -right-6 -bottom-10 w-56 h-56 opacity-20 rotate-[-8deg]" style={{ color: stage.tone.color }} weight="fill" />
-                <span className="relative text-7xl font-light text-white/85 leading-none">{initial}</span>
-              </div>
+              <ProjectCoverFallback large />
             )}
             <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#232229] to-transparent pointer-events-none" />
             <div className="absolute top-4 left-4 sm:left-6 flex flex-wrap items-center gap-2">

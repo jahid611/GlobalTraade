@@ -16,7 +16,7 @@ const STATUS = {
 } as const;
 
 const actionBtn =
-  "inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl border border-white/12 bg-white/[0.04] hover:bg-white/10 text-[13px] font-medium text-white/90 leading-tight transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+  "inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-full liquid-btn text-[13px] font-medium text-white/90 leading-tight outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
 // Action secondaire sur téléphone : icône au-dessus, nom dessous, sans cadre.
 const miniBtn =
@@ -150,7 +150,7 @@ export function MyListingCard({
               <span>{t("dashboard.boost", { price: BOOST_PRICE, defaultValue: "Mettre en avant ({{price}} €)" })}</span>
             </button>
           ) : (
-            <span className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl text-[13px] font-medium leading-tight text-[#c7d2fe] bg-primary/15 border border-primary/30 ${onDownloadPdf ? "" : "col-span-2"}`}>
+            <span className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-full text-[13px] font-medium leading-tight text-[#c7d2fe] bg-primary/15 border border-primary/30 ${onDownloadPdf ? "" : "col-span-2"}`}>
               <Crown size={18} weight="fill" className="shrink-0" /> {t("dashboard.boosted", "Déjà mise en avant")}
             </span>
           )}

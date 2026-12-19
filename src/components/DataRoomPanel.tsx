@@ -384,8 +384,7 @@ export function DataRoomPanel({ isOpen, onClose, listing, user, demo, initialTab
                   <X size={20} />
                 </button>
               </div>
-              <p className="flex items-start gap-2 text-xs leading-relaxed text-emerald-300/90 bg-emerald-500/10 px-3 py-2 rounded-lg border border-emerald-500/20">
-                <Lock className="w-3.5 h-3.5 shrink-0 mt-px" />
+              <p className="text-xs leading-relaxed text-white/60">
                 {t('vdr.reassure', 'Ces documents sont protégés : seules les personnes autorisées par le vendeur peuvent les voir.')}
               </p>
             </div>

@@ -684,5 +684,635 @@
     "type": "video",
     "model": "gemini_omni_flash_1_1",
     "date": "2026-10-15"
+  },
+  {
+    "file": "globi-pleure.png",
+    "prompt": "Le même Globi (mascotte astronaute 3D) triste qui pleure : yeux en arcs tristes, larmes bleues lumineuses, essuie une larme avec son gant, fond blanc uni. (référence : public/mascot/globi-bonjour.png)",
+    "type": "image",
+    "model": "seedream_5_5",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "globi-pleure-detoure.png",
+    "prompt": "Le même Globi (mascotte astronaute 3D) triste qui pleure : yeux en arcs tristes, larmes bleues lumineuses, essuie une larme avec son gant, fond blanc uni. (référence : public/mascot/globi-bonjour.png) (version détourée, fond transparent, fenêtre « Passer en Business »)",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "globi-telescope.png",
+    "prompt": "Le même Globi (mascotte astronaute 3D) qui cherche en regardant dans un petit télescope blanc et violet sur trépied, fond blanc uni. (référence : public/mascot/globi-bonjour.png)",
+    "type": "image",
+    "model": "seedream_5_5",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "globi-telescope-detoure.png",
+    "prompt": "Le même Globi (mascotte astronaute 3D) qui cherche en regardant dans un petit télescope blanc et violet sur trépied, fond blanc uni. (référence : public/mascot/globi-bonjour.png) (version détourée, fond transparent, page Prospection avant la première recherche)",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/boussole.png",
+    "prompt": "Icône 3D Globly : boussole, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/boussole-detoure.png",
+    "prompt": "Icône 3D Globly : boussole, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp). (version détourée, fond transparent, utilisée dans public/icones/)",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/telephone.png",
+    "prompt": "Icône 3D Globly : smartphone avec bulle, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/telephone-detoure.png",
+    "prompt": "Icône 3D Globly : smartphone avec bulle, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp). (version détourée, fond transparent, utilisée dans public/icones/)",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/cloche.png",
+    "prompt": "Icône 3D Globly : cloche de notification, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/cloche-detoure.png",
+    "prompt": "Icône 3D Globly : cloche de notification, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp). (version détourée, fond transparent, utilisée dans public/icones/)",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/carte-bancaire.png",
+    "prompt": "Icône 3D Globly : carte bancaire à puce dorée, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/carte-bancaire-detoure.png",
+    "prompt": "Icône 3D Globly : carte bancaire à puce dorée, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp). (version détourée, fond transparent, utilisée dans public/icones/)",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/palette.png",
+    "prompt": "Icône 3D Globly : palette de peintre avec pinceau, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/palette-detoure.png",
+    "prompt": "Icône 3D Globly : palette de peintre avec pinceau, rendu 3D doux et brillant, violet, blanc et touches dorées, petite étoile à quatre branches, fond blanc (référence de style : public/parcours/accueil-projet.webp). (version détourée, fond transparent, utilisée dans public/icones/)",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/poignee-de-main.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Handshake » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/poignee-de-main-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Handshake » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/boutique.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Store » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/boutique-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Store » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/oeil.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Eye » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/oeil-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Eye » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/bouclier.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « ShieldCheck » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/bouclier-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « ShieldCheck » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/coeur.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Heart » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/coeur-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Heart » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/fusee.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Rocket » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/fusee-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Rocket » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/epingle.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « MapPin » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/epingle-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « MapPin » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/personnes.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Users » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/personnes-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Users » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/cadenas.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Lock » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/cadenas-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Lock » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/loupe.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Search » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/loupe-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Search » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/document.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « FileText » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/document-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « FileText » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/couronne.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Crown » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/couronne-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Crown » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/etincelles.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Sparkles » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/etincelles-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Sparkles » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/enveloppe.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Mail » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/enveloppe-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Mail » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/bulle.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « MessageCircle » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/bulle-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « MessageCircle » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/archive.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Archive » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/archive-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Archive » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/globe.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Globe » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/globe-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Globe » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/horloge.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Clock » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/horloge-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Clock » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/etoile.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Star » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/etoile-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Star » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/jumelles.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Binoculars » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/jumelles-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Binoculars » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/mallette.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Briefcase » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/mallette-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Briefcase » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/flamme.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Flame » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/flamme-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Flame » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/tendance.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « TrendingUp » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/tendance-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « TrendingUp » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/portefeuille.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Wallet » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/portefeuille-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Wallet » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/viseur.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Crosshair » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/viseur-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Crosshair » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/grille.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « LayoutGrid » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/grille-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « LayoutGrid » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/telechargement.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Download » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/telechargement-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Download » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/envoi.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Send » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/envoi-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Send » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/poubelle.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Trash » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/poubelle-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Trash » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/info.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Info » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/info-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Info » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/compte.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « User » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/compte-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « User » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/cloche-sonne.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « BellRing » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/cloche-sonne-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « BellRing » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/bulle-goutte.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « ChatTeardrop » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/bulle-goutte-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « ChatTeardrop » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/lune.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Moon » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/lune-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Moon » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/bouclier-alerte.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « ShieldAlert » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/bouclier-alerte-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « ShieldAlert » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/soleil.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Sun » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/soleil-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « Sun » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/profil-rond.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « UserCircle » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/profil-rond-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « UserCircle » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/trois-personnes.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « UsersThree » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp).",
+    "type": "image",
+    "model": "nano_banana_3",
+    "date": "2026-12-19"
+  },
+  {
+    "file": "icones/trois-personnes-detoure.png",
+    "prompt": "Icône 3D Globly reprenant exactement la forme de l'icône au trait « UsersThree » du site (référence de forme), rendu 3D doux et brillant violet, blanc et touches dorées (référence de style : public/parcours/accueil-projet.webp). Version détourée, utilisée dans public/icones/.",
+    "type": "image",
+    "model": "image_background_remover",
+    "date": "2026-12-19"
   }
 ]

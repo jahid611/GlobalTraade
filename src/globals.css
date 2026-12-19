@@ -129,10 +129,8 @@ input, textarea, select {
   background: var(--glass-bg);
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-top: 1px solid var(--glass-border-top);
-  border-left: 1px solid var(--glass-border-left);
-  box-shadow: var(--glass-shadow);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
   transition: all 0.3s ease;
 }
 
@@ -145,10 +143,8 @@ input, textarea, select {
     background: var(--glass-bg);
     backdrop-filter: blur(30px);
     -webkit-backdrop-filter: blur(30px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-top: 1px solid var(--glass-border-top);
-    border-left: 1px solid var(--glass-border-left);
-    box-shadow: var(--glass-shadow);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: var(--glass-rim), var(--glass-shadow);
   }
 }
 
@@ -157,17 +153,16 @@ input, textarea, select {
   background: var(--glass-bg);
   backdrop-filter: blur(36px);
   -webkit-backdrop-filter: blur(36px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-top: 1px solid var(--glass-border-top);
-  border-left: 1px solid var(--glass-border-left);
-  box-shadow: var(--glass-shadow);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
   transition: all 0.3s ease;
 }
 
 .glass-panel { @apply liquid-glass-heavy rounded-[2.5rem]; }
 .glass-button {
-  @apply liquid-glass-heavy text-white font-medium rounded-full flex items-center justify-center hover:scale-[1.02] active:scale-[0.98] transition-all duration-300;
+  @apply liquid-glass-heavy text-white font-medium rounded-full flex items-center justify-center hover:scale-[1.03] active:scale-[0.98] transition-all duration-300;
   background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: url("#globly-glass") saturate(1.2);
 }
 .glass-button:hover {
   background: rgba(255, 255, 255, 0.15);
@@ -285,52 +280,52 @@ html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { margin: 0; }
 :root .fixed.inset-0 > div > .liquid-glass:not(button):not(a) { background: rgba(22, 22, 28, 0.92); }
 :root:not(.dark) .fixed.inset-0 > .liquid-glass:not(button):not(a),
 :root:not(.dark) .fixed.inset-0 > div > .liquid-glass:not(button):not(a) { background: rgba(10, 12, 22, 0.88); }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/80,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/85,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/90 { color: #fff !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/60,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/70 { color: rgba(255, 255, 255, 0.92) !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/40,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/45,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/50 { color: rgba(255, 255, 255, 0.8) !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/20,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/30,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-white\/35 { color: rgba(255, 255, 255, 0.68) !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/80,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/85,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/90 { color: #fff !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/60,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/70 { color: rgba(255, 255, 255, 0.92) !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/40,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/45,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/50 { color: rgba(255, 255, 255, 0.8) !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/20,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/30,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-white\/35 { color: rgba(255, 255, 255, 0.68) !important; }
 /* RÈGLE : jamais de texte coloré sur un fond de la même couleur (bleu sur bleu,
    vert sur vert…). Sur une pastille teintée, le texte est une version très
    claire de la teinte : la couleur reste un repère, le texte reste lisible. */
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-primary { color: #cfccff !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-blue-400,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-blue-300,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-blue-200 { color: #cfe4ff !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-emerald-400,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-emerald-400\/80 { color: #b6f5d8 !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-amber-400 { color: #fde9a6 !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-red-400,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .text-red-500 { color: #ffc9c9 !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-primary { color: #cfccff !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-blue-400,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-blue-300,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-blue-200 { color: #cfe4ff !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-emerald-400,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-emerald-400\/80 { color: #b6f5d8 !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-amber-400 { color: #fde9a6 !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-red-400,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .text-red-500 { color: #ffc9c9 !important; }
 /* idem pour les teintes écrites avec une transparence (text-red-400/60…) : une
    couleur déjà pâlie sur fond sombre devient illisible */
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class*=" text-red-4"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class^="text-red-4"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class*=" text-red-2"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class^="text-red-2"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class*=" text-red-3"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class^="text-red-3"] { color: #ffc9c9 !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class*=" text-amber-4"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class^="text-amber-4"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class*=" text-amber-3"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class^="text-amber-3"] { color: #fde9a6 !important; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class*=" text-emerald-4"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class^="text-emerald-4"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class*=" text-emerald-3"],
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) [class^="text-emerald-3"] { color: #b6f5d8 !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class*=" text-red-4"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class^="text-red-4"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class*=" text-red-2"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class^="text-red-2"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class*=" text-red-3"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class^="text-red-3"] { color: #ffc9c9 !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class*=" text-amber-4"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class^="text-amber-4"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class*=" text-amber-3"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class^="text-amber-3"] { color: #fde9a6 !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class*=" text-emerald-4"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class^="text-emerald-4"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class*=" text-emerald-3"],
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) [class^="text-emerald-3"] { color: #b6f5d8 !important; }
 /* un bouton plein garde son texte blanc */
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .bg-primary.text-primary,
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .bg-primary .text-primary { color: #fff !important; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .bg-primary.text-primary,
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .bg-primary .text-primary { color: #fff !important; }
 /* texte d'exemple des champs : lisible, mais distinct de ce que l'on a saisi */
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) ::placeholder { color: rgba(255, 255, 255, 0.5) !important; opacity: 1; }
-:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"]) .font-light { font-weight: 400; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) ::placeholder { color: rgba(255, 255, 255, 0.5) !important; opacity: 1; }
+:root :is(.lisible, .liquid-glass, .liquid-glass-heavy, .liquid-glass-premium, [role="dialog"], [role="alertdialog"]) .font-light { font-weight: 400; }
 :root :is(.lisible, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"], .fixed.inset-0 .liquid-glass) .text-\[9px\] { font-size: 11px; }
 :root :is(.lisible, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"], .fixed.inset-0 .liquid-glass) .text-\[10px\] { font-size: 11.5px; }
 :root :is(.lisible, .liquid-glass-heavy, [role="dialog"], [role="alertdialog"], .fixed.inset-0 .liquid-glass) .text-\[11px\] { font-size: 12px; }
@@ -399,3 +394,130 @@ html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { margin: 0; }
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5), 0 0 60px color-mix(in srgb, var(--c1) 55%, transparent);
   transition: --c1 0.25s linear 0.33s, --c2 0.25s linear 0.33s, --c3 0.25s linear 0.33s;
 }
+
+/* ── Verre liquide premium (essai, d'après designali-in/liquid-glass-button) ──
+   Rebord lumineux en ombres intérieures + fond déformé par un filtre SVG
+   (#globly-glass, monté une fois). Navigateurs sans filtre SVG en arrière-plan
+   (Safari, Firefox) : on garde un simple flou. */
+.liquid-rim {
+  box-shadow:
+    0 0 8px rgba(0, 0, 0, 0.03),
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    inset 3px 3px 0.5px -3.5px rgba(255, 255, 255, 0.09),
+    inset -3px -3px 0.5px -3.5px rgba(255, 255, 255, 0.85),
+    inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.6),
+    inset -1px -1px 1px -0.5px rgba(255, 255, 255, 0.6),
+    inset 0 0 6px 6px rgba(255, 255, 255, 0.12),
+    inset 0 0 2px 2px rgba(255, 255, 255, 0.06),
+    0 0 12px rgba(0, 0, 0, 0.15);
+}
+.liquid-lens {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: url("#globly-glass");
+}
+
+/* Le même verre pour les cartes et panneaux. */
+.liquid-glass-premium {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 100%);
+  border: 0;
+  box-shadow:
+    0 18px 45px rgba(0, 0, 0, 0.35),
+    inset 4px 4px 0.5px -4px rgba(255, 255, 255, 0.12),
+    inset -4px -4px 0.5px -4px rgba(255, 255, 255, 0.7),
+    inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.55),
+    inset -1px -1px 1px -0.5px rgba(255, 255, 255, 0.45),
+    inset 0 0 10px 8px rgba(255, 255, 255, 0.05),
+    inset 0 0 2px 2px rgba(255, 255, 255, 0.05);
+  transition: all 0.3s ease;
+}
+.liquid-glass-premium::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  backdrop-filter: blur(30px) saturate(1.3);
+  -webkit-backdrop-filter: blur(30px) saturate(1.3);
+  backdrop-filter: url("#globly-glass-soft") saturate(1.3);
+}
+
+/* ── Liqui (liqui.design) : jetons du verre, accent aux couleurs de Globly ── */
+:root {
+  --lq-radius: 16px;
+  --lq-text: rgba(255, 255, 255, 0.92);
+  --lq-text-dim: rgba(255, 255, 255, 0.6);
+  --lq-tint: rgba(30, 32, 46, 0.55);
+  --lq-tint-deep: rgba(18, 20, 32, 0.4);
+  --lq-rim-hi: rgba(255, 255, 255, 0.5);
+  --lq-rim-lo: rgba(255, 255, 255, 0.12);
+  --lq-shadow: 0 24px 60px rgba(0, 0, 5, 0.55), 0 4px 14px rgba(0, 0, 5, 0.35);
+  --lq-highlight: rgba(255, 255, 255, 0.18);
+  --lq-control: rgba(126, 128, 146, 0.3);
+  --lq-control-rim: rgba(255, 255, 255, 0.22);
+  --lq-accent: #5955E8;
+  --lq-danger: #ff4245;
+  --lq-danger-text: #ff6467;
+  --lq-scrim: rgba(0, 0, 6, 0.48);
+}
+
+/* ── Verre 21st sur tout le site ──
+   Rebord lumineux (reflets clairs en haut à gauche et en bas à droite),
+   ajouté à l'ombre de chaque verre. */
+:root {
+  --glass-rim:
+    inset 4px 4px 0.5px -4px rgba(255, 255, 255, 0.12),
+    inset -4px -4px 0.5px -4px rgba(255, 255, 255, 0.7),
+    inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.5),
+    inset -1px -1px 1px -0.5px rgba(255, 255, 255, 0.4),
+    inset 0 0 10px 6px rgba(255, 255, 255, 0.04);
+}
+
+/* Sortie en 3D des cartes au survol (souris seulement) : la carte se soulève,
+   s'incline vers le pointeur et un reflet suit la souris. Posée par src/lib/glassTilt.ts. */
+.glass-tilt {
+  transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-8px) scale(1.015) !important;
+  transition: transform 0.18s ease-out, box-shadow 0.3s ease !important;
+  box-shadow: var(--glass-rim), 0 34px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(139, 135, 255, 0.18) !important;
+  z-index: 5;
+}
+.glass-tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(420px circle at var(--tilt-mx, 50%) var(--tilt-my, 0%), rgba(255, 255, 255, 0.1), transparent 45%);
+  z-index: 3;
+}
+.glass-untilt { transition: transform 0.45s cubic-bezier(.2,.8,.2,1), box-shadow 0.4s ease; }
+
+/* Verre « pur » façon Apple (essai) : presque transparent comme les boutons,
+   léger flou, réfraction du fond sur Chrome/Edge, rebord lumineux 21st. */
+.liquid-glass.liquid-glass-clear,
+.liquid-glass-heavy.liquid-glass-clear {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 100%);
+  -webkit-backdrop-filter: blur(6px) saturate(1.25);
+  backdrop-filter: url("#globly-glass-soft") blur(4px) saturate(1.25);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Bouton de verre liquide (même verre que les boutons 21st) : transparent,
+   rebord lumineux, réfraction du fond sur Chrome/Edge, flou ailleurs. */
+.liquid-btn {
+  position: relative;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.3);
+  -webkit-backdrop-filter: blur(6px) saturate(1.25);
+  backdrop-filter: url("#globly-glass") blur(2px) saturate(1.25);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.liquid-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  transform: scale(1.02);
+}
+.liquid-btn:active { transform: scale(0.98); }

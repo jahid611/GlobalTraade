@@ -213,7 +213,7 @@ export default function Dashboard() {
   // Arrivée depuis la carte sur une rubrique précise : on descend jusqu'à elle,
   // une seule fois, quand les données sont là (sinon la page n'a pas sa hauteur).
   const tabsRef = useRef<HTMLDivElement>(null);
-  const cameForTab = useRef(location.state?.tab === 'favorites');
+  const cameForTab = useRef(location.state?.tab === 'favorites' || location.state?.tab === 'listings');
   useEffect(() => {
     if (!cameForTab.current || isLoading || !tabsRef.current) return;
     cameForTab.current = false;
@@ -398,6 +398,7 @@ export default function Dashboard() {
     {
       key: 'plan',
       Icon: Crown,
+      image: `/formules/logo-${{ free: 'gratuite', pro: 'pro', business: 'business' }[normalizePlan(profile?.plan_type)] ?? 'gratuite'}.webp`,
       done: isPremium,
       title: `${t('dash.license_access')} : ${t(`dashboard.plan_${normalizePlan(profile?.plan_type)}`, { defaultValue: normalizePlan(profile?.plan_type) === 'free' ? 'Gratuite' : normalizePlan(profile?.plan_type) === 'pro' ? 'Pro' : 'Business' })}`,
       desc: isPremium ? t('dash.premium_active_desc') : t('dash.premium_inactive_desc'),

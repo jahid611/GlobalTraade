@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, CircleNotch, Binoculars, Question, CaretDown, Warning, ArrowClockwise, MagnifyingGlass } from "@/components/icons/ph";
+import { ArrowLeft, CircleNotch, Question, CaretDown, Warning, ArrowClockwise, MagnifyingGlass } from "@/components/icons/ph";
 import { showError, showSuccess } from "@/utils/toast";
 // Toast avec bouton d'action (« Voir dans mon CRM ») : `toast` de sonner en direct.
 import { toast } from "sonner";
@@ -364,9 +364,15 @@ export default function Radar() {
                 </div>
               ) : !hasSearched ? (
                 <div className="liquid-glass rounded-3xl border border-white/10 px-6 py-14 text-center max-w-2xl mx-auto">
-                  <div className="w-14 h-14 rounded-2xl bg-primary/20 border border-primary/40 flex items-center justify-center mx-auto mb-4">
-                    <Binoculars size={28} className="text-[#a5b4fc]" />
-                  </div>
+                  {/* Globi cherche au télescope : aucune recherche lancée */}
+                  <img
+                    src="/mascot/globi-telescope.png"
+                    alt=""
+                    aria-hidden="true"
+                    width={128}
+                    height={128}
+                    className="w-32 h-32 object-contain mx-auto mb-4 drop-shadow-[0_12px_24px_rgba(0,0,0,0.45)]"
+                  />
                   <h3 className="text-lg font-medium text-white">{t('prospection.idle_title', 'Aucune recherche lancée pour le moment')}</h3>
                   <p className="text-sm text-white/65 font-light mt-2 leading-relaxed">
                     {t('prospection.idle_desc', "Choisissez une activité et un département ci-dessus, puis cliquez sur « Rechercher ». Les entreprises s'afficheront ici, classées par score de cession.")}

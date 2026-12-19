@@ -27,7 +27,7 @@ const globiBubble = 'allow-select rounded-[1.25rem] rounded-bl-[0.4rem] bg-white
 const quickButton = `text-left px-4 py-2.5 rounded-[1.25rem] bg-white/[0.05] hover:bg-primary/25 border border-white/15 hover:border-primary/60 text-sm font-light leading-snug text-white transition-colors disabled:opacity-50 ${focusRing}`;
 
 export function AssistantChat({
-  messages, thinking, welcome, input, onInputChange, onSend, onQuickReply, onOpenDraft, inputRef,
+  messages, thinking, welcome, input, onInputChange, onSend, onQuickReply, onOpenDraft, onNavigate, inputRef,
 }: {
   messages: ChatMsg[];
   /** Globi prépare sa réponse (court délai, mascotte en réflexion) */
@@ -39,6 +39,8 @@ export function AssistantChat({
   onSend: (text: string) => void;
   onQuickReply: (reply: QuickReply) => void;
   onOpenDraft: (draft: ListingDraft) => void;
+  /** lien interne cliqué dans une réponse de Globi */
+  onNavigate?: (to: string) => void;
   inputRef: React.RefObject<HTMLTextAreaElement>;
 }) {
   const { t } = useTranslation();
@@ -136,7 +138,7 @@ export function AssistantChat({
             <motion.div key={msg.id} {...fadeIn(msg.id)} className="space-y-3">
               {msg.content && (
                 <GlobiRow pose={msg.pose}>
-                  <div className={globiBubble}><AssistantMarkdown text={msg.content} /></div>
+                  <div className={globiBubble}><AssistantMarkdown text={msg.content} onLink={onNavigate} /></div>
                 </GlobiRow>
               )}
               {msg.draft && <DraftCard draft={msg.draft} onOpen={onOpenDraft} />}

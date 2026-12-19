@@ -101,7 +101,7 @@ export function OfferCard({ msg, isMine, contactName, loi, onOfferAction, pendin
               </button>
               <button
                 onClick={() => onOfferAction(msg, 'accepted')}
-                className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+                className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-semibold transition-all"
               >
                 <Check className="w-4 h-4" /> {t('profile.accept', 'Accepter')}
               </button>

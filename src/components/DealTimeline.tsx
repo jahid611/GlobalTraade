@@ -18,7 +18,7 @@ interface DealTimelineProps {
 }
 
 const MARKETPLACE_STEPS = ['contact', 'nda', 'offer', 'accepted', 'diligence'] as const;
-const PROJECT_STEPS = ['contact', 'interest', 'accepted', 'collaboration'] as const;
+const PROJECT_STEPS = ['contact', 'interest', 'accepted', 'success'] as const;
 
 export function DealTimeline({ listingId, projectId, buyerId, sellerId, messages, ndaSigned: ndaSignedDemo }: DealTimelineProps) {
   const { t } = useTranslation();
@@ -26,7 +26,25 @@ export function DealTimeline({ listingId, projectId, buyerId, sellerId, messages
   const isProject = !!projectId;
   const steps = isProject ? PROJECT_STEPS : MARKETPLACE_STEPS;
 
+  // Projet : la collaboration est réussie quand toutes les tâches du workflow sont terminées.
+  const [allTasksDone, setAllTasksDone] = useState(false);
+
   const demo = ndaSignedDemo !== undefined;
+  useEffect(() => {
+    if (demo || !isProject || !projectId || !buyerId || !sellerId) return;
+    let alive = true;
+    supabase
+      .from('due_diligence_tasks')
+      .select('status')
+      .eq('project_id', projectId)
+      .eq('buyer_id', buyerId)
+      .eq('seller_id', sellerId)
+      .then(({ data }) => {
+        if (alive) setAllTasksDone(!!data && data.length > 0 && data.every((r) => r.status === 'completed'));
+      });
+    return () => { alive = false; };
+  }, [demo, isProject, projectId, buyerId, sellerId, messages.length]);
+
   useEffect(() => {
     if (demo) { setNdaSigned(!!ndaSignedDemo); return; }
     if (!listingId || !buyerId || isProject) return;
@@ -48,14 +66,14 @@ export function DealTimeline({ listingId, projectId, buyerId, sellerId, messages
 
   const currentStep = useMemo(() => {
     if (isProject) {
-      const interestMessages = messages.filter(m => m.type === 'project_interest');
-      const acceptedInterest = interestMessages.find(m => m.metadata?.status === 'accepted');
-      
-      // Si une tâche Kanban existe, on est en collaboration
-      const hasTasks = messages.some(m => m.type === 'task_update'); // Juste un exemple
-      
-      if (acceptedInterest) return 'collaboration';
-      if (interestMessages.length > 0) return 'interest';
+      // Intérêt : marque d'intérêt ou proposition de collaboration envoyée.
+      // Validé : une proposition de collaboration a été acceptée.
+      // Réussi : validé, et toutes les tâches du workflow sont terminées.
+      const proposals = messages.filter(m => m.type === 'project_interest' || m.type === 'need_offer');
+      const accepted = proposals.some(m => m.metadata?.status === 'accepted');
+      if (accepted && allTasksDone) return 'success';
+      if (accepted) return 'accepted';
+      if (proposals.length > 0) return 'interest';
       return 'contact';
     } else {
       const offerMessages = messages.filter(m => isPurchaseOfferMessage(m));
@@ -66,7 +84,7 @@ export function DealTimeline({ listingId, projectId, buyerId, sellerId, messages
       if (ndaSigned) return 'nda';
       return 'contact';
     }
-  }, [messages, ndaSigned, isProject]);
+  }, [messages, ndaSigned, isProject, allTasksDone]);
 
   const stepIndex = steps.indexOf(currentStep as any);
 
@@ -79,10 +97,10 @@ export function DealTimeline({ listingId, projectId, buyerId, sellerId, messages
   ];
 
   const projectConfig = [
-    { key: 'contact',       icon: MessageCircle,  label: 'Contact' },
-    { key: 'interest',      icon: Zap,            label: 'Intérêt' },
-    { key: 'accepted',      icon: CheckCircle2,   label: 'Validé' },
-    { key: 'collaboration', icon: Star,           label: 'Suivi' },
+    { key: 'contact',  icon: MessageCircle, label: t('timeline.contact', 'Contact') },
+    { key: 'interest', icon: Zap,           label: t('timeline.interest', 'Intérêt') },
+    { key: 'accepted', icon: CheckCircle2,  label: t('timeline.validated', 'Validé') },
+    { key: 'success',  icon: Star,          label: t('timeline.success', 'Réussi') },
   ];
 
   const stepConfig = isProject ? projectConfig : marketplaceConfig;

@@ -28,8 +28,8 @@ export function RadarTabs({ tab, onChange, crmCount, pulse = false }: { tab: Rad
         {badge != null && (
           <motion.span
             key={pulse ? badge : undefined}
-            initial={pulse && badge > 0 ? { scale: 1.9, backgroundColor: "rgba(52,211,153,0.9)" } : false}
-            animate={pulse && badge > 0 ? { scale: 1, backgroundColor: "rgba(52,211,153,0.3)" } : undefined}
+            initial={pulse && badge > 0 ? { scale: 1.9, backgroundColor: "rgba(139,135,255,0.9)" } : false}
+            animate={pulse && badge > 0 ? { scale: 1, backgroundColor: "rgba(139,135,255,0.3)" } : undefined}
             transition={{ type: "spring", stiffness: 420, damping: 14 }}
             className={`min-w-[1.5rem] px-1.5 py-0.5 rounded-full text-xs font-semibold text-center ${active ? "bg-white/20 text-white" : "bg-white/10 text-white/80"}`}
             aria-label={t("prospection.tab_crm_count", { n: badge, defaultValue: "{{n}} entreprise(s) dans votre CRM" }) as string}

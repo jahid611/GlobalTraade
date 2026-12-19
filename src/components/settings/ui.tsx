@@ -20,8 +20,10 @@ export const SURFACE = "rounded-[2rem] bg-[#232229]/90 border border-white/10 ba
 // Bloc titré : une icône, un titre, une phrase, puis le contenu
 // ---------------------------------------------------------------------------
 export function SectionCard({
-  id, icon: Icon, title, description, action, children, className = "",
+  id, icon: Icon, title, description, action, children, background, className = "",
 }: {
+  /** décor placé derrière le contenu (logo en fond de carte) */
+  background?: React.ReactNode;
   id?: string;
   icon?: React.ElementType;
   title: React.ReactNode;
@@ -34,9 +36,10 @@ export function SectionCard({
   return (
     <section
       id={id}
-      className={`${SURFACE} p-5 sm:p-8 scroll-mt-[calc(var(--nav-clearance)+1.5rem)] ${className}`}
+      className={`${SURFACE} p-5 sm:p-8 scroll-mt-[calc(var(--nav-clearance)+1.5rem)] ${background ? "relative overflow-hidden" : ""} ${className}`}
     >
-      <header className="flex flex-col sm:flex-row sm:items-start gap-4">
+      {background}
+      <header className="relative flex flex-col sm:flex-row sm:items-start gap-4">
         <div className="flex items-start gap-4 flex-1 min-w-0">
           {Icon && (
             <span className="w-12 h-12 rounded-2xl bg-primary/20 border border-primary/40 flex items-center justify-center shrink-0">
@@ -50,7 +53,7 @@ export function SectionCard({
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </header>
-      {children && <div className="mt-6 sm:mt-7">{children}</div>}
+      {children && <div className="relative mt-6 sm:mt-7">{children}</div>}
     </section>
   );
 }

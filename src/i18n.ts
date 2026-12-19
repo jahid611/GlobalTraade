@@ -1209,6 +1209,9 @@ const resources = {
       "timeline.offer": "Offer",
       "timeline.accepted": "Accepted",
       "timeline.diligence": "Due Diligence",
+      "timeline.interest": "Interest",
+      "timeline.validated": "Validated",
+      "timeline.success": "Success",
 
       "kyc.verified_badge": "Verified Profile",
       "kyc.status_none": "Not verified",
@@ -2634,6 +2637,9 @@ const resources = {
       "timeline.offer": "Offre",
       "timeline.accepted": "Acceptée",
       "timeline.diligence": "Due Diligence",
+      "timeline.interest": "Intérêt",
+      "timeline.validated": "Validé",
+      "timeline.success": "Réussi",
 
       "kyc.verified_badge": "Profil Vérifié",
       "kyc.status_none": "Non vérifié",

@@ -18,6 +18,7 @@ import { SITE_URL, sendEmail } from "../_shared/email.ts";
 import { EMAIL_UI, hello } from "../_shared/emailTexts.ts";
 import type { EmailContent } from "../_shared/emailLayout.ts";
 import { isServiceCaller } from "../_shared/auth.ts";
+import { WORKFLOW_TEXTS } from "../_shared/workflowTexts.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -143,6 +144,10 @@ serve(async (req) => {
         blocks: [
           { type: 'text', text: subjectName ? fill(t.intro, { listing: `**${subjectName}**` }) : t.introNoListing },
           { type: 'quote', author: senderName, text: preview },
+          // Marque d'intérêt ou proposition de collaboration : la conversation passe à l'étape « Intérêt ».
+          ...((msg.type === 'project_interest' || msg.type === 'need_offer')
+            ? [{ type: 'facts' as const, rows: [{ label: WORKFLOW_TEXTS[lang].stageLabel, value: WORKFLOW_TEXTS[lang].stages.interest }] }]
+            : []),
         ],
         cta: { label: fill(ui.replyTo, { name: senderFirst }), url: convUrl },
       };

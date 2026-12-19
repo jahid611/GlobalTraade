@@ -50,46 +50,61 @@ export function parseBlocks(text: string): Block[] {
   return blocks;
 }
 
-// Gras `**…**`. Un gras encore ouvert en fin de texte (réponse en cours
-// d'écriture) est déjà affiché en gras plutôt qu'avec ses astérisques.
-function renderInline(text: string): React.ReactNode[] {
+type OnLink = ((to: string) => void) | undefined;
+
+// Gras `**…**` et liens `[libellé](/chemin)`. Un gras encore ouvert en fin de
+// texte (réponse en cours d'écriture) est déjà affiché en gras. Seuls les liens
+// internes au site deviennent cliquables ; les autres restent du texte.
+function renderInline(text: string, onLink?: OnLink): React.ReactNode[] {
   const out: React.ReactNode[] = [];
-  const pattern = /\*\*([^*]+?)\*\*|\*\*([^*]+)$/g;
+  const pattern = /\[([^\]]+)\]\((\/[^)\s]*)\)|\*\*([^*]+?)\*\*|\*\*([^*]+)$/g;
   let cursor = 0;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text))) {
     if (match.index > cursor) out.push(text.slice(cursor, match.index));
-    out.push(<strong key={match.index} className="font-semibold text-white">{match[1] ?? match[2]}</strong>);
+    if (match[1] !== undefined) {
+      const to = match[2];
+      if (to.startsWith('//')) out.push(match[1]);
+      else out.push(
+        <a
+          key={match.index} href={to}
+          onClick={(e) => { if (!onLink) return; e.preventDefault(); onLink(to); }}
+          className="font-medium text-white underline decoration-primary decoration-2 underline-offset-2 hover:decoration-white"
+        >{renderInline(match[1])}</a>,
+      );
+    } else {
+      out.push(<strong key={match.index} className="font-semibold text-white">{match[3] ?? match[4]}</strong>);
+    }
     cursor = pattern.lastIndex;
   }
   if (cursor < text.length) out.push(text.slice(cursor));
   return out;
 }
 
-export function AssistantMarkdown({ text }: { text: string }) {
+export function AssistantMarkdown({ text, onLink }: { text: string; onLink?: OnLink }) {
   const blocks = parseBlocks(text);
   return (
     <div className="space-y-2.5">
       {blocks.map((block, i) => {
-        if (block.type === 'h') return <p key={i} className="font-semibold text-white">{renderInline(block.text)}</p>;
+        if (block.type === 'h') return <p key={i} className="font-semibold text-white">{renderInline(block.text, onLink)}</p>;
         if (block.type === 'ul') {
           return (
             <ul key={i} className="list-disc pl-5 space-y-1 marker:text-primary">
-              {block.items.map((item, j) => <li key={j}>{renderInline(item)}</li>)}
+              {block.items.map((item, j) => <li key={j}>{renderInline(item, onLink)}</li>)}
             </ul>
           );
         }
         if (block.type === 'ol') {
           return (
             <ol key={i} start={block.start} className="list-decimal pl-5 space-y-1 marker:text-primary marker:font-medium">
-              {block.items.map((item, j) => <li key={j}>{renderInline(item)}</li>)}
+              {block.items.map((item, j) => <li key={j}>{renderInline(item, onLink)}</li>)}
             </ol>
           );
         }
         return (
           <p key={i}>
             {block.lines.map((line, j) => (
-              <React.Fragment key={j}>{j > 0 && <br />}{renderInline(line)}</React.Fragment>
+              <React.Fragment key={j}>{j > 0 && <br />}{renderInline(line, onLink)}</React.Fragment>
             ))}
           </p>
         );
