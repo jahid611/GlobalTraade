@@ -2270,6 +2270,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
           "la **mise en avant** d'une annonce : 10 € pour 30 jours ;",
           "pour un repreneur en formule gratuite, le **déblocage d'une annonce** : 5 €.",
         ),
+        "Globi, l'assistant, répond à 25 questions par jour en formule gratuite, 60 en Pro et 120 en Business (8 pour un visiteur sans compte).",
         "Les abonnements se gèrent et se résilient depuis la page **Formules**. Pour vendre un seul commerce, la formule gratuite permet de démarrer.",
       ),
       en: p(
@@ -2284,6 +2285,7 @@ export const KNOWLEDGE: KnowledgeEntry[] = [
           "**featuring** a listing: €10 for 30 days;",
           "for a buyer on the free plan, **unlocking a listing**: €5.",
         ),
+        "Globi, the assistant, answers 25 questions a day on the free plan, 60 on Pro and 120 on Business (8 for a visitor without an account).",
         "Subscriptions are managed and cancelled from the **Plans** page. To sell a single business, the free plan lets you get started.",
       ),
     },
