@@ -1,12 +1,11 @@
 "use client";
 
 import type { MatchResult } from '@/lib/matching';
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FavoriteHeart } from '@/components/FavoriteHeart';
 import { CountUp } from '@/components/CountUp';
 import { MapPin, Globe, Users, CornersOut, Receipt, CheckCircle, CaretLeft, CaretRight, Eye, Crown, LockSimple } from '@/components/icons/ph';
-import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { showError } from '@/utils/toast';
@@ -17,6 +16,9 @@ import type { Listing } from '@/types/domain';
 import { formatMoney, formatNumber, marketOf } from '@/lib/markets';
 import { showsCountry } from '@/lib/geoRegions';
 import { CountryTag } from '@/components/CountryFlag';
+import { useFavorite } from '@/hooks/use-favorites';
+import { useSellerProfile } from '@/hooks/use-seller-profile';
+import { ListingStatusBadge } from '@/components/listing/ListingStatusBadge';
 
 interface BusinessCardProps {
   listing: Listing;
@@ -53,67 +55,29 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
   const { plan, isFetching: planFetching } = usePlan(demo ? undefined : user?.id);
   // l'annonce de démonstration est fictive : ses chiffres se montrent
   const financialsMasked = !demo && (!user || !hasContentAccess({ isOwner: listing.owner_id === user.id, plan, planFetching }));
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [ownerProfile, setOwnerProfile] = useState<any>(null);
   const [currentImage, setCurrentImage] = useState(0);
   const navigate = useNavigate();
 
+  // Favori : lu une fois pour toutes les cartes (voir use-favorites). La visite
+  // de bienvenue pilote son propre cœur, sans requête.
+  const favorite = useFavorite(demo ? undefined : listing.id);
+  const [demoFavoriteToggled, setDemoFavoriteToggled] = useState<boolean | null>(null);
   const demoFavorite = demo ? !!demo.favorite : null;
-  useEffect(() => {
-    if (demoFavorite != null) { setIsFavorite(demoFavorite); return; }
-    if (user) {
-      checkFavorite(user.id);
-    } else {
-      setIsFavorite(false);
-    }
-  }, [listing.id, user, demoFavorite]);
+  // la visite rallume (ou éteint) le cœur elle-même : un clic précédent s'efface
+  useEffect(() => { setDemoFavoriteToggled(null); }, [demoFavorite]);
+  const isFavorite = demo ? (demoFavoriteToggled ?? !!demo.favorite) : favorite.isFavorite;
 
-  const demoMode = !!demo;
-  useEffect(() => {
-    if (demoMode) return;
-    if (listing?.owner_id) {
-      // `profiles` est restreinte à soi-même par la RLS : on passe par la vue publique.
-      supabase.from('safe_profiles')
-        .select('id, full_name, avatar_url')
-        .eq('id', listing.owner_id)
-        .single()
-        .then(({ data }) => {
-          if (data) setOwnerProfile(data);
-        });
-    }
-  }, [listing.owner_id, demoMode]);
-  const seller = demo ? demo.seller ?? null : ownerProfile;
-
-  const checkFavorite = async (userId: string) => {
-    const { data } = await supabase.from('favorites').select('id').eq('user_id', userId).eq('listing_id', listing.id).maybeSingle();
-    setIsFavorite(!!data);
-  };
+  // Vendeur : les cartes affichées ensemble sont lues en une seule requête.
+  const { data: ownerProfile } = useSellerProfile(listing.owner_id, !demo);
+  const seller = demo ? demo.seller ?? null : ownerProfile ?? null;
 
   const toggleFavorite = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (demo) { setIsFavorite((v) => !v); return; }
-    if (!user) return navigate('/login');
-    
-    const newState = !isFavorite;
-    setIsFavorite(newState);
-    onFavoriteToggle?.(listing.id, newState);
-    
-    if (!newState) {
-      const { error } = await supabase.from('favorites').delete().eq('user_id', user.id).eq('listing_id', listing.id);
-      if (error) {
-        showError(`${t('card.error_prefix')}${error.message}`);
-        setIsFavorite(!newState);
-        onFavoriteToggle?.(listing.id, !newState);
-      }
-    } else {
-      const { error } = await supabase.from('favorites').insert([{ user_id: user.id, listing_id: listing.id }]);
-      if (error) {
-        if (error.code === '23505') return;
-        showError(`${t('card.error_prefix')}${error.message}`);
-        setIsFavorite(!newState);
-        onFavoriteToggle?.(listing.id, !newState);
-      }
-    }
+    if (demo) { setDemoFavoriteToggled(!isFavorite); return; }
+    const result = await favorite.toggle();
+    if (result === 'login') return navigate('/login');
+    if (result === 'error') showError(t('card.favorite_error', "Le favori n'a pas pu être enregistré. Réessayez."));
+    else onFavoriteToggle?.(listing.id, result === 'added');
   };
 
   const formatEuro = (val: number | undefined | null) => {
@@ -143,7 +107,15 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       onClick={onClick}
-      className="relative liquid-glass rounded-3xl hover:border-white/25 hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer flex flex-col h-full border-white/10 overflow-hidden"
+      // Clavier : la carte se prend avec Tab et s'ouvre avec Entrée ou Espace.
+      role="link"
+      tabIndex={0}
+      aria-label={t('card.open_aria', { name: listing.name, defaultValue: 'Voir la fiche de {{name}}' }) as string}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); }
+      }}
+      className="relative liquid-glass rounded-3xl hover:border-white/25 hover:-translate-y-0.5 transition-all duration-300 group cursor-pointer flex flex-col h-full border-white/10 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
     >
       {/* ── Visuel : photo pleine largeur, ou visuel de remplacement ── */}
       <div data-tour={demo?.tour} data-card-visual className="relative w-full aspect-[16/10] shrink-0 overflow-hidden group/carousel bg-white/[0.03]">
@@ -194,6 +166,7 @@ export function BusinessCard({ listing, onClick, actions, onFavoriteToggle, matc
 
         {/* Pastilles en haut à gauche : correspondance, mise en avant, vendeur fiable */}
         <div className="absolute top-3 left-3 z-20 flex flex-col items-start gap-1.5">
+          <ListingStatusBadge listing={listing} />
           {match && match.verdict !== 'none' && (!demo || demo.matchShown) && (
             <>
               {match.score !== null && (
