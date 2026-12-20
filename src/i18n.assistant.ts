@@ -30,6 +30,11 @@ export const assistantKeys = {
     "globi.send": "Envoyer",
     "globi.char_count": "{{used}} / {{max}} caractères",
     "globi.disclaimer": "Globi est un guide automatique : ses réponses sont des repères, à valider avec votre expert-comptable.",
+    "globi.quota_anon": "Vous avez posé beaucoup de questions aujourd'hui. Créez un compte gratuit pour continuer, et pour que je vous propose les annonces qui correspondent à votre projet.",
+    "globi.quota_plan": "Vous avez atteint les {{limit}} questions du jour de votre formule. Je serai de nouveau disponible demain, ou dès maintenant avec une formule supérieure.",
+    "globi.quota_top": "Vous avez atteint les {{limit}} questions du jour de votre formule. Je serai de nouveau disponible demain.",
+    "globi.quota_signup": "Créer mon compte",
+    "globi.quota_plans": "Voir les formules",
 
     // ── Carte de brouillon d'annonce ─────────────────────────────────────
     "globi.draft_title": "Votre annonce est prête à relire",
@@ -95,6 +100,11 @@ export const assistantKeys = {
     "globi.send": "Send",
     "globi.char_count": "{{used}} / {{max}} characters",
     "globi.disclaimer": "Globi is an automatic guide: its answers are pointers, to be checked with your accountant.",
+    "globi.quota_anon": "You have asked a lot of questions today. Create a free account to keep going and get listings that match your project.",
+    "globi.quota_plan": "You have reached today's {{limit}} questions on your plan. I will be back tomorrow, or right away with a higher plan.",
+    "globi.quota_top": "You have reached today's {{limit}} questions on your plan. I will be back tomorrow.",
+    "globi.quota_signup": "Create my account",
+    "globi.quota_plans": "See plans",
 
     // ── Listing draft card ───────────────────────────────────────────────
     "globi.draft_title": "Your listing is ready to review",

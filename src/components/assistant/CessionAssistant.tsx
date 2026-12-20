@@ -12,6 +12,7 @@ import { useScrollLock } from '@/hooks/use-scroll-lock';
 import { useWelcomeTourActive } from '@/components/welcome-tour/tourBus';
 import type { ListingDraft } from '@/services/assistantService';
 import { askGlobiAi } from '@/services/globiAiService';
+import { supabase } from '@/integrations/supabase/client';
 import { AssistantChat, MAX_INPUT_LENGTH } from './AssistantChat';
 import { AssistantJourney } from './AssistantJourney';
 import { Mascot, MascotAvatar } from './Mascot';
@@ -19,7 +20,7 @@ import { respond, welcome, type EngineInput } from './engine/engine';
 import type { BotReply, Lang, QuickReply } from './engine/types';
 import { LISTING_STEP_ID, type JourneyStep } from './journeySteps';
 import {
-  EMPTY_JOURNEY, EMPTY_SESSION, STOWED_KEY, TEASER_KEY, adoptAnonymousSession, chatKey, clearFlag, journeyKey, newId, readFlag, writeFlag,
+  EMPTY_JOURNEY, EMPTY_SESSION, STOWED_KEY, TEASER_KEY, adoptAnonymousSession, chatKey, clearFlag, clearGlobiHistory, journeyKey, newId, readFlag, writeFlag,
   sanitizeJourney, sanitizeSession, trimMessages, trimSession, useStored,
   type ChatMsg, type ChatSession, type JourneyState, type StepStatus,
 } from './assistantStorage';
@@ -124,6 +125,22 @@ export function CessionAssistant() {
 
   // Changement de compte (ou déconnexion) : la réponse en préparation ne concerne plus personne.
   useEffect(() => cancelPendingReply, [userId, cancelPendingReply]);
+
+  // Déconnexion : les conversations gardées dans ce navigateur sont effacées,
+  // pour que la personne suivante sur l'appareil ne les lise pas. Deux filets :
+  // l'événement de Supabase (aussi reçu par les autres onglets), puis le passage
+  // d'un compte à « pas de compte », après la dernière écriture de la discussion.
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+      if (event === 'SIGNED_OUT') clearGlobiHistory();
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  const previousUser = useRef(userId);
+  useEffect(() => {
+    if (previousUser.current && !userId) clearGlobiHistory();
+    previousUser.current = userId;
+  }, [userId]);
 
   // Bulle d'accroche : une seule fois, tant qu'elle n'a pas été refermée.
   useEffect(() => {
@@ -246,17 +263,15 @@ export function CessionAssistant() {
         return;
       }
       if (res.reason === 'quota') {
+        // Dans la langue du site (6 langues), comme les réponses de l'IA.
         const anon = !userId;
-        const content = lang === 'fr'
-          ? (anon
-            ? "Vous avez posé beaucoup de questions aujourd'hui. Créez un compte gratuit pour continuer, et pour que je vous propose les annonces qui correspondent à votre projet."
-            : `Vous avez atteint les ${res.limit} questions du jour de votre formule. Je serai de nouveau disponible demain, ou dès maintenant avec une formule supérieure.`)
-          : (anon
-            ? 'You have asked a lot of questions today. Create a free account to keep going and get listings that match your project.'
-            : `You have reached today's ${res.limit} questions on your plan. I will be back tomorrow, or right away with a higher plan.`);
+        const top = res.plan === 'business';
+        const content = anon
+          ? t('globi.quota_anon')
+          : t(top ? 'globi.quota_top' : 'globi.quota_plan', { limit: res.limit });
         const quickReplies = anon
-          ? [{ label: lang === 'fr' ? 'Créer mon compte' : 'Create my account', action: { type: 'link' as const, to: '/login' } }]
-          : [{ label: lang === 'fr' ? 'Voir les formules' : 'See plans', action: { type: 'link' as const, to: '/payment' } }];
+          ? [{ label: t('globi.quota_signup'), action: { type: 'link' as const, to: '/login' } }]
+          : top ? undefined : [{ label: t('globi.quota_plans'), action: { type: 'link' as const, to: '/payment' } }];
         setSession(prev => ({ ...prev, messages: trimMessages([...prev.messages, { id: newId(), role: 'assistant', content, pose: 'reflexion', quickReplies }]) }));
         return;
       }
@@ -269,7 +284,7 @@ export function CessionAssistant() {
       applyJourney(result.replies);
     });
     return true;
-  }, [i18n.language, location.pathname, lang, engineCtx, userId, setSession, applyJourney]);
+  }, [i18n.language, location.pathname, lang, engineCtx, userId, t, setSession, applyJourney]);
 
   // Renvoie true si le message est parti. Un parcours guidé en cours (estimation,
   // annonce) ou une phrase qui en lance un reste au moteur local, qui pose ses

@@ -22,6 +22,8 @@ export async function askGlobiAi(messages: GlobiTurn[], lang: string, page: stri
   try {
     const { data, error } = await supabase.functions.invoke('globi-chat', {
       body: { messages: messages.slice(-14), lang: lang.slice(0, 2), page },
+      // Le serveur abandonne après ~50 s ; au-delà, le moteur local répond à sa place.
+      timeout: 60_000,
     });
     if (error) {
       // Réponse d'erreur du serveur : le corps dit si c'est le quota du jour.

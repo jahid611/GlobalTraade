@@ -24,6 +24,11 @@ export const assistant: Record<string, string> = {
   "globi.send": "Enviar",
   "globi.char_count": "{{used}} / {{max}} caracteres",
   "globi.disclaimer": "O Globi é um guia automático: as suas respostas são pontos de referência, a validar com o seu contabilista.",
+  "globi.quota_anon": "Fez muitas perguntas hoje. Crie uma conta gratuita para continuar e para que eu lhe proponha os anúncios que correspondem ao seu projeto.",
+  "globi.quota_plan": "Atingiu as {{limit}} perguntas diárias do seu plano. Estarei novamente disponível amanhã, ou já com um plano superior.",
+  "globi.quota_top": "Atingiu as {{limit}} perguntas diárias do seu plano. Estarei novamente disponível amanhã.",
+  "globi.quota_signup": "Criar a minha conta",
+  "globi.quota_plans": "Ver os planos",
 
   "globi.draft_title": "O seu anúncio está pronto para rever",
   "globi.draft_desc": "Verifique cada campo: poderá alterar tudo antes de publicar.",
