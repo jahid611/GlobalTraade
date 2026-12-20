@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { matchesTeamSize, matchesMinAge } from './AdvancedFilters';
+import { matchesTeamSize, matchesMinAge, matchesAvailability } from './AdvancedFilters';
 import { matchGeo, withCountries } from '@/lib/geoRegions';
 
 describe('filtres de la marketplace', () => {
@@ -12,6 +12,16 @@ describe('filtres de la marketplace', () => {
     expect(matchesTeamSize(21, '21+')).toBe(true);
     // effectif absent : l'annonce ne peut pas être rangée, elle sort du filtre
     expect(matchesTeamSize(null, '1-5')).toBe(false);
+  });
+
+  it("cache les ventes conclues, sauf si on les demande", () => {
+    expect(matchesAvailability('active', '')).toBe(true);
+    expect(matchesAvailability('under_offer', '')).toBe(true);
+    expect(matchesAvailability('sold', '')).toBe(false);
+    expect(matchesAvailability('under_offer', 'available')).toBe(false);
+    expect(matchesAvailability('sold', 'available')).toBe(false);
+    expect(matchesAvailability('sold', 'with_sold')).toBe(true);
+    expect(matchesAvailability('pending_renewal', 'available')).toBe(true);
   });
 
   it("compare l'ancienneté à l'année en cours", () => {

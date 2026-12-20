@@ -29,8 +29,21 @@ export interface FilterState {
   minAge: "" | "3" | "5" | "10";
   /** seulement les annonces dont le cédant partage ses chiffres */
   sharedFinancials: boolean;
+  /**
+   * État de la vente : "" = en vente et sous offre (les vendues sont cachées),
+   * "available" = seulement les entreprises sans offre en cours,
+   * "with_sold" = tout, y compris les ventes conclues.
+   */
+  availability: "" | "available" | "with_sold";
   sortBy: "recent" | "price_asc" | "price_desc" | "roi" | "views";
 }
+
+/** L'annonce passe-t-elle le filtre « état de la vente » ? */
+export const matchesAvailability = (status: unknown, availability: FilterState["availability"]): boolean => {
+  if (status === "sold") return availability === "with_sold";
+  if (status === "under_offer") return availability !== "available";
+  return true;
+};
 
 /** Correspondance d'un effectif avec une tranche du filtre « Taille de l'équipe ». */
 export const matchesTeamSize = (employees: unknown, size: FilterState["teamSize"]): boolean => {
@@ -109,6 +122,12 @@ export function AdvancedFilters({ isOpen, onClose, filters, setFilters, onReset,
     { id: "3", label: t("filters.age_3", "3 ans et plus") },
     { id: "5", label: t("filters.age_5", "5 ans et plus") },
     { id: "10", label: t("filters.age_10", "10 ans et plus") },
+  ];
+
+  const availabilityOptions: { id: FilterState["availability"]; label: string }[] = [
+    { id: "", label: t("filters.availability_default", "En vente et sous offre") },
+    { id: "available", label: t("filters.availability_free", "Sans offre en cours") },
+    { id: "with_sold", label: t("filters.availability_sold", "Inclure les vendues") },
   ];
 
   const sortOptions = [
@@ -197,6 +216,16 @@ export function AdvancedFilters({ isOpen, onClose, filters, setFilters, onReset,
               <div className="flex flex-wrap gap-2">
                 {ageOptions.map((opt) => (
                   <button key={opt.id || "all"} type="button" aria-pressed={filters.minAge === opt.id} onClick={() => set("minAge", opt.id)} className={chipClass(filters.minAge === opt.id)}>
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* État de la vente : sous offre, vendue */}
+              <label className={labelClass}>{t("filters.availability", "État de la vente")}</label>
+              <div className="flex flex-wrap gap-2">
+                {availabilityOptions.map((opt) => (
+                  <button key={opt.id || "default"} type="button" aria-pressed={filters.availability === opt.id} onClick={() => set("availability", opt.id)} className={chipClass(filters.availability === opt.id)}>
                     {opt.label}
                   </button>
                 ))}
