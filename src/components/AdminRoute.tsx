@@ -7,6 +7,7 @@ import { Loader2 } from '@/components/icons';
 import { Navbar } from './Navbar';
 import { SolarSystem } from './SolarSystem';
 import { ErrorScreen } from './ErrorScreen';
+import { AdminMfaGate } from './admin/AdminMfaGate';
 
 export const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
@@ -58,5 +59,6 @@ export const AdminRoute = ({ children }: { children: React.ReactNode }) => {
 
   if (!isAdmin) return <ErrorScreen kind="acces-refuse" />;
 
-  return <>{children}</>;
+  // double vérification obligatoire : la base n'accorde rien aux admins sans elle
+  return <AdminMfaGate>{children}</AdminMfaGate>;
 };

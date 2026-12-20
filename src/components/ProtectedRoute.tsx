@@ -9,6 +9,7 @@ import { Navbar } from './Navbar';
 import { SolarSystem } from './SolarSystem';
 import { rememberSession, sessionWasLost } from '@/lib/sessionMemory';
 import { useTourPageDemo } from '@/components/welcome-tour/tourBus';
+import { MfaChallenge } from './MfaChallenge';
 
 export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
@@ -23,6 +24,8 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const [mfaPending, setMfaPending] = useState<boolean | null>(null);
   // Utilisateur dont le niveau d'assurance a déjà été vérifié avec succès.
   const verifiedFor = useRef<string | null>(null);
+  // vrai quand le niveau d'assurance n'a pas pu être lu (on renvoie alors à la connexion)
+  const [levelUnknown, setLevelUnknown] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,13 +52,14 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
       if (level) {
         const pending = level.nextLevel === 'aal2' && level.currentLevel !== 'aal2';
         verifiedFor.current = pending ? null : userId;
+        setLevelUnknown(false);
         setMfaPending(pending);
         return;
       }
       // Échec d'une simple re-vérification (rafraîchissement du jeton) alors
       // que cette session a déjà été validée : on ne jette pas l'utilisateur
       // dehors. Sinon, on reste fermé.
-      if (verifiedFor.current !== userId) setMfaPending(true);
+      if (verifiedFor.current !== userId) { setLevelUnknown(true); setMfaPending(true); }
     })();
     return () => { cancelled = true; };
   }, [user]);
@@ -88,10 +92,14 @@ export const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   }
   rememberSession();
 
-  // 3. Code de sécurité attendu mais pas encore fourni (ou niveau impossible à
-  //    vérifier) → retour à la connexion
-  if (mfaPending) {
+  // 3. Niveau impossible à vérifier → retour à la connexion. Code de sécurité
+  //    attendu (compte avec application d'authentification, comme les
+  //    administrateurs) → on le demande ici, puis la page s'ouvre.
+  if (mfaPending && levelUnknown) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+  if (mfaPending) {
+    return <MfaChallenge onVerified={() => { verifiedFor.current = user.id; setMfaPending(false); }} />;
   }
 
   // 4. Sinon, on affiche la page demandée
