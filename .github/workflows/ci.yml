@@ -1,10 +1,14 @@
 name: CI
 
+# Vérification complète : types, tests, build, règles de sécurité SQL.
+# - sur chaque pull request vers main ;
+# - appelée par deploy.yml avant toute mise en ligne (un push sur main passe
+#   donc par ces contrôles une seule fois, dans le workflow de mise en ligne).
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_call:
+  workflow_dispatch:
 
 jobs:
   verify:
@@ -17,29 +21,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
+          cache: npm
 
-      # Même commande que Vercel : échoue si le lockfile n'est pas synchro
+      # Un seul gestionnaire de paquets : npm (package-lock.json). `npm ci`
+      # échoue si le lockfile n'est pas synchro avec package.json.
       - name: Installer les dépendances
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       # `tsc --noEmit` sur le tsconfig racine ne compile RIEN (files: [] + references)
       # et sortait toujours en succès : il faut `-b` pour traverser les sous-projets.
       - name: Typecheck
-        run: npx tsc -b --force
+        run: npm run typecheck
 
       - name: Tests unitaires
-        run: npx vitest run
+        run: npm test
 
       - name: Build
-        run: pnpm run build
+        run: npm run build
 
   # Règles de sécurité SQL : on rejoue dans la peau d'un membre les tentatives
   # d'escalade de privilège contre un Postgres jetable. Le script échoue aussi

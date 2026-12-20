@@ -5,7 +5,10 @@ import { languageReady } from "./i18n";
 import { initMonitoring } from "./monitoring";
 import { initNative } from "./native";
 import { installGlassTilt } from "./lib/glassTilt";
+import { installViewport } from "./lib/viewport";
 
+// Zoom autorisé (sauf le saut automatique de Safari iOS sur les champs)
+installViewport();
 // Monitoring d'erreurs prod (no-op sans VITE_SENTRY_DSN)
 initMonitoring();
 // Initialisation native (no-op hors app Capacitor)

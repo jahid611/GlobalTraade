@@ -111,7 +111,7 @@ export default function Profile() {
       else queryClient.invalidateQueries({ queryKey: ['profile', targetId] });
     };
     registerView();
-  }, [targetId, viewerId]);
+  }, [targetId, viewerId, queryClient]);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['profile', targetId, currentUser?.id],
@@ -278,7 +278,7 @@ export default function Profile() {
       return;
     }
     clean();
-  }, [searchParams, authLoading, currentUser, data, isOwnProfile]);
+  }, [searchParams, setSearchParams, authLoading, currentUser, data, isOwnProfile, navigate, location]);
 
   const connectionError = () => showError(t('profile.connection_error', "L'action n'a pas pu être enregistrée. Réessayez."));
 

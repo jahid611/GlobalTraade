@@ -1,15 +1,20 @@
-"use client";
-
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { X } from '@/components/icons';
-import { loadStripe } from '@stripe/stripe-js';
+// « pure » : aucun script Stripe n'est inséré au simple import du module.
+import { loadStripe } from '@stripe/stripe-js/pure';
 import { EmbeddedCheckoutProvider, EmbeddedCheckout } from '@stripe/react-stripe-js';
 import { STRIPE_PUBLISHABLE_KEY } from '@/services/stripe';
 
 // L'interface Stripe (Embedded Checkout) affichée dans un modal, sans quitter le site.
-const stripePromise = STRIPE_PUBLISHABLE_KEY ? loadStripe(STRIPE_PUBLISHABLE_KEY) : null;
+// Stripe.js n'est téléchargé qu'à l'ouverture du premier paiement, pas dès
+// que la page qui contient ce modal est chargée.
+let stripePromise: ReturnType<typeof loadStripe> | null = null;
+const getStripe = () => {
+  if (!stripePromise && STRIPE_PUBLISHABLE_KEY) stripePromise = loadStripe(STRIPE_PUBLISHABLE_KEY);
+  return stripePromise;
+};
 
 // Modal de paiement du SITE uniquement : dans l'app mobile, le paiement se fait
 // hors de l'application (navigateur du téléphone) — voir services/stripe.ts.
@@ -25,6 +30,7 @@ export interface CheckoutSummary {
 }
 
 export function StripeCheckoutModal({ clientSecret, onClose, summary }: { clientSecret: string; onClose: () => void; summary?: CheckoutSummary }) {
+  const stripe = getStripe();
   return createPortal(
     <div className="fixed inset-0 z-[400] flex items-start sm:items-center justify-center p-3 sm:p-6">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -50,8 +56,8 @@ export function StripeCheckoutModal({ clientSecret, onClose, summary }: { client
           </div>
         )}
         <div className="p-1">
-          {stripePromise ? (
-            <EmbeddedCheckoutProvider stripe={stripePromise} options={{ clientSecret }}>
+          {stripe ? (
+            <EmbeddedCheckoutProvider stripe={stripe} options={{ clientSecret }}>
               <EmbeddedCheckout />
             </EmbeddedCheckoutProvider>
           ) : (

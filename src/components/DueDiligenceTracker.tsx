@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useLatest } from '@/hooks/use-latest';
 import { supabase } from '@/integrations/supabase/client';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { 
@@ -297,9 +298,11 @@ export function DueDiligenceTracker({ listingId, projectId, buyerId, sellerId }:
   // explication, dans la langue du visiteur.
   const getTaskExplanation = (title: string) => ddExplanation(marketContent, title, i18n.language);
 
+  // Rechargé quand le dossier change ; la fonction (recréée à chaque rendu) est lue à jour.
+  const fetchTasksRef = useLatest(() => fetchTasks());
   useEffect(() => {
-    fetchTasks();
-  }, [listingId, projectId, buyerId, sellerId]);
+    fetchTasksRef.current();
+  }, [listingId, projectId, buyerId, sellerId, fetchTasksRef]);
 
   const fetchTasks = async () => {
     if (!referenceValue || !buyerId || !sellerId) {

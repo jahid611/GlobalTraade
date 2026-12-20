@@ -1,15 +1,15 @@
 # Globly Mobile (Capacitor)
 
 L'app mobile réutilise **le code web à l'identique**, emballé en app native iOS +
-Android par Capacitor. Aucun code métier n'est dupliqué : `pnpm build` produit le
+Android par Capacitor. Aucun code métier n'est dupliqué : `npm run build` produit le
 web, `cap sync` le copie dans les projets natifs.
 
 ## Commandes
 
 ```bash
-pnpm cap:sync       # build web + sync iOS & Android
-pnpm cap:ios        # build + sync + ouvre Xcode
-pnpm cap:android    # build + sync + ouvre Android Studio
+npm run cap:sync   # build web + sync iOS & Android
+npm run cap:ios    # build + sync + ouvre Xcode
+npm run cap:android # build + sync + ouvre Android Studio
 ```
 
 Le code spécifique mobile (barre de statut, encoche, bouton retour Android) est
@@ -26,7 +26,7 @@ dans `src/native.ts` — **no-op total sur le web**, activé seulement dans l'ap
 
 ### Android
 - **Android Studio** (SDK absent sur cette machine). Après install :
-  `pnpm cap:android` ouvre le projet, Run sur émulateur/appareil.
+  `npm run cap:android` ouvre le projet, Run sur émulateur/appareil.
 
 ## Paiements et connexion dans l'app (résolus)
 

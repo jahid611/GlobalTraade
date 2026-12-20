@@ -2,15 +2,64 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <!-- Zoom autorisé (accessibilité) : voir src/lib/viewport.ts -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Globly · Céder ou reprendre une entreprise, sans commission</title>
+    <meta name="description" content="Globly met en relation cédants et repreneurs d'entreprises : annonces de commerces et PME à reprendre en France et en Europe, carte, messagerie, accords de confidentialité, sans commission sur la vente." />
+    <link rel="canonical" href="https://globly.fr/" />
+    <meta name="theme-color" content="#2b2a2f" />
     <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Aperçus de partage (Facebook, LinkedIn, WhatsApp, X…). Les pages
+         d'annonce reçoivent les leurs de functions/annonce/[id].js. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Globly" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:url" content="https://globly.fr/" />
+    <meta property="og:title" content="Globly · Céder ou reprendre une entreprise, sans commission" />
+    <meta property="og:description" content="Le bon repreneur, la bonne affaire, sans commission. Annonces de commerces et PME à reprendre en France et en Europe." />
+    <meta property="og:image" content="https://globly.fr/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Globly : cédez ou reprenez une entreprise, simplement." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Globly · Céder ou reprendre une entreprise, sans commission" />
+    <meta name="twitter:description" content="Le bon repreneur, la bonne affaire, sans commission. Annonces de commerces et PME à reprendre en France et en Europe." />
+    <meta name="twitter:image" content="https://globly.fr/og-image.png" />
+
+    <!-- Données structurées : le site et son éditeur. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://globly.fr/#organisation",
+            "name": "Globly",
+            "url": "https://globly.fr/",
+            "logo": "https://globly.fr/icons/icon-512.png",
+            "email": "contact@globly.fr"
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://globly.fr/#site",
+            "name": "Globly",
+            "url": "https://globly.fr/",
+            "inLanguage": ["fr", "en", "es", "it", "pt", "de"],
+            "publisher": { "@id": "https://globly.fr/#organisation" }
+          }
+        ]
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
-    <title>Globly</title>
   </head>
   <body>
+    <noscript>Globly a besoin de JavaScript pour s'afficher. Globly needs JavaScript to run.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

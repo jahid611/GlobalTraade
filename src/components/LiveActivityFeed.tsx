@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import { useLatest } from '@/hooks/use-latest';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/components/AuthProvider';
 import { motion } from 'framer-motion';
@@ -25,15 +26,19 @@ export function LiveActivityFeed() {
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const locale = dateLocaleFor(i18n.language);
 
+  // Abonnement refait seulement si le membre change ; la fonction de
+  // chargement (recréée à chaque rendu) est lue à jour.
+  const userId = user?.id;
+  const fetchActivityRef = useLatest(() => fetchActivity());
   useEffect(() => {
-    if (!user) return;
-    fetchActivity();
-    const ch = supabase.channel(`activity_${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` }, () => fetchActivity())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'favorites' }, () => fetchActivity())
+    if (!userId) return;
+    fetchActivityRef.current();
+    const ch = supabase.channel(`activity_${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}` }, () => fetchActivityRef.current())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'favorites' }, () => fetchActivityRef.current())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-  }, [user?.id]);
+  }, [userId, fetchActivityRef]);
 
   const fetchActivity = async () => {
     if (!user) return;

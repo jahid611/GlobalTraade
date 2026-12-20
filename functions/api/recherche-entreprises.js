@@ -1,5 +1,5 @@
 // Relais Cloudflare Pages pour l'API publique « Recherche d'entreprises » (Etalab).
-// Même rôle que api/recherche-entreprises.js (version Vercel) : le navigateur ne
+// Le navigateur ne
 // parle qu'au domaine de l'app, c'est le serveur qui appelle l'API gouv
 // (certains réseaux d'entreprise cassent le TLS vers *.gouv.fr).
 //

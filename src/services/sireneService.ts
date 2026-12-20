@@ -5,7 +5,7 @@
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
 
-// Web : proxy serverless (api/recherche-entreprises.js) plutôt que l'appel
+// Web : relais Cloudflare (functions/api/recherche-entreprises.js) plutôt que l'appel
 // direct — évite les ERR_SSL_PROTOCOL_ERROR derrière les proxys d'entreprise
 // qui cassent le TLS vers *.gouv.fr, et supprime tout souci CORS.
 // App mobile : pas de serveur derrière capacitor://localhost, donc l'URL

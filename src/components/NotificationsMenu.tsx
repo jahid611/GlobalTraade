@@ -1,16 +1,14 @@
-"use client";
-
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Bell, Heart, UserPlus, UserCheck, X, Handshake, Check, XCircle } from '@/components/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { formatDistanceToNow } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '@/lib/markets';
-import { dateLocaleFor } from '@/lib/dateLocale';
+import { timeAgo } from '@/lib/relativeTime';
+import { useLatest } from '@/hooks/use-latest';
 
 interface NotificationProfile {
   id: string;
@@ -47,18 +45,25 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const dateLocale = dateLocaleFor(i18n.language);
   const fetchingRef = useRef(false);
   const channelRef = useRef<any>(null);
 
+  // L'abonnement temps réel ne se refait que si le membre change ; les
+  // fonctions de chargement, recréées à chaque rendu, sont lues à jour.
+  const userId = user?.id;
+  const live = useLatest({
+    fetchNotifications: () => fetchNotifications(),
+    loadDismissedKeys: () => loadDismissedKeys(),
+  });
+
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     
-    if (notifCache.lastUser !== user.id) {
+    if (notifCache.lastUser !== userId) {
       notifCache.notifications = [];
       notifCache.unreadCount = 0;
       notifCache.hasLoaded = false;
-      notifCache.lastUser = user.id;
+      notifCache.lastUser = userId;
       notifCache.dismissedKeys = new Set();
     } else if (notifCache.hasLoaded) {
       setNotifications(notifCache.notifications);
@@ -66,7 +71,7 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
     }
 
     // Load dismissed keys from DB on mount
-    loadDismissedKeys().then(() => fetchNotifications());
+    live.current.loadDismissedKeys().then(() => live.current.fetchNotifications());
 
     // Cleanup previous channel
     if (channelRef.current) {
@@ -74,17 +79,17 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
     }
 
     const channel = supabase
-      .channel(`notifications_${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'connections', filter: `recipient_id=eq.${user.id}` }, () => fetchNotifications())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connections', filter: `recipient_id=eq.${user.id}` }, () => fetchNotifications())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connections', filter: `requester_id=eq.${user.id}` }, () => fetchNotifications())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` }, (payload) => {
+      .channel(`notifications_${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'connections', filter: `recipient_id=eq.${userId}` }, () => live.current.fetchNotifications())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connections', filter: `recipient_id=eq.${userId}` }, () => live.current.fetchNotifications())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connections', filter: `requester_id=eq.${userId}` }, () => live.current.fetchNotifications())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}` }, (payload) => {
         const msg = payload.new as { type?: string; metadata?: any };
-        if (msg?.type === 'offer') fetchNotifications();
+        if (msg?.type === 'offer') live.current.fetchNotifications();
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${user.id}` }, (payload) => {
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${userId}` }, (payload) => {
         const msg = payload.new as { type?: string; metadata?: any };
-        if (msg?.type === 'offer' && msg?.metadata?.status !== 'pending') fetchNotifications();
+        if (msg?.type === 'offer' && msg?.metadata?.status !== 'pending') live.current.fetchNotifications();
       })
       .subscribe();
 
@@ -96,7 +101,7 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
         channelRef.current = null;
       }
     };
-  }, [user?.id]);
+  }, [userId, live]);
 
   // Repli tant que la table `dismissed_notifications` n'existe pas : les clés
   // masquées vivent dans user_metadata.
@@ -267,7 +272,7 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
     } finally {
       fetchingRef.current = false;
     }
-  }, [user?.id]);
+  }, [user, t, i18n.language]);
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -402,7 +407,7 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
                       {' '}{getNotifText(n)}
                     </p>
                     <p className="text-[10px] text-white/50 mt-1.5 uppercase tracking-wider font-medium">
-                      {formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: dateLocale })}
+                      {timeAgo(n.created_at, i18n.language)}
                     </p>
                   </div>
 

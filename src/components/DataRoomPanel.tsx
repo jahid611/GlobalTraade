@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { X, FileText, Download, ShieldCheck, Lock, Upload, Eye, CheckCircle2, History, Users, ShieldAlert, Loader2, Unlock, FileCheck2 } from '@/components/icons';
 import { supabase } from '@/integrations/supabase/client';
 import { useScrollLock } from '@/hooks/use-scroll-lock';
+import { useLatest } from '@/hooks/use-latest';
 import { showSuccess, showError } from '@/utils/toast';
 import { generateBlindTeaser } from '@/utils/teaserGenerator';
 import { useTranslation } from 'react-i18next';
@@ -100,13 +101,17 @@ export function DataRoomPanel({ isOpen, onClose, listing, user, demo, initialTab
   const dateLocale = dateLocaleFor(i18n.language);
   const isFrench = (i18n.language || 'fr').startsWith('fr');
 
+  const isDemo = !!demo;
+  // fetchData est recréée à chaque rendu : l'effet appelle la dernière version
+  // sans dépendre d'elle (il ne se relance qu'à l'ouverture ou si l'annonce change).
+  const fetchDataRef = useLatest((silent?: boolean) => fetchData(silent));
   useEffect(() => {
-    if (demo) return;
+    if (isDemo) return;
     if (isOpen && user && listing) {
-      fetchData();
+      fetchDataRef.current();
       setActiveTab('docs');
     }
-  }, [isOpen, user, listing]);
+  }, [isOpen, user, listing, isDemo, fetchDataRef]);
 
   const fetchData = async (silent = false) => {
     // Après une action (signature, envoi, suppression), la liste se met à jour sans repasser par l'écran de chargement.

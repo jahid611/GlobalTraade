@@ -1,14 +1,20 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Globly : pages publiques ouvertes à tous les robots ; espaces membres,
+# administration et pages techniques exclus (elles portent aussi « noindex »).
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /messages
+Disallow: /settings
+Disallow: /profile
+Disallow: /secteur
+Disallow: /radar
+Disallow: /login
+Disallow: /acces-refuse
+Disallow: /session-expiree
+Disallow: /annonce-introuvable
+Disallow: /maintenance
+Disallow: /apercu-
+Disallow: /api/
+
+Sitemap: https://globly.fr/sitemap.xml

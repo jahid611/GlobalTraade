@@ -93,7 +93,7 @@ export default function Projects() {
     const next = new URLSearchParams(searchParams);
     ['focus', 'celebrate', 'session_id', 'demandes', 'modifier'].forEach((k) => next.delete(k));
     setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams, queryClient, authLoading, user]);
+  }, [searchParams, setSearchParams, queryClient, authLoading, user, navigate, location]);
   useEffect(() => {
     if (!pendingFocus || isLoading) return;
     const found = projects.find((p: Project) => p.id === pendingFocus.id);
