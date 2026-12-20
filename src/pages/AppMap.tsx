@@ -17,7 +17,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useLocation, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useListings } from '@/hooks/use-listings';
+import { useListings, fetchListing } from '@/hooks/use-listings';
+import { useFavoriteIds } from '@/hooks/use-favorites';
 import { useQueryClient } from '@tanstack/react-query';
 import { useUnreadMessages } from '@/hooks/use-unread-messages';
 import { NotificationsMenu } from '@/components/NotificationsMenu';
@@ -112,11 +113,18 @@ export default function AppMap() {
     if (!pending) return;
     const listing = listings.find((l) => l.id === pending.id);
     if (!listing) {
-      // Les annonces sont chargées et celle du lien n'y est pas : elle a été
-      // retirée ou mise en pause. (Après un paiement, on attend : elle arrive.)
+      // Les annonces sont chargées et celle du lien n'y est pas. Elle peut être
+      // en pause et ouverte par son propriétaire (depuis son tableau de bord) :
+      // on la lit directement ; sinon elle a été retirée. (Après un paiement,
+      // on attend : elle arrive.)
       if (isFetched && !pending.celebrate) {
-        pendingOpen.current = null;
-        navigate('/annonce-introuvable', { replace: true });
+        const wanted = pending.id;
+        void fetchListing(wanted).then((direct) => {
+          if (pendingOpen.current?.id !== wanted) return;
+          pendingOpen.current = null;
+          if (direct) setSelectedListing(direct);
+          else navigate('/annonce-introuvable', { replace: true });
+        });
       }
       return;
     }
@@ -156,7 +164,7 @@ export default function AppMap() {
     if (!user) return navigate('/login');
     const q = await checkPublicationQuota(user.id);
     if (!q.allowed) {
-      setUpgrade({ open: true, msg: `Vous avez atteint votre limite de ${q.limit} annonce${q.limit > 1 ? 's' : ''} active${q.limit > 1 ? 's' : ''}. Passez en Business pour publier sans limite.` });
+      setUpgrade({ open: true, msg: t('market.quota_reached', { count: q.limit, defaultValue_one: 'Vous avez atteint votre limite de {{count}} annonce active. Passez en Business pour publier sans limite.', defaultValue_other: 'Vous avez atteint votre limite de {{count}} annonces actives. Passez en Business pour publier sans limite.' }) as string });
       return;
     }
     setListingToEdit(null);
@@ -197,22 +205,9 @@ export default function AppMap() {
     }
   };
 
-  // Favoris du membre : leurs points sont roses sur la carte. Relus à la
-  // fermeture d'une fiche, où le cœur a pu être coché ou décoché.
-  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => new Set());
-  const hasOpenListing = !!selectedListing;
-  useEffect(() => {
-    if (!user?.id) { setFavoriteIds(new Set()); return; }
-    if (hasOpenListing) return;
-    let cancelled = false;
-    supabase.from('favorites').select('listing_id').eq('user_id', user.id).then(({ data }) => {
-      if (cancelled) return;
-      const next = new Set((data || []).map((f) => String(f.listing_id)));
-      // même contenu : on garde le même objet, la carte ne se recalcule pas pour rien
-      setFavoriteIds((prev) => (prev.size === next.size && [...next].every((id) => prev.has(id)) ? prev : next));
-    });
-    return () => { cancelled = true; };
-  }, [user?.id, hasOpenListing]);
+  // Favoris du membre : leurs points sont roses sur la carte. Même cache que
+  // les cœurs des fiches : un cœur coché se voit aussitôt sur le globe.
+  const { ids: favoriteIds } = useFavoriteIds();
   const favoritesOnMap = useMemo(() => listings.some((l) => favoriteIds.has(l.id)), [listings, favoriteIds]);
 
   // Recherche par nom : la carte vole jusqu'à l'entreprise, puis ouvre sa fiche.
@@ -258,9 +253,11 @@ export default function AppMap() {
     return industrySearchWords.every(w => label.includes(w));
   });
   
+  // Les entreprises déjà vendues ne sont pas posées sur le globe.
+  const onSale = listings.filter((l) => (l as unknown as Listing).status !== 'sold');
   const displayListings = selectedIndustries.length === 0 
-    ? listings 
-    : listings.filter(l => selectedIndustries.includes(l.industry));
+    ? onSale 
+    : onSale.filter(l => selectedIndustries.includes(l.industry));
 
   const menuItemClass = "rounded-xl px-4 py-3 cursor-pointer flex items-center transition-all text-sm font-light text-white/80 hover:text-white focus:text-white focus:bg-white/10 hover:bg-white/10 data-[highlighted]:bg-white/10 outline-none";
 
@@ -494,7 +491,7 @@ export default function AppMap() {
       <SidebarMessaging isOpen={isSidebarMessagingOpen} onClose={() => setIsSidebarMessagingOpen(false)} user={user} />
 
       <UpgradeModal isOpen={upgrade.open} onClose={() => setUpgrade({ open: false })}
-        title="Limite d'annonces atteinte" message={upgrade.msg} />
+        title={t('market.quota_title', "Limite d'annonces atteinte") as string} message={upgrade.msg} />
 
       <ListingForm
         isOpen={isFormOpen} 

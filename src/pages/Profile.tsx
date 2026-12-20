@@ -33,6 +33,7 @@ import { SURFACE, ShowAllButton, COLOR_INFO, COLOR_WARN, COLOR_BAD } from '@/com
 import { BuyerProjectCard } from '@/components/profile/BuyerProjectCard';
 import { ProjectFitCard, type FitCardListing } from '@/components/profile/ProjectFitCard';
 import { parseBuyerProject, isEmptyProject } from '@/lib/buyerProject';
+import { listingPath } from '@/lib/listingLinks';
 
 initNativeFeel();
 
@@ -882,7 +883,7 @@ export default function Profile() {
                       <BusinessCard
                         key={item.id}
                         listing={item}
-                        onClick={() => navigate('/app', { state: { focusId: item.id } })}
+                        onClick={() => navigate(listingPath(item.id))}
                         onFavoriteToggle={(id, isFav) => {
                           if (!isFav && activeTab === 'favorites') {
                             queryClient.setQueryData(['profile', targetId, currentUser?.id], (old: { myFavorites?: { id: string }[] } | undefined) => {

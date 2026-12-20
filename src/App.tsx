@@ -32,6 +32,7 @@ import React, { Suspense } from 'react';
 const Index = React.lazy(() => import("./pages/Index"));
 const AppMap = React.lazy(() => import("./pages/AppMap"));
 const Marketplace = React.lazy(() => import("./pages/Marketplace"));
+const ListingPage = React.lazy(() => import("./pages/ListingPage"));
 const Dashboard = React.lazy(() => import("./pages/Dashboard"));
 const Profile = React.lazy(() => import("./pages/Profile"));
 const Settings = React.lazy(() => import("./pages/Settings"));
@@ -111,6 +112,8 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                     <Route path="/login" element={<Login />} />
                     <Route path="/app" element={<AppMap />} />
                     <Route path="/marketplace" element={<Marketplace />} />
+                    {/* Page d'une annonce (adresse à partager) ; /app?listing= ouvre toujours la fiche sur la carte */}
+                    <Route path="/annonce/:id" element={<ListingPage />} />
                     <Route path="/faq" element={<Faq />} />
                     <Route path="/apercu-verre" element={<GlassPreview />} />
                     <Route path="/contact" element={<Contact />} />
