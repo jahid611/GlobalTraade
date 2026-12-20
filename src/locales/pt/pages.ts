@@ -115,6 +115,7 @@ export const pages: Record<string, string> = {
   "contact.err_message": "A sua mensagem é demasiado curta (mínimo de 10 caracteres).",
   "contact.err_too_long": "Máximo de {{max}} caracteres.",
   "contact.err_send": "Não foi possível enviar a sua mensagem. Tente de novo dentro de instantes ou escreva-nos diretamente por e-mail.",
+  "contact.err_rate_limited": "Enviou várias mensagens em pouco tempo. Aguarde um pouco antes de tentar de novo, ou escreva-nos diretamente por e-mail.",
 
   "profile.not_found_title": "Perfil não encontrado",
   "profile.not_found_desc": "Este perfil não existe ou já não está disponível.",
