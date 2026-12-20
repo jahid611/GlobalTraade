@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Globly — Rapport du chantier de revue complète</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: #1c1b21; font-size: 10.5pt; line-height: 1.5; }
+  h1 { font-size: 24pt; margin: 0 0 4pt; color: #2f2ab8; }
+  h2 { font-size: 15pt; color: #2f2ab8; border-bottom: 2px solid #e3e1fb; padding-bottom: 3pt; margin-top: 22pt; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 14pt 0 4pt; page-break-after: avoid; }
+  .sub { color: #5b5a66; font-size: 11pt; }
+  .box { background: #f4f3ff; border: 1px solid #e3e1fb; border-radius: 8pt; padding: 10pt 14pt; margin: 10pt 0; }
+  .warn { background: #fff6e8; border-color: #f3d9a8; }
+  table { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 9.8pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #e3e1fb; padding: 5pt 7pt; text-align: left; vertical-align: top; }
+  th { background: #f4f3ff; }
+  .ok { color: #157a3c; font-weight: 600; }
+  .part { color: #b06a00; font-weight: 600; }
+  .no { color: #b3261e; font-weight: 600; }
+  ul { margin: 4pt 0 4pt 16pt; padding: 0; }
+  li { margin: 2pt 0; }
+  code { background: #f0eff5; padding: 0 3pt; border-radius: 3pt; font-size: 9.5pt; }
+  figure { margin: 10pt 0 16pt; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #d8d6ef; border-radius: 6pt; }
+  figcaption { font-size: 9.5pt; color: #5b5a66; margin-top: 3pt; }
+  .pb { page-break-before: always; }
+  ol li { margin: 3pt 0; }
+</style>
+</head>
+<body>
+
+<h1>Globly : rapport du chantier de revue complète</h1>
+<p class="sub">20 décembre 2026. Travail fait en autonomie, à partir de la relecture complète du code (environ 104 000 lignes, 5 relectures).</p>
+
+<div class="box">
+<b>En bref.</b> Les 5 relectures avaient relevé 79 points, classés en 6 chantiers (A à F). Les voici :
+<ul>
+<li><b>Fait</b> : la grande majorité, fusionnée dans <code>main</code> en 49 commits locaux (241 fichiers modifiés).</li>
+<li><b>Fait en partie</b> : une dizaine de points, avec la raison à chaque fois.</li>
+<li><b>Laissés exprès</b> : 2 points, expliqués plus bas.</li>
+</ul>
+Tous les tests passent : 529 sur 529, contre 5 en échec avant. Les types passent et le site se construit.
+<br><br>
+<b>Rien n'est en ligne.</b> Rien n'a été poussé sur GitHub, aucune fonction serveur n'a été déployée, aucune modification de la base n'a été appliquée. La dernière partie de ce rapport donne l'ordre exact pour tout mettre en ligne.
+</div>
+
+<h2>1. Les chiffres, avant et après</h2>
+<table>
+<tr><th></th><th>Avant</th><th>Après</th></tr>
+<tr><td>Tests automatiques</td><td>430 tests, 5 en échec, 4 suites qui plantent</td><td><b>529 tests, tous verts</b><br>+ 27 tests des paiements Stripe, + 5 tests de la base</td></tr>
+<tr><td>Vérification automatique sur GitHub (CI)</td><td>En échec depuis 2 mois</td><td>Réparée. La mise en ligne attend qu'elle passe.</td></tr>
+<tr><td>Code chargé à l'ouverture du site</td><td>1 430 ko</td><td><b>1 028 ko</b> (-28 %). Globi, la visite guidée et Stripe chargent à la demande.</td></tr>
+<tr><td>Coût de Globi pour un abonné Pro qui utilise tout son quota</td><td>≈ 250 $ / mois (150 questions par jour)</td><td><b>≈ 25 $ / mois</b> (60 par jour, avec mise en cache)</td></tr>
+<tr><td>Coût de Globi pour un abonné Business qui utilise tout son quota</td><td>≈ 500 $ / mois</td><td><b>≈ 49 $ / mois</b> (120 par jour)</td></tr>
+<tr><td>Bibliothèques et fichiers inutiles</td><td>—</td><td>23 bibliothèques et environ 30 fichiers retirés</td></tr>
+<tr><td>Menus déroulants du navigateur</td><td>5</td><td>0, avec un test qui empêche d'en remettre</td></tr>
+<tr><td>Avertissements de qualité du code (lint)</td><td>223</td><td>224 : les chantiers en ont corrigé et ajouté à peu près autant (voir partie 4)</td></tr>
+</table>
+
+<h2>2. Ce qui a été fait, chantier par chantier</h2>
+
+<h3>A. Légal et RGPD</h3>
+<ul>
+<li><span class="ok">Fait</span> <b>Mentions légales</b> :
+  <ul>
+  <li>la fausse société « Globly Inc. SAS, RCS 123 456 789 » est retirée ;</li>
+  <li>l'éditeur devient « Globly, société en cours d'immatriculation » ;</li>
+  <li>le directeur de publication est marqué « à compléter » ;</li>
+  <li>les vrais prestataires sont listés : Cloudflare, Supabase, Stripe, Resend, Gemini, Claude, Sentry, Google Fonts ;</li>
+  <li>les transferts de données hors de l'Union européenne sont décrits ;</li>
+  <li>une rubrique explique comment signaler un contenu illicite.</li>
+  </ul></li>
+<li><span class="ok">Fait</span> <b>Politique de confidentialité</b> réécrite en 12 parties : bases légales, durées de conservation, droits, recours à la CNIL. Le faux « chiffrement de bout en bout » est retiré partout, dans les 6 langues.</li>
+<li><span class="ok">Fait</span> <b>CGU</b> en 17 parties, cohérentes avec les vrais prix et quotas, sans garantie sur les estimations.</li>
+<li><span class="ok">Fait</span> <b>Suppression du compte et export des données</b> : une nouvelle rubrique « Mes données » dans les Réglages.</li>
+<li><span class="ok">Fait</span> <b>Pièces d'identité</b> : effacées automatiquement 30 jours après la décision.</li>
+<li><span class="ok">Fait</span> <b>Page Partenaires</b> devenue « Organismes utiles », sans logos, avec la mention « Globly n'a pas de partenariat avec ces organismes ».</li>
+<li><span class="ok">Fait</span> <b>Promesses fausses retirées du site</b> :
+  <ul>
+  <li>« données financières certifiées » ;</li>
+  <li>« liasses fiscales vérifiées » ;</li>
+  <li>« mises en relation illimitées » (vrai seulement en Business) ;</li>
+  <li>« chaque vendeur est contrôlé » ;</li>
+  <li>le texte sur le « commerce B2B mondial ».</li>
+  </ul>
+  Le site dit maintenant que les chiffres sont déclarés par les vendeurs.</li>
+</ul>
+
+<h3>B. Paiements et sécurité de la base</h3>
+<ul>
+<li><span class="ok">Fait</span> <b>Bug grave corrigé</b> : la vérification de nuit des paiements ne peut plus annuler l'abonnement Business d'un client, ni lui rendre Pro gratuitement.</li>
+<li><span class="ok">Fait</span> <b>Stripe</b> :
+  <ul>
+  <li>les événements ne se perdent plus en cas de panne : Stripe réessaie ;</li>
+  <li>le double abonnement est bloqué ;</li>
+  <li>les remboursements et les contestations retirent ce qui a été acheté.</li>
+  </ul></li>
+<li><span class="ok">Fait</span> <b>Achats</b> :
+  <ul>
+  <li>les boosts s'additionnent au lieu de s'écraser ;</li>
+  <li>impossible d'acheter un déblocage inutile ;</li>
+  <li>la cible d'un achat est vérifiée avant le paiement.</li>
+  </ul></li>
+<li><span class="ok">Fait</span> <b>Base de données</b> :
+  <ul>
+  <li>les informations privées des profils (formule, apport, budget, statut administrateur) ne sont plus visibles par tous ;</li>
+  <li>les quotas ne peuvent plus être dépassés en envoyant des requêtes en parallèle ;</li>
+  <li>les annonces en pause ne sont plus lisibles par tout le monde ;</li>
+  <li>le code APE est contrôlé côté serveur.</li>
+  </ul></li>
+<li><span class="ok">Fait</span> <b>Ordre de la base</b> : un dossier <code>supabase/migrations_revue/</code> avec son mode d'emploi, et l'inventaire des anciens fichiers SQL (référence, obsolète ou dangereux).</li>
+</ul>
+
+<h3>C. Globi</h3>
+<ul>
+<li><span class="ok">Fait</span> <b>Coût</b> : mise en cache sur 3 niveaux, catalogue allégé, quotas de 60 par jour en Pro et 120 en Business. Le coût est divisé par environ 10 dans le pire cas.</li>
+<li><span class="ok">Fait</span> <b>Manipulation</b> : le texte écrit par les vendeurs est isolé, et les e-mails, téléphones et liens externes sont retirés des réponses.</li>
+<li><span class="ok">Fait</span> <b>Descriptions payantes</b> : Globi ne les voit plus pour un visiteur gratuit.</li>
+<li><span class="ok">Fait</span> <b>Quotas fiables</b> :
+  <ul>
+  <li>le quota bloque si le compteur tombe en panne ;</li>
+  <li>il est calculé sur la vraie adresse IP du visiteur ;</li>
+  <li>une question ratée est rendue.</li>
+  </ul></li>
+<li><span class="ok">Fait</span> <b>E-mails d'alerte</b> : ils utilisent le même moteur de correspondance que le site (secteurs exclus et apport compris).</li>
+<li><span class="ok">Fait</span> <b>Confort et vie privée</b> : messages de quota dans les 6 langues, historique effacé à la déconnexion, 19 tests.</li>
+<li><span class="part">Pas fait</span> <b>Affichage mot à mot</b> des réponses de Globi : il faut changer la façon dont le site et la fonction serveur se parlent. À faire dans un chantier dédié.</li>
+</ul>
+
+<h3>D. Technique, performance et référencement Google</h3>
+<ul>
+<li><span class="ok">Fait</span> <b>Vérification avant mise en ligne</b> : un seul gestionnaire de paquets (npm), le CI réparé, et la mise en ligne de globly.fr bloquée si les tests échouent.</li>
+<li><span class="ok">Fait</span> <b>Sentry</b> branché. Il reste à créer le secret côté GitHub (partie 5).</li>
+<li><span class="ok">Fait</span> <b>Stripe</b> chargé seulement au moment de payer. Globi et la visite guidée sont chargés à la demande.</li>
+<li><span class="ok">Fait</span> <b>Sécurité du navigateur</b> : règles de contenu (CSP) appliquées pour de vrai, et testées sur les pages principales.</li>
+<li><span class="ok">Fait</span> <b>Accessibilité</b> : le zoom avec les doigts est de nouveau possible.</li>
+<li><span class="ok">Fait</span> <b>Pages d'aperçu</b> réservées au développement.</li>
+<li><span class="ok">Fait</span> <b>Google</b> :
+  <ul>
+  <li>titre et description pour chaque page, dans les 6 langues ;</li>
+  <li>aperçus de partage (Open Graph) ;</li>
+  <li>robots.txt et plan du site dynamique avec toutes les annonces ;</li>
+  <li>aperçu riche quand on partage le lien d'une annonce.</li>
+  </ul></li>
+<li><span class="part">En partie</span> <b>Dictionnaires de traduction</b> : ils sont encore chargés dès l'ouverture du site, à cause de leur taille. À faire maintenant que les chantiers sont fusionnés.</li>
+</ul>
+
+<h3>E. Marketplace et parcours</h3>
+<ul>
+<li><span class="ok">Fait</span> <b>Nouveau menu</b> : Marketplace, Carte et Tableau de bord, plus Messages. Prospection, Project Hub, Mon secteur et Organismes utiles passent dans le menu « … ».</li>
+<li><span class="ok">Fait</span> <b>Accueil</b> : deux grandes portes, « Je vends » et « Je reprends ».</li>
+<li><span class="ok">Fait</span> <b>Une vraie page par annonce</b> (<code>/annonce/…</code>), légère, partageable et visible par Google. Le globe reste disponible.</li>
+<li><span class="ok">Fait</span> <b>Statuts « Sous offre » et « Vendue »</b> : le vendeur les choisit depuis son tableau de bord au lieu de supprimer l'annonce.</li>
+<li><span class="ok">Fait</span> <b>Annonces en pause</b> : le vendeur peut de nouveau ouvrir la sienne.</li>
+<li><span class="ok">Fait</span> <b>Marketplace plus rapide et plus juste</b> :
+  <ul>
+  <li>affichage progressif par 24 ;</li>
+  <li>plus de requêtes en double sur chaque carte ;</li>
+  <li>la pertinence passe avant le boost ;</li>
+  <li>le tri « rentabilité » est masqué quand il n'a pas de sens.</li>
+  </ul></li>
+<li><span class="ok">Fait</span> <b>Accès et fichiers</b> : cartes utilisables au clavier, photos effacées du stockage quand on les retire.</li>
+<li><span class="ok">Fait</span> <b>Messagerie</b> : derniers messages d'abord, plus de rechargement complet à chaque message.</li>
+<li><span class="part">En partie</span> <b>Messages et pages côté serveur</b> : la messagerie affiche les 1 000 derniers messages, sans bouton « plus anciens ». La marketplace découpe l'affichage, mais pas encore les requêtes côté serveur.</li>
+<li><span class="no">Laissé exprès</span> <b>Quota commun</b> : une recherche de repreneur compte toujours dans la limite de publications, pour que la formule gratuite reste simple. Le message l'explique.</li>
+</ul>
+
+<h3>F. E-mails et administration</h3>
+<ul>
+<li><span class="ok">Fait</span> <b>Vérification d'identité</b> : le lien de décision est lié au document déposé et valable 3 jours, et la pièce d'identité n'est plus jointe à l'e-mail.</li>
+<li><span class="ok">Fait</span> <b>Administrateurs</b> : un code à 6 chiffres est obligatoire, avec une application d'authentification.</li>
+<li><span class="ok">Fait</span> <b>Plus d'e-mails en boucle</b> : messages, demandes de mise en relation et formulaire de contact sont limités.</li>
+<li><span class="ok">Fait</span> <b>Désinscription</b> : en un clic dans tous les e-mails, avec une liste d'opposition globale pour la prospection.</li>
+<li><span class="ok">Fait</span> <b>Alertes pour toi</b> : signalements, messages de contact, projets à vérifier, e-mails qui n'ont pas pu partir.</li>
+<li><span class="ok">Fait</span> <b>Signalements</b> : on peut signaler un membre, un message ou un projet, et les signalements sont archivés au lieu d'être supprimés.</li>
+</ul>
+
+<div class="pb"></div>
+<h2>3. Captures d'écran (site local, ordinateur)</h2>
+<figure><img src="captures/accueil.png"><figcaption>Accueil : nouveau menu (Marketplace, Carte, Tableau de bord, puis « … »), et les deux portes « Je vends » et « Je reprends ».</figcaption></figure>
+<figure><img src="captures/page-annonce.png"><figcaption>La nouvelle page d'une annonce (<code>/annonce/…</code>) : partager, voir sur la carte, favori. Le chiffre d'affaires et l'EBE restent confidentiels pour un visiteur.</figcaption></figure>
+<figure><img src="captures/marketplace.png"><figcaption>Marketplace. Il n'y a que 2 annonces en ligne aujourd'hui, ce qui reste le vrai sujet pour la suite.</figcaption></figure>
+<figure><img src="captures/formules.png"><figcaption>Formules : Globi à 60 questions par jour en Pro et 120 en Business. La formule gratuite dit maintenant que la description est masquée elle aussi.</figcaption></figure>
+<figure><img src="captures/mentions-legales.png"><figcaption>Mentions légales : « société en cours d'immatriculation », sans aucune fausse information.</figcaption></figure>
+<figure><img src="captures/confidentialite.png"><figcaption>Politique de confidentialité réécrite.</figcaption></figure>
+<figure><img src="captures/organismes-utiles.png"><figcaption>L'ancienne page « Partenaires », devenue « Organismes utiles », sans partenariat sous-entendu.</figcaption></figure>
+<p class="sub">Les captures sont prises sur ordinateur, sans être connecté. J'ai aussi parcouru l'accueil, la marketplace, une annonce, les mentions légales et les formules dans la vue vivante d'Orbit en format téléphone (440 px), sans erreur dans la page. Les écrans réservés aux membres connectés (Réglages « Mes données », tableau de bord avec les statuts de vente, administration avec le code à 6 chiffres) n'ont pas pu être photographiés sans compte connecté.</p>
+
+<div class="pb"></div>
+<h2>4. Ce qui n'est pas fait, ou pas fini</h2>
+<ul>
+<li><b>Affichage mot à mot de Globi</b> : pas fait (voir C).</li>
+<li><b>Dictionnaires de traduction</b> : encore chargés dès l'ouverture du site (voir D).</li>
+<li><b>TypeScript strict et gros fichiers</b> : TypeScript n'est pas en mode strict. Globe, ListingForm et Profile font encore plus de 900 lignes. Seule la fiche d'annonce a été découpée.</li>
+<li><b>Qualité du code (lint)</b> : 124 erreurs, surtout des types « any », et 14 avertissements de dépendances React restent dans des fichiers modifiés par plusieurs chantiers. Il faut une passe dédiée.</li>
+<li><b>Photos d'annonces effacées par la base</b> (annonces expirées, suppressions par l'administration) : elles sont mises en file d'attente (SQL 51), mais la fonction serveur qui les efface n'est pas encore écrite.</li>
+<li><b>Anciennes règles d'administration</b> : certaines vérifient encore le statut d'administrateur sans exiger le code à 6 chiffres. Les nouvelles l'exigent.</li>
+<li><b>Tests de bout en bout</b> (parcours complet dans un navigateur) : pas faits, car ils demandent une base de test séparée.</li>
+<li><b>Fichier <code>SCHEMA.md</code></b> : il date de juillet. Il ne peut être régénéré qu'à partir de la base en ligne.</li>
+<li><b>Accueil</b> :
+  <ul>
+  <li>deux dessins font encore penser à une « certification » et à des « analyses avancées », sans texte trompeur ;</li>
+  <li>la phrase « Des annonces avec de vrais chiffres » pourrait être adoucie.</li>
+  </ul></li>
+<li><b>Bandeau « -15 % jusqu'au 15 octobre 2026 »</b> : il est réglé par toi dans l'administration et toujours affiché, alors que la date est passée et qu'aucune remise n'est appliquée au paiement. À retirer dans Administration > Annonce du site.</li>
+</ul>
+
+<h2>5. Ce qu'il te reste à faire, dans l'ordre</h2>
+<div class="box warn"><b>Important :</b> la base, les fonctions serveur et le site dépendent les uns des autres. Suis cet ordre. Je peux faire avec toi chaque étape technique : il te suffit de valider dans Orbit.</div>
+<ol>
+<li><b>Créer les secrets</b> dans Supabase (fonctions serveur) :
+  <ul>
+  <li><code>KYC_LINK_SECRET</code> et <code>EMAIL_LINK_SECRET</code> : deux textes aléatoires de 32 caractères ou plus ;</li>
+  <li><code>KYC_ALERT_TO</code> et <code>ADMIN_ALERT_TO</code> : ton adresse personnelle ;</li>
+  <li><code>PROSPECT_FROM</code> : par exemple <code>prospection@prospection.globly.fr</code>.</li>
+  </ul></li>
+<li><b>Dans GitHub</b> : créer le secret <code>SENTRY_DSN</code> (après avoir créé un projet Sentry).</li>
+<li><b>Dans Cloudflare Pages</b>, projet globly : ajouter la variable <code>SUPABASE_ANON_KEY</code>. Elle sert aux aperçus de partage et au plan du site.</li>
+<li><b>Dans Stripe</b>, Webhooks : ajouter les événements <code>charge.refunded</code>, <code>charge.dispute.created</code> et <code>charge.dispute.closed</code>.</li>
+<li><b>Dans Supabase Auth</b> : vérifier que la double authentification par application (TOTP) est activée.</li>
+<li><b>Mettre le site en ligne</b> : je pousse sur GitHub, la vérification passe, puis globly.fr est mis à jour.</li>
+<li><b>Déployer les fonctions serveur</b>, nouvelles et modifiées (une vingtaine, liste dans <code>supabase/migrations_revue/README.md</code>). <code>email-unsubscribe</code>, <code>stripe-webhook</code> et <code>reconcile-stripe</code> se déploient sans vérification de connexion.</li>
+<li><b>Sur globly.fr/admin</b> : enregistrer ton application d'authentification. Le code QR s'affiche à la première visite.</li>
+<li><b>Appliquer les fichiers SQL</b> de <code>supabase/migrations_revue/</code>, dans l'ordre des numéros : 10 → 14, puis 20 → 23, puis 30, puis 50 → 51. Je te les montre un par un dans Orbit pour accord.
+  <ul>
+  <li>Le 10 exige le code à 6 chiffres pour l'administration : fais l'étape 8 avant.</li>
+  <li>Avant le 14 (suppression de compte), relis-le, puis fais un essai sur un compte de test.</li>
+  </ul></li>
+<li><b>DNS et e-mails</b> : ajouter le domaine <code>prospection.globly.fr</code> dans Resend, avec ses enregistrements DNS (marche à suivre dans <code>docs/dns-globly.md</code>).</li>
+<li><b>Google Search Console</b> : déclarer <code>https://globly.fr/sitemap.xml</code>.</li>
+<li><b>Une fois la société créée</b> : compléter les mentions légales (forme, capital, SIREN, siège, téléphone, directeur de publication), confirmer l'adresse de Supabase, et décider si les prix affichés sont HT ou TTC.</li>
+<li><b>Paiement réel</b> : passer Stripe en mode réel (clés live), puis faire un premier vrai paiement pour vérifier le formulaire avec les nouvelles règles de sécurité.</li>
+</ol>
+
+<h2>6. Mon avis maintenant</h2>
+<p>Globly a fait un vrai saut, et le site est maintenant honnête : plus de fausse société, plus de promesses de données certifiées ou de chiffrement de bout en bout. Les paiements sont fiables et testés, Globi est rentable, et une mise en ligne ne peut plus partir sans tests. Google pourra enfin voir les annonces, chacune avec sa page.</p>
+<p>Ce qui manque n'est plus le code. Il manque les réglages à faire de ton côté (partie 5), l'immatriculation de la société, et surtout <b>des annonces</b> : il y en a 2 en ligne aujourd'hui. La prochaine priorité est de remplir la marketplace : experts-comptables, CCI, cédants autour de toi, mise en avant offerte aux premiers vendeurs.</p>
+
+</body>
+</html>
