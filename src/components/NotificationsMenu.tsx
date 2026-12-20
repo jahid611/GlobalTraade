@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '@/lib/markets';
 import { timeAgo } from '@/lib/relativeTime';
+import { useLatest } from '@/hooks/use-latest';
 
 interface NotificationProfile {
   id: string;
@@ -47,14 +48,22 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
   const fetchingRef = useRef(false);
   const channelRef = useRef<any>(null);
 
+  // L'abonnement temps réel ne se refait que si le membre change ; les
+  // fonctions de chargement, recréées à chaque rendu, sont lues à jour.
+  const userId = user?.id;
+  const live = useLatest({
+    fetchNotifications: () => fetchNotifications(),
+    loadDismissedKeys: () => loadDismissedKeys(),
+  });
+
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     
-    if (notifCache.lastUser !== user.id) {
+    if (notifCache.lastUser !== userId) {
       notifCache.notifications = [];
       notifCache.unreadCount = 0;
       notifCache.hasLoaded = false;
-      notifCache.lastUser = user.id;
+      notifCache.lastUser = userId;
       notifCache.dismissedKeys = new Set();
     } else if (notifCache.hasLoaded) {
       setNotifications(notifCache.notifications);
@@ -62,7 +71,7 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
     }
 
     // Load dismissed keys from DB on mount
-    loadDismissedKeys().then(() => fetchNotifications());
+    live.current.loadDismissedKeys().then(() => live.current.fetchNotifications());
 
     // Cleanup previous channel
     if (channelRef.current) {
@@ -70,17 +79,17 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
     }
 
     const channel = supabase
-      .channel(`notifications_${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'connections', filter: `recipient_id=eq.${user.id}` }, () => fetchNotifications())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connections', filter: `recipient_id=eq.${user.id}` }, () => fetchNotifications())
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connections', filter: `requester_id=eq.${user.id}` }, () => fetchNotifications())
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` }, (payload) => {
+      .channel(`notifications_${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'connections', filter: `recipient_id=eq.${userId}` }, () => live.current.fetchNotifications())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connections', filter: `recipient_id=eq.${userId}` }, () => live.current.fetchNotifications())
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'connections', filter: `requester_id=eq.${userId}` }, () => live.current.fetchNotifications())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}` }, (payload) => {
         const msg = payload.new as { type?: string; metadata?: any };
-        if (msg?.type === 'offer') fetchNotifications();
+        if (msg?.type === 'offer') live.current.fetchNotifications();
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${user.id}` }, (payload) => {
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${userId}` }, (payload) => {
         const msg = payload.new as { type?: string; metadata?: any };
-        if (msg?.type === 'offer' && msg?.metadata?.status !== 'pending') fetchNotifications();
+        if (msg?.type === 'offer' && msg?.metadata?.status !== 'pending') live.current.fetchNotifications();
       })
       .subscribe();
 
@@ -92,7 +101,7 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
         channelRef.current = null;
       }
     };
-  }, [user?.id]);
+  }, [userId, live]);
 
   // Repli tant que la table `dismissed_notifications` n'existe pas : les clés
   // masquées vivent dans user_metadata.
@@ -263,7 +272,7 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
     } finally {
       fetchingRef.current = false;
     }
-  }, [user?.id]);
+  }, [user, t, i18n.language]);
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);

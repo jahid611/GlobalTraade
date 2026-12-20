@@ -580,7 +580,6 @@ function EarthDetail() {
       all.forEach(dispose);
       all.clear();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useFrame((state) => {

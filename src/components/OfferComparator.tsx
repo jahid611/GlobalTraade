@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { useLatest } from '@/hooks/use-latest';
 import { supabase } from '@/integrations/supabase/client';
 import { motion } from 'framer-motion';
 import { Trophy, DollarSign, Clock, ShieldCheck, TrendingUp, ChevronDown, ChevronUp, Handshake, Star } from '@/components/icons';
@@ -38,9 +39,11 @@ export function OfferComparator({ listingId, listingPrice, sellerId }: OfferComp
   const [isExpanded, setIsExpanded] = useState(false);
   const { t, i18n } = useTranslation();
 
+  // Rechargé quand l'annonce change ; la fonction (recréée à chaque rendu) est lue à jour.
+  const fetchOffersRef = useLatest(() => fetchOffers());
   useEffect(() => {
-    fetchOffers();
-  }, [listingId]);
+    fetchOffersRef.current();
+  }, [listingId, fetchOffersRef]);
 
   const fetchOffers = async () => {
     const { data: msgs } = await supabase

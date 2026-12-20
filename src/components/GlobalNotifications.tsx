@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useLatest } from '@/hooks/use-latest';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
@@ -60,8 +61,13 @@ export function GlobalNotifications() {
   const { t, i18n } = useTranslation();
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
+  // Le canal temps réel ne se refait que si le membre change ; la langue,
+  // les textes et le profil sont lus à jour au moment de chaque alerte.
+  const userId = user?.id;
+  const live = useLatest({ t, language: i18n.language, user });
+
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
         channelRef.current = null;
@@ -75,11 +81,12 @@ export function GlobalNotifications() {
       }
 
       const channel = supabase
-        .channel(`global_messages_${user.id}`)
+        .channel(`global_messages_${userId}`)
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` },
+          { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${userId}` },
           async (payload) => {
+            const { t, language } = live.current;
             if (window.location.pathname === '/messages') return;
             const newMessage = payload.new as Record<string, unknown>;
             const { data: senderData } = await supabase.from('safe_profiles').select('full_name').eq('id', newMessage.sender_id as string).single();
@@ -88,7 +95,7 @@ export function GlobalNotifications() {
             if (newMessage.type === 'offer') {
               const meta = newMessage.metadata as Record<string, unknown> | null;
               const amount = (meta?.amount as number) || 0;
-              const formatted = formatMoney(amount, i18n.language);
+              const formatted = formatMoney(amount, language);
               toast.success(`🤝 ${t('notif.toast_offer_received')}`, {
                 description: `${senderName} - ${formatted}`,
                 action: { label: t('notif.reply'), onClick: () => navigate('/messages') },
@@ -106,8 +113,9 @@ export function GlobalNotifications() {
         )
         .on(
           'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${user.id}` },
+          { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${userId}` },
           async (payload) => {
+            const { t, language } = live.current;
             if (window.location.pathname === '/messages') return;
             const msg = payload.new as Record<string, unknown>;
             if (msg?.type !== 'offer') return;
@@ -135,11 +143,12 @@ export function GlobalNotifications() {
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'listings' },
           async (payload) => {
+            const { t, language } = live.current;
             const newListing = payload.new as Record<string, unknown>;
             // Don't alert for own listings
-            if (newListing.owner_id === user.id) return;
+            if (newListing.owner_id === userId) return;
 
-            const meta = user.user_metadata || {};
+            const meta = live.current.user?.user_metadata || {};
             const sectors = (meta.target_sectors as string) || '';
             const geo = (meta.target_geo as string) || '';
             const budget = (meta.target_budget as string) || '';
@@ -151,7 +160,7 @@ export function GlobalNotifications() {
             );
 
             if (score >= 92) {
-              const fmt = { format: (v: number) => formatMoney(v, i18n.language) };
+              const fmt = { format: (v: number) => formatMoney(v, language) };
               toast.success(`🏆 ${t('notif.gold_match', 'Opportunité Or - {{score}}% Match', { score })}`, {
                 description: `${newListing.name || t('notif.new_listing', 'Nouvelle annonce')} • ${fmt.format(newListing.price as number || 0)}`,
                 // AppMap n'ouvre une fiche que sur ?focus=<id>
@@ -180,7 +189,7 @@ export function GlobalNotifications() {
         channelRef.current = null;
       }
     };
-  }, [user?.id, navigate]);
+  }, [userId, navigate, live]);
 
   return null;
 }
