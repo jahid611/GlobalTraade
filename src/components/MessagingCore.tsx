@@ -16,6 +16,11 @@ import type { ChatMessage, Conversation, OfferMetadata } from '@/types/domain';
 import { OFFER_MIN_PCT, OFFER_MAX_PCT, isPurchaseOfferMessage } from '@/lib/offers';
 import { formatMoney } from '@/lib/markets';
 
+/** Messages chargés d'un coup (les plus récents). */
+const MESSAGE_LIMIT = 1000;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type RawMessage = Record<string, any> & { id: string; content: string; created_at: string; sender_id: string; receiver_id: string; listing_id?: string | null; project_id?: string | null };
+
 interface MessagingCoreProps {
   variant?: 'full' | 'sidebar';
   onClose?: () => void;
@@ -67,10 +72,32 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
   useEffect(() => {
     if (user) {
       fetchAllData();
-      const channel = supabase.channel('messaging-changes')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => refreshSoon())
+      // Temps réel : seulement les messages du membre (envoyés ou reçus), appliqués
+      // un à un à la liste déjà chargée, sans tout relire. (Une suppression ne se
+      // filtre pas côté Supabase : on retire simplement le message s'il est connu.)
+      const apply = (payload: { eventType: string; new: Record<string, unknown>; old: Record<string, unknown> }) => {
+        if (payload.eventType === 'DELETE') {
+          const id = payload.old?.id as string | undefined;
+          if (!id || !rawMessages.current.has(String(id))) return;
+          rawMessages.current.delete(String(id));
+        } else if (payload.new?.id) {
+          const prev = rawMessages.current.get(String(payload.new.id));
+          rawMessages.current.set(String(payload.new.id), { ...(prev || {}), ...payload.new } as RawMessage);
+        }
+        rebuildSoon();
+      };
+      const channel = supabase.channel(`messaging-${user.id}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` }, apply)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` }, apply)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `sender_id=eq.${user.id}` }, apply)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender_id=eq.${user.id}` }, apply)
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, apply)
         .subscribe();
-      return () => { supabase.removeChannel(channel); if (refreshTimer.current) clearTimeout(refreshTimer.current); };
+      return () => {
+        supabase.removeChannel(channel);
+        if (refreshTimer.current) clearTimeout(refreshTimer.current);
+        if (rebuildTimer.current) clearTimeout(rebuildTimer.current);
+      };
     }
   }, [user]);
 
@@ -134,19 +161,43 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
   const confirmSent = (tempId: string, saved: ChatMessage | null) => {
     if (saved) {
       setAllMessages(prev => prev.map(m => (m.id === tempId ? { ...m, ...saved, client_key: tempId } : m)));
+      // le message enregistré rejoint les messages connus : pas besoin de tout relire
+      rawMessages.current.set(String(saved.id), saved as unknown as RawMessage);
+      rebuildSoon();
+      return;
     }
     refreshSoon();
   };
 
+  // Les messages bruts (par identifiant) et les fiches déjà lues (membres,
+  // annonces, projets) : un nouveau message ne relit que ce qui manque.
+  const rawMessages = useRef<Map<string, RawMessage>>(new Map());
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const lookups = useRef({ profiles: new Map<string, any>(), listings: new Map<string, any>(), projects: new Map<string, any>() });
+  const rebuildTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rebuildSoon = () => {
+    if (rebuildTimer.current) clearTimeout(rebuildTimer.current);
+    rebuildTimer.current = setTimeout(() => { rebuildTimer.current = null; void rebuild(); }, 150);
+  };
+
+  /**
+   * Relit les messages du membre : les MESSAGE_LIMIT plus récents (les plus
+   * anciens au-delà ne sont plus chargés d'un coup), du plus récent au plus
+   * ancien, puis remis dans l'ordre de lecture.
+   */
   const fetchAllData = async (showLoading = true) => {
     if (!user) return;
-    if (showLoading) setLoading(true);
+    if (showLoading) {
+      setLoading(true);
+      lookups.current = { profiles: new Map(), listings: new Map(), projects: new Map() };
+    }
 
     const { data: messages, error } = await supabase
       .from('messages')
       .select('*')
       .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .limit(MESSAGE_LIMIT);
 
     if (error) {
       console.error("Messaging Error:", error);
@@ -154,13 +205,28 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
       return;
     }
 
-    if (messages && messages.length > 0) {
-      const profileIds = Array.from(new Set(messages.flatMap(m => [m.sender_id, m.receiver_id])));
-      const listingIds = Array.from(new Set(messages.map(m => m.listing_id).filter(Boolean)));
-      const projectIds = Array.from(new Set(messages.map(m => m.project_id).filter(Boolean)));
+    rawMessages.current = new Map((messages || []).map((m) => [String(m.id), m as RawMessage]));
+    await rebuild();
+  };
+
+  /** Conversations et fil à partir des messages bruts connus. */
+  const rebuild = async () => {
+    if (!user) return;
+    const messages = Array.from(rawMessages.current.values())
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+    if (messages.length > 0) {
+      const { profiles, listings, projects } = lookups.current;
+      const missing = (ids: (string | null | undefined)[], known: Map<string, unknown>) =>
+        Array.from(new Set(ids.filter((id): id is string => !!id && !known.has(id))));
+      const profileIds = missing(messages.flatMap(m => [m.sender_id, m.receiver_id]), profiles);
+      const listingIds = missing(messages.map(m => m.listing_id), listings);
+      const projectIds = missing(messages.map(m => m.project_id), projects);
 
       const [profilesRes, listingsRes, projectsRes] = await Promise.all([
-        supabase.from('safe_profiles').select('*').in('id', profileIds),
+        profileIds.length > 0
+          ? supabase.from('safe_profiles').select('*').in('id', profileIds)
+          : Promise.resolve({ data: [] }),
         listingIds.length > 0
           ? supabase.from('listings_secure').select('*').in('id', listingIds)
           : Promise.resolve({ data: [] }),
@@ -168,10 +234,13 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
           ? supabase.from('projects_secure').select('*').in('id', projectIds)
           : Promise.resolve({ data: [] })
       ]);
+      (profilesRes.data || []).forEach((p) => profiles.set(p.id, p));
+      (listingsRes.data || []).forEach((l) => listings.set(l.id, l));
+      (projectsRes.data || []).forEach((p) => projects.set(p.id, p));
 
-      const profileMap = new Map(profilesRes.data?.map(p => [p.id, p]));
-      const listingMap = new Map(listingsRes.data?.map(l => [l.id, l]));
-      const projectMap = new Map(projectsRes.data?.map(p => [p.id, p]));
+      const profileMap = profiles;
+      const listingMap = listings;
+      const projectMap = projects;
 
       const convMap = new Map<string, Conversation>();
       const enrichedMessages = messages.map(msg => {
@@ -190,11 +259,11 @@ export function MessagingCore({ variant = 'full', onClose }: MessagingCoreProps)
             id: convId,
             listing_id: msg.listing_id,
             project_id: msg.project_id,
-            listing_name: project?.title || listing?.title || listing?.name || 'Discussion',
+            listing_name: project?.title || listing?.title || listing?.name || t('msg.discussion', 'Discussion'),
             listing_owner_id: project?.owner_id || listing?.owner_id,
             listing_price: listing?.price ?? null,
             other_user_id: otherUser.id,
-            contact_name: otherUser.full_name || 'Utilisateur',
+            contact_name: otherUser.full_name || t('msg.unknown_member', 'Membre'),
             contact_kyc: otherUser.kyc_status || 'not_started',
             avatar_url: otherUser.avatar_url,
             my_name: user.user_metadata?.full_name,
