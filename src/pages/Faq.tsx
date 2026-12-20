@@ -8,18 +8,15 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { SolarSystem } from '@/components/SolarSystem';
 
+const FAQ_COUNT = 8;
+
 export default function FAQ() {
   const { t } = useTranslation();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-  const faqs = [
-    { q: t('faq.q1'), a: t('faq.a1') },
-    { q: t('faq.q2'), a: t('faq.a2') },
-    { q: t('faq.q3'), a: t('faq.a3') },
-    { q: t('faq.q4'), a: t('faq.a4') },
-    { q: t('faq.q5'), a: t('faq.a5') },
-    { q: t('faq.q6'), a: t('faq.a6') },
-  ];
+  // Questions : clés faq.q<n> / faq.a<n>.
+  const faqs = Array.from({ length: FAQ_COUNT }, (_, i) => ({ q: t(`faq.q${i + 1}`), a: t(`faq.a${i + 1}`) }));
+
 
   return (
     <div className="min-h-screen bg-[#2b2a2f] text-white flex flex-col font-sans selection:bg-primary/30 relative overflow-x-hidden">
@@ -39,7 +36,7 @@ export default function FAQ() {
       <SolarSystem />
       <Navbar />
       
-      <main className="flex-grow pt-[15vh] pb-[10vh] px-6 max-w-4xl mx-auto w-full relative z-10">
+      <main className="flex-grow pt-[15vh] pb-[10vh] px-4 sm:px-6 max-w-4xl mx-auto w-full relative z-10">
         
         <div className="text-center mb-16">
           <motion.h1 
@@ -64,9 +61,9 @@ export default function FAQ() {
             <div key={index} className="liquid-glass border border-white/10 rounded-2xl overflow-hidden transition-colors hover:border-white/20">
               <button
                 onClick={() => setOpenIndex(openIndex === index ? null : index)}
-                className="w-full px-6 py-6 flex items-center justify-between text-left focus:outline-none"
+                className="w-full px-5 sm:px-6 py-5 sm:py-6 flex items-center justify-between text-left focus:outline-none"
               >
-                <span className="text-lg font-medium text-white/90 pr-8">{faq.q}</span>
+                <span className="text-base md:text-lg font-medium text-white/90 pr-4 sm:pr-8">{faq.q}</span>
                 <motion.div
                   animate={{ rotate: openIndex === index ? 180 : 0 }}
                   transition={{ duration: 0.3 }}
@@ -83,7 +80,7 @@ export default function FAQ() {
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.3, ease: "easeInOut" }}
                   >
-                    <div className="px-6 pb-6 pt-0 text-white/60 font-light leading-relaxed">
+                    <div className="px-5 sm:px-6 pb-6 pt-0 text-white/60 font-light leading-relaxed whitespace-pre-line">
                       {faq.a}
                     </div>
                   </motion.div>
