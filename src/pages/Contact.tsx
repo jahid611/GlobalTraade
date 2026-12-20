@@ -102,7 +102,14 @@ export default function Contact() {
         message: form.message.trim(),
         user_id: user?.id ?? null,
       });
-      if (error) throw error;
+      if (error) {
+        // limite anti-abus de la base (messages par heure et par adresse)
+        if (error.hint === 'rate_limited' || /rate_limited/.test(error.message || '')) {
+          setSubmitError(t('contact.err_rate_limited') as string);
+          return;
+        }
+        throw error;
+      }
       setForm((f) => ({ ...f, subject: '', message: '' }));
       setIsSubmitted(true);
     } catch {
