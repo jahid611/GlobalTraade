@@ -41,7 +41,7 @@ export const pages: Record<string, string> = {
   "pay.pro_desc": "Para necessidades regulares: acesso completo e CRM.",
   "pay.plan_business": "Business",
   "pay.business_cta": "Passar a Business",
-  "pay.business_desc": "Tudo ilimitado, com a prospeção dirigida por código APE.",
+  "pay.business_desc": "Anúncios e conversas ilimitados, com a prospeção dirigida por código APE.",
   "pay.row_listings": "Anúncios de venda",
   "pay.row_sheets": "Fichas dos anúncios",
   "pay.row_contacts": "Contacto",

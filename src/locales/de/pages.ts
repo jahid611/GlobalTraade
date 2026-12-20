@@ -40,7 +40,7 @@ export const pages: Record<string, string> = {
   "pay.pro_desc": "Für regelmäßigen Bedarf: voller Zugang und CRM.",
   "pay.plan_business": "Business",
   "pay.business_cta": "Zu Business wechseln",
-  "pay.business_desc": "Alles unbegrenzt, mit gezielter Akquise nach APE-Code.",
+  "pay.business_desc": "Unbegrenzt Inserate und Unterhaltungen, mit gezielter Akquise nach APE-Code.",
   "pay.row_listings": "Verkaufsinserate",
   "pay.row_sheets": "Inseratsdetails",
   "pay.row_contacts": "Kontaktaufnahme",

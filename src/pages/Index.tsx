@@ -206,8 +206,8 @@ export default function Index() {
             viewport={{ once: true }}
             className="text-4xl md:text-5xl font-light text-white mb-6 tracking-tight leading-tight"
           >
-            Découvrez le globe, <br />
-            <span className="font-medium text-blue-600 dark:text-primary">lancez-vous sur le globe</span>
+            {t('index.launch.title')} <br />
+            <span className="font-medium text-blue-600 dark:text-primary">{t('index.launch.title_highlight')}</span>
           </motion.h2>
           <motion.p 
             initial={{ opacity: 0, x: -30 }} 
@@ -216,7 +216,7 @@ export default function Index() {
             transition={{ delay: 0.1 }}
             className="text-white/60 font-light text-lg leading-relaxed max-w-lg mx-auto md:mx-0"
           >
-            Propulsez vos affaires vers de nouveaux sommets. La plateforme Globly accélère vos transactions de bout en bout grâce à un environnement ultra-sécurisé.
+            {t('index.launch.desc')}
           </motion.p>
         </div>
         

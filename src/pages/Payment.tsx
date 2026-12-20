@@ -112,7 +112,7 @@ export default function Payment() {
       ] as Feature[],
       highlight: true, cta: t('pay.pro_cta', 'Passer Pro'), color: 'text-primary', visual: 'pro' },
     { id: 'business' as PlanType, name: t('pay.plan_business', 'Business'), icon: Building2, price: String(PLAN_PRICES.business), period: t('pay.per_month', '/ mois'),
-      description: t('pay.business_desc', 'Tout illimité, avec la prospection ciblée par code APE.'),
+      description: t('pay.business_desc', 'Annonces et conversations illimitées, avec la prospection ciblée par code APE.'),
       features: [
         { label: row('listings'), value: t('pay.business_v_listings'), included: true },
         { label: row('sheets'), value: t('pay.pro_v_sheets'), included: true },
