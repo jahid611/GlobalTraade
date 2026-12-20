@@ -527,7 +527,7 @@ export const core: Record<string, string> = {
   "contact.address_title": "Sede legale",
   "contact.address": "123 Avenue des Affaires, Quartier Tech, 75001 Parigi, Francia",
   "contact.email_title": "Contatto diretto",
-  "contact.email": "contact@Globly.app",
+  "contact.email": "contact@globly.fr",
   "contact.hours_title": "Orari di apertura",
   "contact.hours": "Lunedì - Venerdì, 09:00 - 18:00 (CET)",
   "back": "Indietro",

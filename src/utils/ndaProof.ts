@@ -28,7 +28,7 @@ export interface NdaProofParams {
   lang: string;
 }
 
-const CONTACT = 'contact@globly.com';
+const CONTACT = 'contact@globly.fr';
 
 /** Le texte de l'accord vient de l'application : aucun tiret long dans le document. */
 const noLongDash = (text: string) => text.replace(/[\u2013\u2014]/g, '-');

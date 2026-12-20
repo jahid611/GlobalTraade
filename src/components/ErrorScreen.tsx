@@ -35,7 +35,7 @@ export const ERROR_IMAGES: Record<ErrorKind, string> = {
   'annonce-introuvable': '/erreurs/annonce-introuvable.webp',
 };
 
-const CONTACT = 'contact@globly.com';
+const CONTACT = 'contact@globly.fr';
 
 interface ErrorScreenProps {
   kind: ErrorKind;
