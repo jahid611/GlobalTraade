@@ -129,7 +129,7 @@ serve(async (req) => {
     let isAdmin = false;
     {
       const { data: prof, error: profErr } = await admin.from("profiles")
-        .select("stripe_customer_id, stripe_subscription_id, plan_type, is_admin").eq("id", user.id).single();
+        .select("stripe_customer_id, stripe_subscription_id, plan_type, is_admin").eq("id", user.id).maybeSingle();
       if (profErr) throw new Error(`profil: ${profErr.message}`);
       customerId = prof?.stripe_customer_id || undefined;
       currentPlan = prof?.plan_type || "free";
