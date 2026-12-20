@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SiteBanners } from '@/components/SiteBanners';
 import { ScrollMemory } from '@/components/ScrollMemory';
+import { RouteMeta } from '@/components/RouteMeta';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -86,6 +87,8 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
           <TooltipProvider>
               <BrowserRouter>
                 <ScrollMemory />
+                {/* Titre et description de chaque page (référencement) */}
+                <RouteMeta />
                 {/* Bandeaux, notifications et assistant : masqués pendant un écran d'erreur (voir globals.css) */}
                 <div data-app-extras className="contents">
                   <SiteBanners />

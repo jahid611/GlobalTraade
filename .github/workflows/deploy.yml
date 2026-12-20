@@ -30,8 +30,6 @@ jobs:
       # n'existe pas dans le dépôt (Settings → Secrets and variables → Actions).
       VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
       VITE_RELEASE: ${{ github.sha }}
-      # Adresse publique, utilisée pour le plan du site (sitemap.xml).
-      SITE_URL: https://globly.fr
     steps:
       - uses: actions/checkout@v4
 
