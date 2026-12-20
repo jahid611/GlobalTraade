@@ -1,14 +1,21 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { EMAIL_REPLY_TO, SITE_URL, sendEmail } from "../_shared/email.ts";
-import { kycReviewParams } from "../_shared/kycLink.ts";
+import { KYC_LINK_DAYS, currentKycDocument, kycReviewParams } from "../_shared/kycLink.ts";
+import { kycAlertTo } from "../_shared/adminAlert.ts";
 
 // Prévient l'équipe Globly qu'un membre vient d'envoyer sa pièce d'identité.
-// Appelée par la page Profil juste après l'envoi (jeton du membre). Le mail
-// contient le document en pièce jointe et un bouton vers une page du site où
-// l'on valide ou refuse en un clic, sans se connecter (lien signé, 14 jours).
+// Appelée par la page Profil juste après l'envoi (jeton du membre).
 //
-// Destinataire : KYC_ALERT_TO, sinon l'adresse de contact (EMAIL_REPLY_TO).
+// Le document n'est JAMAIS joint au mail : il reste dans le stockage privé.
+// Le mail contient un bouton vers une page du site où l'on voit le document
+// (adresse signée de 10 minutes) et où l'on valide ou refuse en un clic.
+// Ce lien est signé avec KYC_LINK_SECRET, lié au document déposé et valable
+// 3 jours (voir ../_shared/kycLink.ts).
+//
+// Destinataire : KYC_ALERT_TO (à défaut ADMIN_ALERT_TO). Sans adresse dédiée
+// ou sans KYC_LINK_SECRET, le mail part à l'adresse de contact SANS lien de
+// décision : on passe alors par l'écran d'administration (double vérification).
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -16,14 +23,6 @@ const cors = {
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-
-const EXTS: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", pdf: "application/pdf" };
-
-function toBase64(bytes: Uint8Array): string {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -39,32 +38,30 @@ serve(async (req) => {
     // seulement pour une demande réellement en attente : pas de mail à volonté
     if (!p || p.kyc_status !== "pending") return json({ ok: false, reason: "not_pending" });
 
-    // un seul mail par demande et par heure, même si la page appelle plusieurs fois
-    const { data: recent } = await db.from("kyc_alerts").select("sent_at").eq("user_id", user.id).maybeSingle();
-    if (recent && Date.now() - new Date(recent.sent_at).getTime() < 3600_000) return json({ ok: true, skipped: true });
+    const doc = await currentKycDocument(db, user.id);
+    if (!doc) return json({ ok: false, reason: "no_document" });
 
-    let attachment: { filename: string; content: string; contentType: string } | undefined;
-    for (const ext of Object.keys(EXTS)) {
-      const { data: file } = await db.storage.from("documents").download(`kyc/${user.id}/document.${ext}`);
-      if (file) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        // Resend accepte 40 Mo ; la page limite déjà l'envoi à 10 Mo
-        attachment = { filename: `identite-${(p.full_name || "membre").replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.${ext}`, content: toBase64(bytes), contentType: EXTS[ext] };
-        break;
-      }
+    // Un mail par document déposé ; et jamais plus d'un mail toutes les
+    // 10 minutes pour un même membre, même s'il redépose en boucle.
+    const { data: recent } = await db.from("kyc_alerts").select("sent_at, doc_stamp").eq("user_id", user.id).maybeSingle();
+    if (recent) {
+      if (recent.doc_stamp === doc.stamp) return json({ ok: true, skipped: "already_sent" });
+      if (Date.now() - new Date(recent.sent_at).getTime() < 10 * 60_000) return json({ ok: true, skipped: "too_soon" });
     }
 
-    const reviewUrl = `${SITE_URL}/verification-identite?${await kycReviewParams(user.id)}`;
+    const dedicated = kycAlertTo();
+    const params = dedicated ? await kycReviewParams(user.id, doc.stamp) : null;
+    const reviewUrl = params ? `${SITE_URL}/verification-identite?${params}` : null;
+    const adminUrl = `${SITE_URL}/admin?section=kyc`;
     const name = p.full_name || "Membre sans nom";
-    const to = Deno.env.get("KYC_ALERT_TO") || EMAIL_REPLY_TO;
 
     const res = await sendEmail({
-      to,
+      to: dedicated || EMAIL_REPLY_TO,
       subject: `Identité à vérifier : ${name}`,
       tag: "kyc_alert",
-      attachments: attachment ? [attachment] : undefined,
+      lang: "fr",
       content: {
-        preheader: `${name} a envoyé sa pièce d'identité. Validez ou refusez en un clic.`,
+        preheader: `${name} a envoyé sa pièce d'identité.`,
         eyebrow: "Vérification d'identité",
         title: "Une pièce d'identité à contrôler",
         mascot: "loupe",
@@ -75,20 +72,24 @@ serve(async (req) => {
             ...(p.company_name ? [{ label: "Entreprise", value: p.company_name }] : []),
             { label: "Inscrit le", value: new Date(p.created_at).toLocaleDateString("fr-FR") },
           ] },
-          { type: "text", text: attachment
-            ? "Le document est **en pièce jointe**. Vérifiez que le nom correspond au profil et que la photo est lisible."
-            : "Le document n'a pas pu être joint : ouvrez la page de décision pour le voir." },
+          { type: "text", text: "Le document n'est pas joint à ce mail : il reste dans l'espace privé de Globly. Ouvrez-le depuis le bouton ci-dessous, vérifiez que le nom correspond au profil et que la photo est lisible." },
         ],
-        cta: { label: "Valider ou refuser", url: reviewUrl },
-        secondary: { label: "Ouvrir l'administration", url: `${SITE_URL}/admin?section=kyc` },
-        reassurance: "Le lien est personnel et valable 14 jours. Ne le transférez pas.",
+        cta: { label: reviewUrl ? "Voir le document et décider" : "Ouvrir l'administration", url: reviewUrl || adminUrl },
+        secondary: reviewUrl ? { label: "Ouvrir l'administration", url: adminUrl } : undefined,
+        reassurance: reviewUrl
+          ? `Le lien est personnel, vaut pour ce document seulement et expire dans ${KYC_LINK_DAYS} jours. Ne le transférez pas.`
+          : "Pour décider, connectez-vous à l'administration (double vérification).",
       },
     });
     if (!res.ok) return json({ ok: false, error: res.error }, 502);
 
-    await db.from("kyc_alerts").upsert({ user_id: user.id, sent_at: new Date().toISOString() });
+    const row = { user_id: user.id, sent_at: new Date().toISOString(), doc_stamp: doc.stamp };
+    const { error: upsertError } = await db.from("kyc_alerts").upsert(row);
+    // base pas encore à jour (colonne doc_stamp absente) : on garde au moins la date
+    if (upsertError) await db.from("kyc_alerts").upsert({ user_id: row.user_id, sent_at: row.sent_at });
     return json({ ok: true });
   } catch (e) {
-    return json({ error: e instanceof Error ? e.message : "Erreur" }, 500);
+    console.error("[kyc-alert]", e);
+    return json({ error: "Erreur" }, 500);
   }
 });
