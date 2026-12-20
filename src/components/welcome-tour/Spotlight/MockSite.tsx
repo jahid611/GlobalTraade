@@ -25,7 +25,7 @@ const NAV = [
   { id: 'radar', label: 'Prospection', icon: Crosshair },
   { id: 'projets', label: 'Projets', icon: Handshake },
   { id: undefined, label: 'Secteur', icon: UsersThree, desktopOnly: true },
-  { id: undefined, label: 'Partenaires', icon: Briefcase, desktopOnly: true },
+  { id: undefined, label: 'Organismes utiles', icon: Briefcase, desktopOnly: true },
   { id: 'carte', label: 'Carte', icon: Globe },
   { id: undefined, label: 'Tableau de bord', icon: SquaresFour, active: true },
 ];

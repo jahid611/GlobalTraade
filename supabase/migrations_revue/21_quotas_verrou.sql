@@ -148,7 +148,7 @@ BEGIN
   -- La ligne en cours n'est pas encore comptée (INSERT) ou est encore dans son
   -- ancien état, non compté (remise en ligne).
   SELECT
-    (SELECT count(*) FROM public.listings   l WHERE l.owner_id = me AND l.status <> 'inactive')
+    (SELECT count(*) FROM public.listings   l WHERE l.owner_id = me AND l.status NOT IN ('inactive', 'sold'))
   + (SELECT count(*) FROM public.projects   p WHERE p.owner_id = me)
   + (SELECT count(*) FROM public.search_ads s WHERE s.owner_id = me AND s.status = 'active')
   INTO used;

@@ -5,6 +5,7 @@
 // les liens reçus. Son contenu est celui de la fiche de la carte
 // (src/components/listing/ListingDetails.tsx) ; la carte reste à un clic.
 
+import { applyPageMeta } from '@/lib/seo';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -82,7 +83,14 @@ export default function ListingPage() {
     if (!listing) return;
     const previous = document.title;
     const sector = t(`industry.${listing.industry}`, { defaultValue: listing.industry || '' }) as string;
-    document.title = [listing.name, sector, 'Globly'].filter(Boolean).join(' · ');
+    // Titre, adresse canonique et aperçu de partage (la fonction Cloudflare fait de même pour les robots).
+    applyPageMeta({
+      title: [listing.name, sector, 'Globly'].filter(Boolean).join(' · '),
+      description: [sector, listing.city].filter(Boolean).join(' · ') || undefined,
+      path: `/annonce/${listing.id}`,
+      index: listing.status !== 'inactive',
+      image: listing.image_urls?.[0],
+    });
     return () => { document.title = previous; };
   }, [listing, t, i18n.language]);
 
