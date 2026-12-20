@@ -23,6 +23,7 @@ import type { DrawerTab } from "./CrmDashboard";
 import { ActivityTimeline } from "./ActivityTimeline";
 import { TaskList } from "./TaskList";
 import { EmailComposer } from "./EmailComposer";
+import { formatHeadcount } from "@/services/sireneService";
 
 interface ProspectDrawerProps {
   prospect: Prospect;
@@ -399,7 +400,7 @@ export function ProspectDrawer({
                   <Fact label={t("crm.field.siren", "SIREN")}>{p.siren}</Fact>
                   <Fact label={t("crm.field.city", "Ville")}>{[p.code_postal, p.ville].filter(Boolean).join(" ")}</Fact>
                   <div className="col-span-2"><Fact label={t("crm.field.activity", "Activité")}>{[p.code_ape, p.libelle_ape].filter(Boolean).join(" - ")}</Fact></div>
-                  <Fact label={t("crm.field.headcount", "Effectif")}>{p.tranche_effectif}</Fact>
+                  <Fact label={t("crm.field.headcount", "Effectif")}>{formatHeadcount(p.tranche_effectif, t as never)}</Fact>
                   <Fact label={t("crm.field.legal_form", "Forme juridique")}>{p.nature_juridique}</Fact>
                   <Fact label={t("crm.field.seniority", "Ancienneté")}>
                     {p.anciennete != null

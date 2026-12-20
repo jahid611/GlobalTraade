@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { CompanyResult } from "@/services/sireneService";
 import { ScoreGauge, ScoreLevelPill } from "./ScoreBadge";
 import { translateReason } from "./score";
+import { formatHeadcount } from "@/services/sireneService";
 
 interface CompanyCardProps {
   company: CompanyResult;
@@ -83,7 +84,7 @@ export function CompanyCard({ company: c, activityLabel, inCrm, adding, onAdd, o
             ? <>{years(c.anciennete)}{createdYear && <span className="block text-xs text-white/50 font-light mt-0.5">{t("prospection.since", { year: createdYear, defaultValue: "depuis {{year}}" })}</span>}</>
             : t("prospection.unknown", "Non renseigné")}
         />
-        <Fact Icon={Users} label={t("prospection.fact_staff", "Effectif") as string} value={c.tranche_effectif} />
+        <Fact Icon={Users} label={t("prospection.fact_staff", "Effectif") as string} value={formatHeadcount(c.tranche_effectif, t as never)} />
         <Fact Icon={Scales} label={t("prospection.fact_legal", "Forme juridique") as string} value={c.nature_juridique} />
         <Fact
           Icon={User}
