@@ -29,3 +29,23 @@ n'est pas confiée à Resend.
 
 Vérifier ces valeurs dans Vercel au moment d'ajouter le domaine : Vercel peut
 en proposer d'autres.
+
+## Prospection : sous-domaine séparé (à faire)
+
+Les mails de prospection (formule Business, fonction `send-prospect-email`) ne doivent pas partir
+du même domaine que les mails du site (inscription, codes, notifications) : si des destinataires
+les signalent comme indésirables, seule la réputation du sous-domaine en souffre.
+
+1. Dans Resend : **Domains > Add domain** `prospection.globly.fr` (région Irlande eu-west-1).
+2. Chez le registraire de globly.fr, ajouter les enregistrements que Resend affiche pour ce
+   sous-domaine (comme pour globly.fr ci-dessus : TXT DKIM `resend._domainkey.prospection` et les
+   CNAME d'envoi, tels que Resend les donne), puis attendre la vérification.
+3. Ajouter un DMARC propre au sous-domaine : TXT `_dmarc.prospection` =
+   `v=DMARC1; p=quarantine; rua=mailto:contact@globly.fr`.
+4. Dans Supabase > Edge Functions > Secrets :
+   - `PROSPECT_FROM` = `prospection@prospection.globly.fr` (le nom affiché est celui du membre, « via Globly ») ;
+   - `EMAIL_LINK_SECRET` = une longue chaîne aléatoire (liens de désinscription en un clic) ;
+   - `EMAIL_POSTAL_ADDRESS` = l'adresse postale de la société, dès qu'elle existe (pied des mails de prospection).
+
+Tant que `PROSPECT_FROM` n'est pas posé, la prospection part de l'adresse des mails du site
+(un avertissement est écrit dans les journaux de la fonction).

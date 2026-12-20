@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatMoney } from "@/lib/markets";
 import { ProjectAccessSection, VerificationBadge } from "@/components/ProjectDossier";
+import { ReportButton } from "@/components/ReportDialog";
 import { usePlan, hasContentAccess, UNLOCK_PRICE } from "@/services/planService";
 import { useIsUnlocked } from "@/services/unlockService";
 import { isBoosted } from "@/services/boostService";
@@ -121,6 +122,9 @@ export function ProjectDetail({ project, onClose, userId, onEdit, onDelete }: { 
                 <button onClick={onEdit} title={t('projects.edit', 'Modifier') as string} aria-label={t('projects.edit', 'Modifier') as string} className={headerButton}><PencilSimple className="w-4 h-4"/></button>
                 <button onClick={onDelete} title={t('projects.delete', 'Supprimer') as string} aria-label={t('projects.delete', 'Supprimer') as string} className={headerButton} style={{ color: TONES.red.color, background: TONES.red.bg, borderColor: TONES.red.border }}><Trash className="w-4 h-4"/></button>
               </>
+            )}
+            {userId && userId !== project.owner_id && (
+              <ReportButton compact target={{ type: 'project', projectId: project.id }} className={headerButton} />
             )}
             <button onClick={onClose} title={t('projects.close', 'Fermer') as string} aria-label={t('projects.close', 'Fermer') as string} className={headerButton}><X className="w-4 h-4"/></button>
           </div>

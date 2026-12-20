@@ -18,6 +18,8 @@ import { OfferCard } from './OfferCard';
 import { isOfferMessage } from '@/lib/offers';
 import { formatMoney, localeFor } from '@/lib/markets';
 import { flashWhenReady } from '@/lib/deepLink';
+import { ReportDialog } from '@/components/ReportDialog';
+import { Flag } from '@/components/icons';
 
 type Message = ChatMessage;
 
@@ -63,6 +65,8 @@ export function ChatWindow({
   const { i18n } = useTranslation();
   const [input, setInput] = useState("");
   const [messageToDelete, setMessageToDelete] = useState<string | null>(null);
+  // message reçu que le membre signale à l'équipe
+  const [messageToReport, setMessageToReport] = useState<string | null>(null);
   
   const [workflowSeen, setWorkflowSeen] = useState(() => {
     return localStorage.getItem(`workflow_seen_${activeConv?.id}`) === 'true';
@@ -292,6 +296,13 @@ export function ChatWindow({
                             <Trash2 size={14} />
                           </button>
                         )}
+                        {!isMine && /^[0-9a-f-]{36}$/i.test(String(msg.id)) && (
+                          <button type="button" onClick={() => setMessageToReport(String(msg.id))}
+                            className="order-last opacity-60 sm:opacity-0 sm:group-hover/msg:opacity-100 focus-visible:opacity-100 p-1.5 text-white/30 hover:text-[#fca5a5] transition-all shrink-0 z-20"
+                            title={t('report.title_message') as string} aria-label={t('report.title_message') as string}>
+                            <Flag size={14} />
+                          </button>
+                        )}
                         <div className={`px-4 py-2.5 rounded-[20px] text-[15px] font-light leading-relaxed shadow-sm break-words relative z-20 whitespace-pre-wrap ${
                           isMine 
                             ? 'bg-primary text-white' 
@@ -387,6 +398,10 @@ export function ChatWindow({
           </div>
         )}
       </AnimatePresence>
+
+      {messageToReport && (
+        <ReportDialog target={{ type: 'message', messageId: messageToReport }} open onClose={() => setMessageToReport(null)} />
+      )}
     </div>
   );
 }

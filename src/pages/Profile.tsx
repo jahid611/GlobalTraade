@@ -28,6 +28,7 @@ import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { RatingBadge, RateUserModal } from '@/components/RatingStars';
 import { ReviewsModal } from '@/components/ReviewsModal';
 import { BuyerBadges } from '@/components/BuyerBadges';
+import { ReportButton } from '@/components/ReportDialog';
 import { initNativeFeel } from '@/utils/nativeFeel';
 import { SURFACE, ShowAllButton, COLOR_INFO, COLOR_WARN, COLOR_BAD } from '@/components/settings/ui';
 import { BuyerProjectCard } from '@/components/profile/BuyerProjectCard';
@@ -667,6 +668,7 @@ export default function Profile() {
                       <button onClick={() => setIsRatingOpen(true)} className={ghostBtn}>
                         <StarIcon className="w-4 h-4 shrink-0" /> {t('rating.rate', 'Noter')}
                       </button>
+                      {targetId && <ReportButton target={{ type: 'profile', userId: targetId }} className={`${ghostBtn} text-white/75`} />}
                     </>
                   )}
 

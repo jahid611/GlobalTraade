@@ -13,13 +13,25 @@
 //   - le quota mensuel s'applique : au-delà du forfait, le contact doit avoir
 //     été payé (2 €) — sinon refus
 //   - mention de désinscription ajoutée côté serveur, non falsifiable
+//   - liste d'opposition GLOBALE (table email_optouts) : une adresse qui s'est
+//     désinscrite ne reçoit plus rien, quel que soit le membre expéditeur
+//   - lien de désinscription signé dans le mail + en-têtes List-Unsubscribe et
+//     List-Unsubscribe-Post (désinscription « un clic », RFC 8058)
+//   - expéditeur SÉPARÉ des mails du site : PROSPECT_FROM, sur un sous-domaine
+//     dédié (ex. prospection@prospection.globly.fr, voir docs/dns-globly.md),
+//     pour que des signalements de spam n'abîment pas la réputation des mails
+//     d'inscription et de notification. Le nom affiché est celui du membre.
+//   - identité de l'expéditeur et de Globly en pied de mail (adresse postale
+//     ajoutée dès que EMAIL_POSTAL_ADDRESS est renseignée)
 //
-// Secrets requis : RESEND_API_KEY, PROSPECT_FROM (ex. "Globly <contact@globly.fr>"),
-//                  SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+// Secrets : RESEND_API_KEY, PROSPECT_FROM (ex. "prospection@prospection.globly.fr"),
+//           EMAIL_LINK_SECRET (liens de désinscription), EMAIL_POSTAL_ADDRESS (facultatif),
+//           SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { PROSPECT_TEXTS, pickLang } from "../_shared/i18n.ts";
+import { PROSPECT_TEXTS, fill, pickLang } from "../_shared/i18n.ts";
 import { EMAIL_FROM, SITE_URL, sendEmail } from "../_shared/email.ts";
+import { emailHash, unsubscribeParams } from "../_shared/signedLink.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,14 +51,26 @@ const EMAIL_RE = /^[^\s@<>,;"']+@[^\s@<>,;"']+\.[a-z]{2,}$/i;
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status });
 
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// Adresse seule tirée de PROSPECT_FROM (« Nom <adresse> » ou « adresse »).
+function senderAddress(from: string): string {
+  const m = /<([^>]+)>/.exec(from);
+  return (m ? m[1] : from).trim();
+}
+
+// Nom affiché : celui du membre, « via Globly » (sans caractères qui casseraient l'en-tête).
+function displayName(name: string): string {
+  const clean = name.replace(/["<>\r\n\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  return clean ? `${clean} via Globly` : "Globly";
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-  const FROM = Deno.env.get("PROSPECT_FROM") || EMAIL_FROM;
+  // Sans PROSPECT_FROM, repli sur l'expéditeur du site (à éviter : voir l'en-tête).
+  const prospectFrom = Deno.env.get("PROSPECT_FROM");
+  if (!prospectFrom) console.warn("[send-prospect-email] PROSPECT_FROM absent : envoi depuis l'adresse des mails du site");
+  const FROM_ADDRESS = senderAddress(prospectFrom || EMAIL_FROM);
   if (!RESEND_API_KEY) return json({ error: "Envoi d'emails non configuré." }, 503);
 
   try {
@@ -65,7 +89,7 @@ serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     // Formule Business obligatoire
-    const { data: prof } = await admin.from("profiles").select("plan_type, full_name").eq("id", user.id).single();
+    const { data: prof } = await admin.from("profiles").select("plan_type, full_name, company_name").eq("id", user.id).single();
     if (prof?.plan_type !== "business") {
       return json({ error: "L'envoi automatique est réservé à la formule Business." }, 403);
     }
@@ -82,6 +106,13 @@ serve(async (req) => {
     const recipient = String(prospect.email).trim().toLowerCase();
     if (recipient.length > 254 || !EMAIL_RE.test(recipient)) {
       return json({ error: "L'adresse email de ce prospect n'est pas valide." }, 400);
+    }
+
+    // Opposition globale : cette adresse a refusé toute prospection via Globly.
+    const { data: optout } = await admin.from("email_optouts")
+      .select("email_sha256").eq("email_sha256", await emailHash(recipient)).maybeSingle();
+    if (optout) {
+      return json({ error: "Cette adresse s'est opposée à toute prospection envoyée via Globly : impossible de lui écrire.", optedOut: true }, 409);
     }
 
     // Quota : contact déjà comptabilisé ce mois-ci, ou place dans le forfait,
@@ -135,13 +166,22 @@ serve(async (req) => {
     if (!cleanSubject || !cleanBody) return json({ error: "Objet ou message vide." }, 400);
 
     // La mention de désinscription est ajoutée ICI : le client ne peut pas la retirer.
+    const unsub = await unsubscribeParams({ kind: "p", email: recipient });
+    const tx = PROSPECT_TEXTS[l];
+    const senderName = String(prof?.full_name || "").trim();
+    const company = String(prof?.company_name || "").trim();
+    const sender = [senderName || "un membre", company ? `(${company})` : ""].filter(Boolean).join(" ");
+    const postal = (Deno.env.get("EMAIL_POSTAL_ADDRESS") || "").trim();
+    const publisher = postal ? `${tx.publisher}, ${postal}` : tx.publisher;
+    const footer = `${fill(tx.sentBy, { sender, publisher })} ${tx.optOut}`;
     const letter = {
       preheader: cleanBody.replace(/\s+/g, " ").slice(0, 120),
       eyebrow: "Globly",
       title: cleanSubject,
       blocks: [{ type: "text" as const, text: cleanBody.replace(/\*\*/g, "") }],
       cta: { label: { fr: "Découvrir Globly", en: "Discover Globly", es: "Descubrir Globly", it: "Scoprire Globly", pt: "Descobrir a Globly", de: "Globly entdecken" }[l], url: `${SITE_URL}/` },
-      footerNote: PROSPECT_TEXTS[l].optOut,
+      footerNote: footer,
+      ...(unsub ? { manageUrl: `${SITE_URL}/desinscription?${unsub}`, manageLabel: tx.unsubscribe } : {}),
     };
 
     // L'envoi est réservé AVANT de partir : deux appels simultanés ne passent pas tous les deux.
@@ -151,7 +191,11 @@ serve(async (req) => {
     if (!reserved?.length) return json({ error: "Envoi déjà en cours pour cette entreprise." }, 429);
 
     // Les réponses vont au membre, pas à Globly.
-    const res = await sendEmail({ from: FROM, to: recipient, replyTo: user.email, subject: cleanSubject, lang: l, tag: "prospect", content: letter });
+    const res = await sendEmail({
+      from: `"${displayName(senderName)}" <${FROM_ADDRESS}>`, to: recipient, replyTo: user.email,
+      subject: cleanSubject, lang: l, tag: "prospect", content: letter,
+      unsubscribe: { kind: "p", email: recipient },
+    });
 
     if (!res.ok) {
       console.error("[send-prospect-email] relais", res.error);

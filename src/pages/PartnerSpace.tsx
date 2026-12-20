@@ -1,120 +1,107 @@
 "use client";
 
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Navbar } from '@/components/Navbar';
 import { SolarSystem } from '@/components/SolarSystem';
 
-// Vitrine des partenaires de Globly. Les logos défilent en continu « dans le
-// vide » (aucun panneau), sur fond sombre. Un léger halo blanc (drop-shadow)
-// assure la lisibilité des logos foncés tout en gardant leurs couleurs.
-//
-// Pour ajouter/modifier : édite le tableau PARTNERS et dépose le logo dans
-// public/partners/<slug>.png (PNG transparent).
+// Page /partenaire : « Organismes utiles ». Globly n'a AUCUN partenariat avec
+// ces organismes : ils sont cités à titre d'information, sans logo (un logo
+// laisserait croire à un accord). Ne pas les présenter comme partenaires tant
+// qu'aucun accord écrit n'existe.
 
-type Partner = { slug: string; name: string; url: string; accent: string };
+type Organisation = { slug: string; name: string; url: string; descKey: string; descFr: string };
 
-const PARTNERS: Partner[] = [
-  { slug: 'bpifrance',        name: 'Bpifrance',        url: 'https://www.bpifrance.fr',         accent: '#ffffff' },
-  { slug: 'caisse-epargne',   name: "Caisse d'Épargne", url: 'https://www.caisse-epargne.fr',    accent: '#ffffff' },
-  { slug: 'bnp-paribas',      name: 'BNP Paribas',      url: 'https://www.bnpparibas.fr',        accent: '#ffffff' },
-  { slug: 'credit-agricole',  name: 'Crédit Agricole',  url: 'https://www.credit-agricole.fr',   accent: '#ffffff' },
-  { slug: 'initiative-france',name: 'Initiative France',url: 'https://www.initiative-france.fr', accent: '#ffffff' },
-  { slug: 'cci-france',       name: 'CCI France',       url: 'https://www.cci.fr',               accent: '#ffffff' },
+const DESC_BANK = "Banque de réseau proposant des prêts professionnels, notamment pour financer une reprise.";
+
+const GROUPS: { titleKey: string; titleFr: string; items: Organisation[] }[] = [
+  {
+    titleKey: 'partners.group_support',
+    titleFr: 'Financement public et accompagnement',
+    items: [
+      { slug: 'bpifrance', name: 'Bpifrance', url: 'https://www.bpifrance.fr', descKey: 'partners.desc_bpifrance', descFr: "Banque publique d'investissement : prêts et garanties pour la création et la reprise d'entreprise." },
+      { slug: 'initiative-france', name: 'Initiative France', url: 'https://www.initiative-france.fr', descKey: 'partners.desc_initiative', descFr: "Réseau associatif qui accorde des prêts d'honneur, sans intérêt, aux créateurs et repreneurs d'entreprise." },
+      { slug: 'cci-france', name: 'CCI France', url: 'https://www.cci.fr', descKey: 'partners.desc_cci', descFr: "Chambres de commerce et d'industrie : information et accompagnement sur la transmission d'entreprise." },
+    ],
+  },
+  {
+    titleKey: 'partners.group_banks',
+    titleFr: 'Banques',
+    items: [
+      { slug: 'bnp-paribas', name: 'BNP Paribas', url: 'https://www.bnpparibas.fr', descKey: 'partners.desc_bank', descFr: DESC_BANK },
+      { slug: 'credit-agricole', name: 'Crédit Agricole', url: 'https://www.credit-agricole.fr', descKey: 'partners.desc_bank', descFr: DESC_BANK },
+      { slug: 'caisse-epargne', name: "Caisse d'Épargne", url: 'https://www.caisse-epargne.fr', descKey: 'partners.desc_bank', descFr: DESC_BANK },
+    ],
+  },
 ];
-
-function LogoItem({ partner }: { partner: Partner }) {
-  const [imgOk, setImgOk] = useState(true);
-  return (
-    <a
-      href={partner.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={partner.name}
-      className="shrink-0 flex items-center justify-center h-24 w-52 sm:w-64 transition-transform duration-300 hover:scale-110"
-    >
-      {imgOk ? (
-        <img
-          src={`/partners/${partner.slug}.png`}
-          alt={partner.name}
-          onError={() => setImgOk(false)}
-          className="globly-logo max-h-16 sm:max-h-20 max-w-full object-contain"
-        />
-      ) : (
-        <span className="globly-logo text-2xl sm:text-3xl font-semibold tracking-tight text-center text-white">
-          {partner.name}
-        </span>
-      )}
-    </a>
-  );
-}
 
 export default function PartnerSpace() {
   const { t } = useTranslation();
-  const loop = [...PARTNERS, ...PARTNERS]; // duplication pour un défilement sans couture
 
   return (
     <div className="min-h-screen bg-transparent text-white selection:bg-primary/30 relative flex flex-col">
       <SolarSystem />
       <Navbar />
 
-      <style>{`
-        @keyframes globly-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-        .globly-track { animation: globly-marquee 36s linear infinite; }
-        .globly-marquee:hover .globly-track { animation-play-state: paused; }
-        .globly-fade {
-          -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-          mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-        }
-      `}</style>
-
-      <main className="relative z-10 pt-[16vh] pb-[14vh] px-[6vw] max-w-[1300px] mx-auto w-full">
+      <main className="relative z-10 pt-[16vh] pb-[14vh] px-4 sm:px-[6vw] max-w-[1100px] mx-auto w-full">
         {/* En-tête */}
-        <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-16 sm:mb-24">
+        <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10 sm:mb-14">
           <p className="text-[10px] lg:text-sm uppercase tracking-[0.3em] text-[#a9a6ff] font-medium mb-4">
-            {t('partners.eyebrow', 'Ils nous font confiance')}
+            {t('partners.eyebrow', 'À connaître')}
           </p>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-light tracking-tight text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.55)]">
-            {t('partners.title', 'Nos partenaires')}
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.55)]">
+            {t('partners.title', 'Organismes utiles')}
           </h1>
           <p className="text-white/75 font-light text-sm sm:text-base lg:text-xl mt-4 lg:mt-6 max-w-xl lg:max-w-3xl mx-auto leading-relaxed">
-            {t('partners.subtitle', "Banques, financeurs et réseaux d'accompagnement qui soutiennent les repreneurs et cédants de Globly.")}
+            {t('partners.subtitle', "Banques et réseaux d'accompagnement à connaître pour financer et préparer la reprise ou la cession d'une entreprise.")}
+          </p>
+          <p className="text-white/55 font-light text-xs sm:text-sm mt-4 max-w-xl mx-auto leading-relaxed">
+            {t('partners.disclaimer', "Globly n'a pas de partenariat avec ces organismes ; ils sont cités à titre d'information.")}
           </p>
         </motion.div>
 
-        {/* Carousel qui flotte dans le vide */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.15 }}
-          className="relative"
-        >
-          {/* Halo d'ambiance très diffus (pas un panneau) */}
-          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-40 bg-gradient-to-r from-transparent via-primary/10 to-transparent blur-3xl pointer-events-none" />
+        <div className="space-y-10 sm:space-y-14">
+          {GROUPS.map((group, gi) => (
+            <motion.section
+              key={group.titleKey}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 + gi * 0.1 }}
+            >
+              <h2 className="text-lg sm:text-xl font-medium text-white/90 mb-4 sm:mb-5">
+                {t(group.titleKey, group.titleFr)}
+              </h2>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {group.items.map((org) => (
+                  <li key={org.slug} className="liquid-glass rounded-2xl border border-white/10 p-5 flex flex-col">
+                    <p className="text-lg font-semibold tracking-tight text-white">{org.name}</p>
+                    <p className="text-white/60 font-light text-sm leading-relaxed mt-2 flex-1">
+                      {t(org.descKey, org.descFr)}
+                    </p>
+                    <a
+                      href={org.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 self-start text-sm text-primary hover:text-primary/80 font-medium transition-colors"
+                    >
+                      {t('partners.visit', 'Site officiel')} ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </motion.section>
+          ))}
+        </div>
 
-          <motion.div
-            animate={{ y: [0, -12, 0] }}
-            transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-            className="globly-marquee globly-fade relative overflow-hidden py-6"
-          >
-            <div className="globly-track flex items-center gap-12 sm:gap-20 w-max">
-              {loop.map((p, i) => (
-                <LogoItem key={`${p.slug}-${i}`} partner={p} />
-              ))}
-            </div>
-          </motion.div>
-        </motion.div>
-
-        {/* Devenir partenaire */}
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
-          className="mt-16 sm:mt-24 text-center"
+          className="mt-14 sm:mt-20 text-center"
         >
           <p className="text-white/50 font-light text-sm">
-            {t('partners.become', 'Vous souhaitez devenir partenaire de Globly ?')}{' '}
-            <a href="mailto:contact@globly.com?subject=Partenariat%20Globly" className="text-primary hover:text-primary/80 font-medium transition-colors">
-              {t('partners.contact_us', 'Contactez-nous')}
+            {t('partners.become', 'Vous représentez un organisme et souhaitez être cité ou proposer un partenariat ?')}{' '}
+            <a href="mailto:contact@globly.fr?subject=Globly" className="text-primary hover:text-primary/80 font-medium transition-colors">
+              {t('partners.contact_us', 'Écrivez-nous')}
             </a>
           </p>
         </motion.div>

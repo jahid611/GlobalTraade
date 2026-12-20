@@ -6,7 +6,7 @@ import { markIntentionalSignOut } from '@/lib/sessionMemory';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { openBillingPortal } from '@/services/stripe';
-import { LogOut, Upload, Loader2, ExternalLink, UserRound, Target, Phone, Bell, Palette, CreditCard, Check, Search } from '@/components/icons';
+import { LogOut, Upload, Loader2, ExternalLink, UserRound, Target, Phone, Bell, Palette, CreditCard, Check, Search, ShieldCheck } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,6 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePlan } from '@/services/planService';
 import { SectionCard, ToggleRow, Field, inputCls, HINT, SURFACE, COLOR_OK, COLOR_BAD } from '@/components/settings/ui';
 import { BuyerProjectForm } from '@/components/settings/BuyerProjectForm';
+import { PrivacySection } from '@/components/settings/PrivacySection';
 import { ProjectCompleteness } from '@/components/profile/ProjectCompleteness';
 import { parseBuyerProject, serializeBuyerProject, emptyBuyerProject, hasSearchCriteria, type BuyerProject } from '@/lib/buyerProject';
 
@@ -293,6 +294,7 @@ export default function Settings() {
     { id: 'notifications', icon: Bell, label: t('acc.nav_notifications', 'Notifications') },
     { id: 'abonnement', icon: CreditCard, label: t('acc.nav_plan', 'Ma formule') },
     { id: 'affichage', icon: Palette, label: t('acc.nav_display', 'Affichage') },
+    { id: 'donnees', icon: ShieldCheck, label: t('acc.nav_data') },
   ];
   const [activeSection, setActiveSection] = useState('compte');
 
@@ -611,6 +613,9 @@ export default function Settings() {
                 />
               )}
             </SectionCard>
+
+            {/* ── Mes données : export et suppression du compte ── */}
+            <PrivacySection id="donnees" email={user?.email ?? ''} />
 
             {/* Déconnexion : toujours accessible, y compris sur téléphone */}
             <div className={`${SURFACE} p-5 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>

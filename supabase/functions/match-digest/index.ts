@@ -193,7 +193,7 @@ serve(async (req) => {
       const firstName = firstNameOf(p.full_name);
       // Langue du destinataire, lue seulement pour les membres à qui l'on écrit.
       const lang = await recipientLang(admin, p.id);
-      const res = await sendEmail({ to: email, lang, unsubscribe: true, tag: "digest", subject: subject(matches.length, lang), content: digestContent(firstName, matches, lang) });
+      const res = await sendEmail({ to: email, lang, unsubscribe: { kind: "a", userId: p.id }, tag: "digest", subject: subject(matches.length, lang), content: digestContent(firstName, matches, lang) });
 
       if (res.ok) {
         await admin.from("profiles").update({ last_digest_sent_at: new Date().toISOString() }).eq("id", p.id);

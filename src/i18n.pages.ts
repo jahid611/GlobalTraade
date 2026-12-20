@@ -136,6 +136,7 @@ export const pagesKeys = {
     "contact.err_message": "Votre message est trop court (10 caractères minimum).",
     "contact.err_too_long": "{{max}} caractères maximum.",
     "contact.err_send": "Votre message n'a pas pu être envoyé. Réessayez dans un instant ou écrivez-nous directement par email.",
+    "contact.err_rate_limited": "Vous avez envoyé plusieurs messages en peu de temps. Attendez un peu avant de réessayer, ou écrivez-nous directement par e-mail.",
 
     // ── Profile.tsx ─────────────────────────────────────────────────────
     "profile.not_found_title": "Profil introuvable",
@@ -314,6 +315,7 @@ export const pagesKeys = {
     "contact.err_message": "Your message is too short (10 characters minimum).",
     "contact.err_too_long": "{{max}} characters maximum.",
     "contact.err_send": "Your message could not be sent. Try again in a moment or write to us directly by email.",
+    "contact.err_rate_limited": "You have sent several messages in a short time. Wait a little before trying again, or write to us directly by email.",
 
     // ── Profile.tsx ─────────────────────────────────────────────────────
     "profile.not_found_title": "Profile not found",

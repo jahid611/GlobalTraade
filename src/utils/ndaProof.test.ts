@@ -66,7 +66,7 @@ describe('attestation de signature du NDA', () => {
     expect(all).toContain(expected[lang]);
     expect(all).toContain('16:32:07');
     // aucune donnée de contact du signataire : la seule adresse est celle de Globly
-    expect(all.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)).toEqual(['contact@globly.com']);
+    expect(all.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)).toEqual(['contact@globly.fr']);
     expect(all).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/);
   });
 

@@ -24,7 +24,7 @@ const STATUS_TEXT: Record<string, { label: string; color: string }> = {
 
 export default function KycReview() {
   const [params] = useSearchParams();
-  const link = { u: params.get('u'), e: params.get('e'), t: params.get('t') };
+  const link = { u: params.get('u'), e: params.get('e'), d: params.get('d'), t: params.get('t') };
   const [info, setInfo] = useState<Info | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'verified' | 'rejected' | null>(null);
@@ -39,7 +39,9 @@ export default function KycReview() {
       let msg = 'Une erreur est survenue.';
       try {
         const detail = await (err as { context?: Response }).context?.json();
-        msg = detail?.error === 'invalid_link' ? 'Ce lien est invalide ou a expiré. Ouvrez la demande depuis l\'administration.' : detail?.error || msg;
+        msg = detail?.error === 'invalid_link' ? 'Ce lien est invalide ou a expiré (3 jours). Ouvrez la demande depuis l\'administration.'
+          : detail?.error === 'document_changed' ? 'Le membre a déposé un autre document depuis ce mail : ce lien ne vaut plus. Ouvrez la demande depuis l\'administration.'
+          : detail?.error || msg;
       } catch { /* réponse illisible */ }
       throw new Error(msg);
     }

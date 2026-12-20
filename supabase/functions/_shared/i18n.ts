@@ -733,15 +733,46 @@ export const DIGEST_TEXTS: Record<Lang, DigestTexts> = {
 // Le destinataire est une entreprise extérieure, pas un membre : la langue est
 // celle que le membre a choisie pour son message, pas celle d'un profil.
 
-export type ProspectTexts = { optOut: string };
+// {sender} = membre expéditeur (et son entreprise), {publisher} = identité de Globly.
+export type ProspectTexts = { sentBy: string; optOut: string; unsubscribe: string; publisher: string };
 
 export const PROSPECT_TEXTS: Record<Lang, ProspectTexts> = {
-  fr: { optOut: "Vous pouvez vous opposer à toute nouvelle prise de contact en répondant simplement « STOP » à cet email." },
-  en: { optOut: "You can opt out of any further contact by simply replying “STOP” to this email." },
-  es: { optOut: "Puede oponerse a cualquier nuevo contacto respondiendo simplemente «STOP» a este correo." },
-  it: { optOut: "Può opporsi a qualsiasi nuovo contatto rispondendo semplicemente «STOP» a questa email." },
-  pt: { optOut: "Pode opor-se a qualquer novo contacto respondendo simplesmente «STOP» a este email." },
-  de: { optOut: "Sie können jeder weiteren Kontaktaufnahme widersprechen, indem Sie auf diese E-Mail einfach mit „STOP“ antworten." },
+  fr: {
+    sentBy: "Message envoyé par {sender} via Globly, plateforme de cession et de reprise d'entreprises ({publisher}).",
+    optOut: "Pour ne plus recevoir aucun message de prospection envoyé via Globly, quel que soit l'expéditeur, utilisez le lien ci-contre. Vous pouvez aussi répondre « STOP » à l'expéditeur.",
+    unsubscribe: "Se désinscrire",
+    publisher: "Globly, société en cours d'immatriculation, contact@globly.fr",
+  },
+  en: {
+    sentBy: "Message sent by {sender} through Globly, a platform for selling and buying businesses ({publisher}).",
+    optOut: "To stop receiving any prospecting message sent through Globly, whoever the sender, use the link next to this text. You can also reply \"STOP\" to the sender.",
+    unsubscribe: "Unsubscribe",
+    publisher: "Globly, company being registered, contact@globly.fr",
+  },
+  es: {
+    sentBy: "Mensaje enviado por {sender} a través de Globly, plataforma de compraventa de empresas ({publisher}).",
+    optOut: "Para no recibir más mensajes de prospección enviados a través de Globly, sea cual sea el remitente, utilice el enlace junto a este texto. También puede responder «STOP» al remitente.",
+    unsubscribe: "Darse de baja",
+    publisher: "Globly, sociedad en proceso de registro, contact@globly.fr",
+  },
+  it: {
+    sentBy: "Messaggio inviato da {sender} tramite Globly, piattaforma di cessione e acquisizione di imprese ({publisher}).",
+    optOut: "Per non ricevere più alcun messaggio di prospezione inviato tramite Globly, qualunque sia il mittente, usi il link accanto a questo testo. Può anche rispondere «STOP» al mittente.",
+    unsubscribe: "Annulla l'iscrizione",
+    publisher: "Globly, società in corso di registrazione, contact@globly.fr",
+  },
+  pt: {
+    sentBy: "Mensagem enviada por {sender} através da Globly, plataforma de cessão e aquisição de empresas ({publisher}).",
+    optOut: "Para não receber mais nenhuma mensagem de prospeção enviada através da Globly, seja qual for o remetente, use a ligação ao lado deste texto. Também pode responder «STOP» ao remetente.",
+    unsubscribe: "Cancelar a subscrição",
+    publisher: "Globly, sociedade em processo de registo, contact@globly.fr",
+  },
+  de: {
+    sentBy: "Nachricht von {sender} über Globly, eine Plattform für Unternehmensverkauf und -nachfolge ({publisher}).",
+    optOut: "Um keine Akquise-Nachrichten mehr über Globly zu erhalten, egal von welchem Absender, nutzen Sie den Link neben diesem Text. Sie können dem Absender auch mit „STOP“ antworten.",
+    unsubscribe: "Abmelden",
+    publisher: "Globly, Gesellschaft in Gründung, contact@globly.fr",
+  },
 };
 
 // ---------------------------------------------------------------------------

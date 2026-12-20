@@ -1,11 +1,13 @@
 // Mail « nouveau message » (et « nouvelle offre »), envoyé au destinataire.
 //
-// Appelants :
-//  - le déclencheur de la base sur messages (AFTER INSERT), avec la clé de
-//    service : { message_id } ;
-//  - l'expéditeur lui-même (ancien appel depuis le site), avec son jeton.
+// Appelant UNIQUE : le déclencheur de la base sur messages (AFTER INSERT),
+// avec la clé de service : { message_id }. (L'ancien appel par l'expéditeur
+// lui-même est fermé : il permettait de rejouer le mail à volonté.)
 //
 // Pour ne pas inonder un membre :
+//  - un message ne déclenche qu'UN mail : la colonne messages.email_notified_at
+//    est posée avant l'envoi (si elle l'est déjà, on s'arrête) ;
+//  - au plus 20 mails par heure pour un même destinataire ;
 //  - aucun mail si un autre message du même expéditeur, envoyé dans les
 //    30 dernières minutes, est encore non lu (il a déjà été prévenu) ;
 //  - les offres partent toujours ;
@@ -35,18 +37,7 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) return json({ error: 'Unauthorized' }, 401);
-
-    const isServiceRole = await isServiceCaller(req);
-    let callerId: string | null = null;
-    if (!isServiceRole) {
-      const asCaller = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-        { global: { headers: { Authorization: authHeader } } });
-      const { data: { user } } = await asCaller.auth.getUser();
-      if (!user) return json({ error: 'Unauthorized' }, 401);
-      callerId = user.id;
-    }
+    if (!(await isServiceCaller(req))) return json({ error: 'Unauthorized' }, 401);
 
     const payload = await req.json().catch(() => ({}));
     const message_id = payload.message_id || payload.record?.id;
@@ -61,14 +52,28 @@ serve(async (req) => {
       .maybeSingle();
     if (!msg) return json({ error: 'Message not found' }, 404);
 
-    if (!isServiceRole && callerId !== msg.sender_id) return json({ error: 'Forbidden' }, 403);
     if (msg.type === 'system' || !msg.receiver_id || msg.receiver_id === msg.sender_id) return json({ skipped: 'not_notifiable' });
+
+    // Un message = un mail au plus : on « réserve » le message avant tout envoi.
+    const { data: claimed, error: claimError } = await admin.from('messages')
+      .update({ email_notified_at: new Date().toISOString() })
+      .eq('id', msg.id).is('email_notified_at', null).select('id');
+    if (claimError) {
+      // base pas encore à jour (colonne absente) : on refuse plutôt que de risquer des doublons
+      console.error('[notify-message] claim', claimError.message);
+      return json({ error: 'claim_failed' }, 500);
+    }
+    if (!claimed?.length) return json({ skipped: 'already_notified' });
 
     const isOffer = msg.type === 'offer';
 
     // Préférence du destinataire.
     const { data: receiver } = await admin.from('profiles').select('email_notifications').eq('id', msg.receiver_id).maybeSingle();
     if (receiver?.email_notifications === false) return json({ skipped: 'opted_out' });
+
+    // Plafond par destinataire, offres comprises.
+    const { data: underCap } = await admin.rpc('rate_limit_hit', { p_key: `mail:message:${msg.receiver_id}`, p_window: '1 hour', p_max: 20 });
+    if (underCap === false) return json({ skipped: 'hourly_cap' });
 
     // Anti-rafale : déjà prévenu pour un message récent encore non lu.
     if (!isOffer) {
@@ -153,7 +158,7 @@ serve(async (req) => {
       };
     }
 
-    const sent = await sendEmail({ to: receiverEmail, subject, content, lang, unsubscribe: true, tag: isOffer ? 'offer' : 'message' });
+    const sent = await sendEmail({ to: receiverEmail, subject, content, lang, unsubscribe: { kind: 'm', userId: msg.receiver_id }, tag: isOffer ? 'offer' : 'message' });
     if (!sent.ok) {
       console.error('[notify-message] Resend', sent.error);
       return json({ error: 'send_failed' }, 502);
