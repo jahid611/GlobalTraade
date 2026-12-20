@@ -1,10 +1,11 @@
 // Ce que Globi sait du site : les pages, les formules, le déroulé d'une reprise,
 // puis toutes les fiches de la base de connaissances écrite à la main
-// (src/components/assistant/engine/knowledge.ts, empaquetée dans match.bundle.js).
+// (src/components/assistant/engine/knowledge.ts, empaquetée dans ../_shared/match.bundle.js).
 //
 // À TENIR À JOUR quand une page, un prix ou une règle change : l'IA ne connaît
-// le site que par ce texte. Prix et limites : src/services/planService.ts.
-import { KNOWLEDGE } from "./match.bundle.js";
+// le site que par ce texte. Prix et limites : src/services/planService.ts
+// (quotas de Globi : DAILY_LIMIT dans ./core.ts).
+import { KNOWLEDGE } from "../_shared/match.bundle.js";
 
 const PAGES = `# Guide du site Globly
 
@@ -28,6 +29,7 @@ Pour publier une annonce de vente : depuis le tableau de bord (/dashboard). Glob
 - Pro, 29 € par mois : 5 annonces actives, 20 nouvelles conversations par mois, contenu complet de toutes les annonces, CRM, coordonnées visibles sur le profil, prospection dans son propre secteur (code APE).
 - Business, 59 € par mois : annonces et conversations illimitées, prospection dans tous les secteurs, 20 entreprises contactées par mois incluses puis 2 € par contact, envoi des e-mails de prise de contact depuis Globly.
 - À l'unité : mise en avant d'une annonce 10 € pour 30 jours ; déblocage d'une annonce 5 €.
+- Globi (toi) : 8 questions par jour pour un visiteur sans compte, 25 en formule gratuite, 60 en Pro, 120 en Business ; le compteur repart à zéro chaque jour à minuit (heure de Paris).
 - Globly ne prend aucune commission sur la vente.
 
 ## Comment se passe une reprise sur Globly

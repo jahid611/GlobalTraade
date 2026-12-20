@@ -7,11 +7,17 @@
 // À appeler une fois par jour (cron Supabase), avec le service role key en
 // Authorization — même convention que `renewal-reminder`.
 //
+// La correspondance est calculée par LE MÊME moteur que le site et que Globi
+// (src/lib/matching.ts, empaqueté dans ../_shared/match.bundle.js) : secteurs
+// exclus, zone, budget, apport, chiffre d'affaires, équipe et rôle comptent
+// comme sur la marketplace. Seules les annonces notées « correspond » ou
+// « correspond en partie » avec une note d'au moins MIN_SCORE sont envoyées.
+//
 // Secrets requis : RESEND_API_KEY, SITE_URL,
 //                  SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (injectés)
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { hasZone, zoneFit } from "./geo.ts";
+import { hasCriteria, matchListing, parseBuyerProject, toBuyerCriteria } from "../_shared/match.bundle.js";
 import { sendEmail } from "../_shared/email.ts";
 import { EMAIL_UI, hello } from "../_shared/emailTexts.ts";
 import type { EmailContent } from "../_shared/emailLayout.ts";
@@ -26,18 +32,20 @@ const corsHeaders = {
 };
 
 const SITE_URL = Deno.env.get("SITE_URL") || "https://globly.fr";
-const MIN_SCORE = 55;      // en dessous, la correspondance n'est pas assez nette
+const MIN_SCORE = 55;      // note du moteur (sur 100) : en dessous, la correspondance n'est pas assez nette
 const MAX_PER_MAIL = 5;    // on ne noie pas le lecteur
 const LOOKBACK_HOURS = 30; // marge sur le cron quotidien
+
+// Colonnes du projet de reprise lues par parseBuyerProject (src/lib/buyerProject.ts).
+const PROJECT_COLUMNS =
+  "buyer_type, target_sectors, target_geo, target_budget, target_revenue, apport, experience, ambitions, target_excluded_sectors, target_team_size, buyer_role";
 
 type Profile = {
   id: string;
   full_name: string | null;
-  target_sectors: string | null;
-  target_geo: string | null;
-  target_budget: string | null;
+  plan_type: string | null;
   last_digest_sent_at: string | null;
-};
+} & Record<string, unknown>;
 
 type Listing = {
   id: string;
@@ -49,8 +57,14 @@ type Listing = {
   country: string | null;
   /** région (code ISO 3166-2), quand elle est connue */
   region: string | null;
+  city: string | null;
   price: number | null;
-  description: string | null;
+  share_financials: boolean | null;
+  revenue_n1: number | null;
+  revenue_n2: number | null;
+  ebitda: number | null;
+  employees: number | null;
+  management_type: string | null;
   created_at: string;
 };
 
@@ -66,62 +80,18 @@ function countryName(code: string | null, lang: Lang): string {
   return countryLabel(c, lang);
 }
 
-const tokens = (s: string | null) =>
-  (s || "").toLowerCase().split(/[,;/]+/).map((x) => x.trim()).filter((x) => x.length > 2);
+const PAID_PLANS = ["pro", "premium", "business"];
 
-/** Fourchette de budget à partir d'un libellé type « 250 – 500 k€ » ou « 1 - 3 M€ ». */
-function budgetRange(str: string | null): { min: number; max: number } | null {
-  if (!str) return null;
-  const clean = str.toLowerCase().replace(/\s/g, "");
-  const unit = (p: string) => (/m/.test(p) ? 1_000_000 : /k/.test(p) ? 1_000 : 1);
-  const digits = (p: string) => parseFloat(p.replace(",", ".").replace(/[^0-9.]/g, ""));
-
-  const parts = clean.split(/[-–—]/);
-  if (parts.length === 2) {
-    const nMin = digits(parts[0]);
-    const nMax = digits(parts[1]);
-    if (isNaN(nMin) || isNaN(nMax)) return null;
-    // L'unité n'est souvent écrite que sur la borne haute (« 250 – 500 k€ ») :
-    // dans ce cas elle vaut pour les deux.
-    const uMax = unit(parts[1]);
-    const uMin = unit(parts[0]) === 1 ? uMax : unit(parts[0]);
-    return { min: nMin * uMin, max: nMax * uMax };
-  }
-
-  const n = digits(clean);
-  if (isNaN(n)) return null;
-  const v = n * unit(clean);
-  return { min: v * 0.5, max: v };
-}
-
-/** Score 0–100, même esprit que le matching de l'app (secteur / géo / budget). */
-function score(l: Listing, p: Profile): number {
-  let s = 15;
-  const industry = (l.industry || "").toLowerCase();
-  const desc = (l.description || "").toLowerCase();
-
-  const sectors = tokens(p.target_sectors);
-  if (sectors.length) {
-    if (industry && sectors.some((w) => industry.includes(w) || w.includes(industry))) s += 35;
-    else if (sectors.some((w) => desc.includes(w))) s += 18;
-  } else s += 20;
-
-  // Zone : même règle que le site (pays et régions, voir ./geo.ts).
-  const zone = zoneFit(l, p.target_geo);
-  if (zone === "match") s += 30;
-  else if (zone === "open") s += 18;
-
-  const range = budgetRange(p.target_budget);
-  const price = Number(l.price) || 0;
-  if (range && price > 0) {
-    if (price >= range.min && price <= range.max) s += 30;
-    else {
-      const diff = Math.min(Math.abs(price - range.min) / Math.max(1, range.min), Math.abs(price - range.max) / Math.max(1, range.max));
-      if (diff < 0.3) s += 14;
-    }
-  } else s += 15;
-
-  return Math.min(99, s);
+/**
+ * Note du moteur partagé. Les chiffres (CA, EBE) n'entrent dans le calcul que si
+ * le membre y a accès, comme sur la marketplace (vue listings_secure) : formule
+ * payante et vendeur qui accepte de les partager.
+ */
+function score(l: Listing, criteria: unknown, paid: boolean): number | null {
+  const figures = paid && l.share_financials !== false;
+  const forMatch = figures ? l : { ...l, revenue_n1: null, revenue_n2: null, ebitda: null };
+  const match = matchListing(forMatch as never, criteria as never) as { verdict: string; score: number | null };
+  return match.verdict !== "none" && match.score != null ? match.score : null;
 }
 
 /** « Secteur · adresse · pays » : le pays n'est ajouté que s'il n'est pas déjà dans l'adresse (dans l'une des six langues). */
@@ -184,7 +154,7 @@ serve(async (req) => {
     // dans l'email : nom, secteur, ville, prix — ce que voit déjà un visiteur.
     const { data: fresh, error: lErr } = await admin
       .from("listings")
-      .select("id, name, owner_id, industry, address, country, region, price, description, created_at")
+      .select("id, name, owner_id, industry, address, country, region, city, price, share_financials, revenue_n1, revenue_n2, ebitda, employees, management_type, created_at")
       .eq("status", "active")
       .gte("created_at", since);
     if (lErr) throw lErr;
@@ -194,22 +164,24 @@ serve(async (req) => {
     // Les membres qui ont des critères et des alertes activées
     const { data: profs, error: pErr } = await admin
       .from("profiles")
-      .select("id, full_name, target_sectors, target_geo, target_budget, last_digest_sent_at")
+      .select(`id, full_name, plan_type, last_digest_sent_at, ${PROJECT_COLUMNS}`)
       .eq("email_alerts", true)
       .or("target_sectors.not.is.null,target_geo.not.is.null,target_budget.not.is.null");
     if (pErr) throw pErr;
 
     let sent = 0;
     for (const p of (profs || []) as Profile[]) {
-      if (!tokens(p.target_sectors).length && !hasZone(p.target_geo) && !p.target_budget) continue;
+      const criteria = toBuyerCriteria(parseBuyerProject(p as never));
+      if (!hasCriteria(criteria)) continue;
+      const paid = PAID_PLANS.includes(String(p.plan_type || ""));
       // Jamais deux résumés dans la même journée (cron rejoué, retry…)
       if (p.last_digest_sent_at && Date.now() - new Date(p.last_digest_sent_at).getTime() < 20 * 3600e3) continue;
 
       const matches = listings
         .filter((l) => l.owner_id !== p.id)
         .filter((l) => !p.last_digest_sent_at || l.created_at > p.last_digest_sent_at)
-        .map((l) => ({ l, s: score(l, p) }))
-        .filter((m) => m.s >= MIN_SCORE)
+        .map((l) => ({ l, s: score(l, criteria, paid) }))
+        .filter((m): m is { l: Listing; s: number } => m.s !== null && m.s >= MIN_SCORE)
         .sort((a, b) => b.s - a.s)
         .slice(0, MAX_PER_MAIL);
       if (matches.length === 0) continue;

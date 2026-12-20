@@ -17,7 +17,7 @@
     "cap:sync": "pnpm build && cap sync",
     "cap:ios": "pnpm build && cap sync ios && cap open ios",
     "cap:android": "pnpm build && cap sync android && cap open android",
-    "build:globi-match": "esbuild src/lib/server/globiMatch.ts --bundle --format=esm --platform=neutral --alias:@=./src --outfile=supabase/functions/globi-chat/match.bundle.js --log-level=warning"
+    "build:globi-match": "esbuild src/lib/server/globiMatch.ts --bundle --format=esm --platform=neutral --alias:@=./src --outfile=supabase/functions/_shared/match.bundle.js --log-level=warning"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

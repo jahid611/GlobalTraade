@@ -146,6 +146,23 @@ export const clearFlag = (key: string) => {
   try { localStorage.removeItem(key); } catch { /* stockage indisponible */ }
 };
 
+/**
+ * Déconnexion : efface du navigateur toutes les conversations avec Globi, les
+ * parcours (de tous les comptes et du
+ * visiteur), pour que la personne suivante sur cet appareil ne les lise pas.
+ * Les préférences d'affichage (bulle refermée, Globi rangé) restent.
+ */
+export function clearGlobiHistory() {
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('globi.chat.') || key.startsWith('globi.journey.'))) doomed.push(key);
+    }
+    doomed.forEach(key => localStorage.removeItem(key));
+  } catch { /* stockage indisponible */ }
+}
+
 /** Globi rangé sur le bord gauche de l'écran (choix gardé d'une visite à l'autre). */
 export const STOWED_KEY = 'globi.stowed';
 

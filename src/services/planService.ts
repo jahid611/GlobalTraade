@@ -24,6 +24,11 @@ export const BOOST_PRICE = 10;
 export const BOOST_DAYS = 30;
 export const EXTRA_PROSPECT_PRICE = 2;
 
+// Questions par jour à Globi, l'assistant IA. COPIE de DAILY_LIMIT dans
+// supabase/functions/globi-chat/core.ts (le serveur fait foi) : le test
+// globiCore.test.ts échoue si les deux s'écartent.
+export const GLOBI_DAILY_LIMIT = { anon: 8, free: 25, pro: 60, business: 120 } as const;
+
 export type PlanRules = {
   activeListings: number;        // annonces actives (toutes catégories)
   monthlyContacts: number;       // nouvelles conversations / mois

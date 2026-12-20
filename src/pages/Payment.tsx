@@ -14,7 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
-  usePlan, getPlan, PLAN_PRICES, PLAN_RULES, UNLOCK_PRICE, BOOST_PRICE, BOOST_DAYS, EXTRA_PROSPECT_PRICE,
+  usePlan, getPlan, PLAN_PRICES, PLAN_RULES, UNLOCK_PRICE, BOOST_PRICE, BOOST_DAYS, EXTRA_PROSPECT_PRICE, GLOBI_DAILY_LIMIT,
   type PlanType,
 } from '@/services/planService';
 import { UnlockTargetType, isUnlocked } from '@/services/unlockService';
@@ -85,7 +85,7 @@ export default function Payment() {
 
   // Les trois cartes donnent les MÊMES lignes, dans le même ordre, pour se
   // comparer d'un coup d'œil ; ce qu'une formule n'inclut pas reste affiché, grisé.
-  // Questions par jour à Globi : quotas de la fonction globi-chat (DAILY_LIMIT).
+  // Questions par jour à Globi : GLOBI_DAILY_LIMIT, copie des quotas de la fonction globi-chat.
   const row = (key: string) => t(`pay.row_${key}`);
   type Feature = { label: string; value: string; included: boolean; strong?: string };
   const plans = useMemo(() => [
@@ -97,7 +97,7 @@ export default function Payment() {
         { label: row('contacts'), value: t('pay.free_v_contacts'), included: true },
         { label: row('crm'), value: t('pay.free_v_crm'), included: false },
         { label: row('profile'), value: t('pay.free_v_profile'), included: false },
-        { label: row('globi'), strong: t('pay.globi_basic'), value: t('pay.free_v_globi', { n: 25 }), included: true },
+        { label: row('globi'), strong: t('pay.globi_basic'), value: t('pay.free_v_globi', { n: GLOBI_DAILY_LIMIT.free }), included: true },
       ] as Feature[],
       highlight: false, cta: t('pay.plan_free_cta', 'Formule gratuite'), color: 'text-white/70', visual: 'gratuite' },
     { id: 'pro' as PlanType, name: t('pay.plan_pro', 'Pro'), icon: Star, price: String(PLAN_PRICES.pro), period: t('pay.per_month', '/ mois'),
@@ -108,7 +108,7 @@ export default function Payment() {
         { label: row('contacts'), value: t('pay.pro_v_contacts', { n: PLAN_RULES.pro.monthlyContacts }), included: true },
         { label: row('crm'), value: t('pay.pro_v_crm'), included: true },
         { label: row('profile'), value: t('pay.pro_v_profile'), included: true },
-        { label: row('globi'), strong: t('pay.globi_expert'), value: t('pay.pro_v_globi', { n: 150 }), included: true },
+        { label: row('globi'), strong: t('pay.globi_expert'), value: t('pay.pro_v_globi', { n: GLOBI_DAILY_LIMIT.pro }), included: true },
       ] as Feature[],
       highlight: true, cta: t('pay.pro_cta', 'Passer Pro'), color: 'text-primary', visual: 'pro' },
     { id: 'business' as PlanType, name: t('pay.plan_business', 'Business'), icon: Building2, price: String(PLAN_PRICES.business), period: t('pay.per_month', '/ mois'),
@@ -119,7 +119,7 @@ export default function Payment() {
         { label: row('contacts'), value: t('pay.business_v_contacts'), included: true },
         { label: row('crm'), value: t('pay.business_v_crm', { n: PLAN_RULES.business.prospectionContacts, price: EXTRA_PROSPECT_PRICE }), included: true },
         { label: row('profile'), value: t('pay.pro_v_profile'), included: true },
-        { label: row('globi'), strong: t('pay.globi_expert'), value: t('pay.business_v_globi', { n: 300 }), included: true },
+        { label: row('globi'), strong: t('pay.globi_expert'), value: t('pay.business_v_globi', { n: GLOBI_DAILY_LIMIT.business }), included: true },
       ] as Feature[],
       highlight: false, cta: t('pay.business_cta', 'Passer Business'), color: 'text-cyan-400', visual: 'business' },
   // eslint-disable-next-line react-hooks/exhaustive-deps
