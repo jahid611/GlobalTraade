@@ -485,8 +485,11 @@ export default function Profile() {
   ].filter(Boolean) as string[];
   const countryName = countryLabel(metadata.country, i18n.language);
 
-  // Coordonnées publiques : uniquement si le membre est en formule payante
-  const showContact = isPaidPlan(normalizePlan(metadata.plan_type)) &&
+  // Coordonnées publiques : uniquement si le membre est en formule payante.
+  // La formule d'autrui n'est plus exposée (safe_profiles, migrations_revue/20) :
+  // c'est la vue qui ne renvoie l'email / le téléphone que si la règle est
+  // remplie. Sur son propre profil, on montre ce que les autres verront.
+  const showContact = (!isOwnProfile || isPaidPlan(normalizePlan(metadata.plan_type))) &&
     ((metadata.show_email && metadata.contact_email) || (metadata.show_phone && metadata.phone));
 
   const actionBtn = "inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-full text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/50";

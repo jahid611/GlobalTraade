@@ -1,3 +1,5 @@
+-- ⚠️ Ne pas rejouer sans raison — supprime des lignes de favoris (dédoublonnage déjà fait).
+--    (inventaire : supabase/migrations_revue/README.md)
 -- 1. Nettoyer les doublons potentiels (garde le favori le plus récent)
 DELETE FROM favorites WHERE id IN (
   SELECT id FROM (

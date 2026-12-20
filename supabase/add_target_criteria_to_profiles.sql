@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER la partie « safe_profiles » — version périmée de la vue. Version de référence : migrations_revue/20_safe_profiles_minimal.sql.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- Add investment criteria columns to profiles table
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS target_sectors text;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS target_budget text;

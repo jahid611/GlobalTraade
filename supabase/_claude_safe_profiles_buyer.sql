@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — version périmée de safe_profiles (coordonnées sans condition de formule, plan exposé). Version de référence : migrations_revue/20_safe_profiles_minimal.sql.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- Expose plan_type (au lieu de seulement l'alias 'plan') et les critères de
 -- reprise (publics) dans la vue safe_profiles, pour afficher le "Projet de
 -- reprise" sur le profil et débloquer l'affichage des coordonnées des payants.

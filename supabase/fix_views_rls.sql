@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — rouvre à tout le monde qui a consulté quelle annonce / quel profil (listing_views, profile_views). Fermé par _claude_rls_hardening.sql.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- Exécutez ce script dans le SQL Editor de votre tableau de bord Supabase
 
 -- 1. Autoriser la lecture des vues d'annonces pour tout le monde

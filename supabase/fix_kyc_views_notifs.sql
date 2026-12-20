@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — rouvre listing_views à tout le monde (USING true) et redéfinit safe_profiles dans une version périmée. Remplacé par _claude_rls_hardening.sql et migrations_revue/20.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- ==============================================================================
 -- FIX: KYC visibility in safe_profiles, listing_views RLS, admin KYC updates
 -- Run this in your Supabase SQL Editor

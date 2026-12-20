@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — désactive la RLS des favoris le temps du script. Règles actuelles : voir SCHEMA.md.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- 1. On s'assure qu'on repart de zéro pour cette table
 ALTER TABLE favorites DISABLE ROW LEVEL SECURITY;
 

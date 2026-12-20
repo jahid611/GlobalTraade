@@ -1,3 +1,5 @@
+-- ℹ️ Fonctions enforce_contact_quota / enforce_publication_quota remplacées par migrations_revue/21_quotas_verrou.sql (même règles + verrou). Ne pas rejouer APRÈS le 21 : le verrou disparaîtrait.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- =====================================================================
 -- QUOTAS IMPOSÉS PAR LA BASE — octobre 2026
 -- =====================================================================

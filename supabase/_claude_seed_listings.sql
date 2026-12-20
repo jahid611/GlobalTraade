@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER en production — insère des annonces de démonstration (fausses entreprises).
+--    (inventaire : supabase/migrations_revue/README.md)
 -- Seed de démonstration : 6 annonces réalistes réparties sur de vrais utilisateurs/villes
 INSERT INTO public.listings
   (name, industry, description, address, lat, lng, price,

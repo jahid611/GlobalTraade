@@ -64,8 +64,13 @@ abonnement » de la page Formules renvoie une erreur Stripe.
 
 Puis dans **Stripe → Developers → Webhooks → Add endpoint** :
 - URL : `https://uspqseorjkaqxcmliamg.supabase.co/functions/v1/stripe-webhook`
-- Événements : `checkout.session.completed`, `customer.subscription.deleted`,
-  `customer.subscription.updated`
+- Événements (tous indispensables) :
+  - `checkout.session.completed`, `checkout.session.async_payment_succeeded` (livraison)
+  - `customer.subscription.updated`, `customer.subscription.deleted` (vie de l'abonnement)
+  - `invoice.payment_failed` (mail « paiement refusé »)
+  - `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`
+    (remboursement total ou litige : le déblocage, la mise en avant ou les
+    contacts payés sont repris ; rendus si le litige est gagné)
 - Copie le **Signing secret** (`whsec_…`) → mets-le dans `STRIPE_WEBHOOK_SECRET` (étape 2).
 
 C'est tout. Tant que ce n'est pas fait, les boutons de paiement affichent
@@ -81,9 +86,14 @@ tout fonctionne sans changement de code.
 
 Le webhook peut tomber (fonction indisponible, secret tourné, base en erreur).
 Sans filet, le client a payé et n'a rien reçu. La fonction `reconcile-stripe`
-repasse sur les sessions Checkout **payées** des 7 derniers jours et rejoue le
-fulfillment pour celles qui n'ont jamais été appliquées. Elle est idempotente :
-la rejouer ne double jamais un déblocage ni une mise en avant.
+repasse sur les sessions Checkout **payées** des 7 derniers jours (30 au plus :
+Stripe ne garde ses événements que 30 jours) et livre celles qui ne l'ont jamais
+été. Chaque session livrée porte le marqueur `sess_<id>` dans `stripe_events`,
+posé par le webhook comme par le rattrapage : la rejouer ne double jamais un
+déblocage ni une mise en avant. Un abonnement n'est appliqué que s'il est encore
+actif chez Stripe et pas plus ancien que celui du membre (une vieille session Pro
+ne peut plus écraser un Business en cours). Logique et tests :
+`supabase/functions/_shared/stripeFlow.ts` (`deno test supabase/functions/_shared/`).
 
 À déclencher **une fois par jour**, par exemple depuis le SQL Editor de Supabase
 (extension `pg_cron` + `pg_net`) :

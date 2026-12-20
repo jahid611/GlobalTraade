@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — recrée « Active search ads are public » et l'écriture libre de conversation_initiations, fermées depuis (_claude_sec_durcissement_2/3) : le paywall serait contourné.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- ============================================================
 -- ANNONCES INVERSÉES (recherches de reprise) + QUOTA FREEMIUM
 -- À coller dans Supabase Studio > SQL Editor (idempotent).

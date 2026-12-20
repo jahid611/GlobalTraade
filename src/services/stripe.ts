@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import i18next from 'i18next';
 import { supabase } from '@/integrations/supabase/client';
 
 // Démarre un paiement Stripe. Les montants sont fixés côté serveur.
@@ -27,6 +28,8 @@ export type CheckoutResult = {
   /** app mobile : page de paiement à ouvrir dans le navigateur du téléphone */
   url?: string;
   error?: string;
+  /** motif d'un refus de la caisse (already_unlocked, plan_includes, not_owner…) */
+  code?: string;
   notConfigured?: boolean;
   /** plus de session valide (déconnexion, session expirée) : à renvoyer vers la connexion */
   needsLogin?: boolean;
@@ -34,6 +37,20 @@ export type CheckoutResult = {
 
 /** Vrai dans l'app native : les paiements se font alors hors de l'application. */
 export const isNativeApp = () => Capacitor.isNativePlatform();
+
+// Refus motivés de la caisse (create-checkout-session) : le serveur renvoie un
+// `code`, affiché ici dans la langue du membre (le texte du serveur, en
+// français, ne sert que de secours).
+const CHECKOUT_REFUSALS = [
+  'invalid_target', 'target_not_found', 'target_unavailable', 'own_target', 'plan_includes',
+  'already_unlocked', 'not_owner', 'invalid_plan', 'already_subscribed', 'plan_lower',
+  'subscription_unpaid', 'invalid_siren', 'already_counted',
+] as const;
+
+export function checkoutRefusalMessage(code: string | undefined, fallback: string): string {
+  if (!code || !(CHECKOUT_REFUSALS as readonly string[]).includes(code)) return fallback;
+  return i18next.t(`pay.err_${code}`, { defaultValue: fallback });
+}
 
 export async function startCheckout(payload: CheckoutPayload): Promise<CheckoutResult> {
   const platform = isNativeApp() ? 'native' : 'web';
@@ -45,11 +62,13 @@ export async function startCheckout(payload: CheckoutPayload): Promise<CheckoutR
   if (error) {
     let msg = error.message;
     let status = 0;
+    let code: string | undefined;
     try {
       const resp = (error as { context?: Response }).context;
       status = resp?.status || 0;
       const body = resp ? await resp.clone().json() : null;
       if (body?.error) msg = body.error;
+      if (typeof body?.code === 'string') code = body.code;
     } catch { /* noop */ }
     // 401 = le serveur ne reconnaît plus la session : on la retire ici aussi,
     // pour que le site affiche bien un visiteur déconnecté.
@@ -58,6 +77,7 @@ export async function startCheckout(payload: CheckoutPayload): Promise<CheckoutR
       return { ok: false, needsLogin: true };
     }
     // 503 = clés manquantes ; 404 = fonction pas encore déployée ; 0 = relais indispo
+    if (code) return { ok: false, code, error: checkoutRefusalMessage(code, msg) };
     return { ok: false, error: msg, notConfigured: status === 503 || status === 404 || status === 0 };
   }
 
