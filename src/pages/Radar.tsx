@@ -36,6 +36,11 @@ const APE_LABELS = new Map(APE_CODES.map((c) => [c.code, c.label]));
 
 const MAIN_CLASS = "relative z-10 pt-[calc(var(--nav-clearance)+2.5rem)] pb-24 px-4 sm:px-6 lg:px-10 2xl:px-14 w-full";
 
+// Filtre « département strict » : lire des pages du registre jusqu'à avoir au
+// moins STRICT_MIN_RESULTS entreprises, sans dépasser STRICT_MAX_PAGES lectures.
+const STRICT_MIN_RESULTS = 10;
+const STRICT_MAX_PAGES = 5;
+
 export default function Radar() {
   const queryClient = useQueryClient();
   const { t, i18n } = useTranslation();
@@ -72,6 +77,11 @@ export default function Radar() {
   const resultsRef = useRef<HTMLDivElement>(null);
   // Page demandée en dernier : c'est elle que « Réessayer » relance.
   const attemptedPage = useRef(1);
+  // Filtre « département strict » : une page affichée peut regrouper plusieurs
+  // pages du registre. Page suivante = après la dernière lue ; page précédente =
+  // le début de la page d'avant (pile).
+  const [nextStart, setNextStart] = useState(2);
+  const startHistory = useRef<number[]>([]);
 
   // --- Profil : la prospection est bridée au code APE du membre ---
   // (obligation de renseigner son secteur ; seuls les admins prospectent librement)
@@ -163,14 +173,26 @@ export default function Radar() {
     try {
       // Seul un vrai département part vers le registre (jamais une saisie libre).
       const deptCode = canonicalDepartment(dept);
-      const r = await searchCompanies({ codeApe: effectiveApe, departement: deptCode || undefined, page: goPage, activeOnly: true });
-      let list = r.results;
-      if (strictDept && deptCode) list = list.filter((c) => c.departement === deptCode);
+      const strict = strictDept && deptCode;
+      const keep = (list: CompanyResult[]) => (strict ? list.filter((c) => c.departement === deptCode) : list);
+      let r = await searchCompanies({ codeApe: effectiveApe, departement: deptCode || undefined, page: goPage, activeOnly: true });
+      let list = keep(r.results);
+      let rawCount = r.results.length;
+      let lastRead = r.page;
+      // Filtre strict appliqué après coup : on lit les pages suivantes du registre
+      // jusqu'à avoir de quoi remplir l'écran (au plus STRICT_MAX_PAGES pages).
+      while (strict && list.length < STRICT_MIN_RESULTS && lastRead < r.totalPages && lastRead - goPage + 1 < STRICT_MAX_PAGES) {
+        r = await searchCompanies({ codeApe: effectiveApe, departement: deptCode || undefined, page: lastRead + 1, activeOnly: true });
+        list = [...list, ...keep(r.results).filter((c) => !list.some((k) => k.siren === c.siren))];
+        rawCount += r.results.length;
+        lastRead = r.page;
+      }
       setResults(list);
-      setPageRawCount(r.results.length);
+      setPageRawCount(rawCount);
       setTotal(r.total);
       setTotalPages(r.totalPages);
-      setPage(r.page);
+      setPage(goPage);
+      setNextStart(lastRead + 1);
     } catch (e) {
       const detail = e?.message || t('prospection.error_unavailable', 'indisponible');
       setSearchError(detail);
@@ -289,7 +311,7 @@ export default function Radar() {
                 strictDept={strictDept}
                 onStrictDeptChange={setStrictDept}
                 searching={shownSearching}
-                onSearch={() => (demo ? demoNote() : runSearch(1))}
+                onSearch={() => { startHistory.current = []; if (demo) demoNote(); else runSearch(1); }}
                 demo={heroDemo}
                 showUpgrade={!demo && apeLocked && plan !== "business"}
                 onUpgrade={() => navigate('/payment')}
@@ -422,7 +444,16 @@ export default function Radar() {
 
               {showPager && (
                 <div className="mt-8">
-                  <ResultsPager page={page} totalPages={totalPages} disabled={searching} onPage={runSearch} />
+                  <ResultsPager
+                    page={page}
+                    totalPages={totalPages}
+                    hasNext={nextStart <= totalPages}
+                    disabled={searching}
+                    onPage={(p) => {
+                      if (p > page) { startHistory.current.push(page); runSearch(nextStart); }
+                      else runSearch(startHistory.current.pop() ?? Math.max(1, p));
+                    }}
+                  />
                 </div>
               )}
             </div>

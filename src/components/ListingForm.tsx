@@ -15,7 +15,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { useScrollLock } from '@/hooks/use-scroll-lock';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { uploadListingImage, saveListing } from '@/services/listingService';
+import { uploadListingImage, saveListing, removeListingFiles, listingImageUrls, ListingServiceError } from '@/services/listingService';
 import { checkPublicationQuota } from '@/services/planService';
 import { Dropdown } from '@/components/PickerKit';
 import type { TFunction } from 'i18next';
@@ -486,13 +486,21 @@ export function ListingForm({ isOpen, onClose, onSuccess, listingToEdit, prefill
 
   const onSubmit = async (data: ListingData) => {
     setIsSubmitting(true);
-    const toastId = showLoading("Sauvegarde en cours...");
+    const toastId = showLoading(t('form.saving', 'Enregistrement en cours…'));
+    // Images envoyées pendant CET enregistrement : retirées du stockage si
+    // l'annonce n'a finalement pas pu être enregistrée.
+    const uploadedNow: string[] = [];
+    const upload = async (img: string, userId: string) => {
+      const url = await uploadListingImage(img, userId);
+      if (url !== img) uploadedNow.push(url);
+      return url;
+    };
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) throw new Error("Erreur session. Veuillez vous reconnecter.");
+      if (!session?.user) throw new Error(t('form.err_session', 'Votre session a expiré. Reconnectez-vous puis réessayez.'));
 
       if (listingToEdit && listingToEdit.owner_id !== session.user.id) {
-        throw new Error("Action non autorisée. Vous n'êtes pas le propriétaire de cette annonce.");
+        throw new ListingServiceError('unauthorized');
       }
 
       // Quota d'annonces actives (gratuit 1, Pro 5, Business illimité)
@@ -505,9 +513,9 @@ export function ListingForm({ isOpen, onClose, onSuccess, listingToEdit, prefill
       
       let finalLogoUrl = logoBase64;
       if (logoBase64 && logoBase64.startsWith('data:image')) {
-        finalLogoUrl = await uploadListingImage(logoBase64, session.user.id);
+        finalLogoUrl = await upload(logoBase64, session.user.id);
       }
-      const finalGalleryUrls = await Promise.all(galleryImages.map(img => uploadListingImage(img, session.user.id)));
+      const finalGalleryUrls = await Promise.all(galleryImages.map(img => upload(img, session.user.id)));
       
       // Normalisation : "" -> null pour les champs optionnels, nombres propres.
       const nullableText = ['website_url', 'reason_for_selling', 'management_type', 'client_concentration', 'digital_maturity', 'market_trend'] as const;
@@ -537,6 +545,12 @@ export function ListingForm({ isOpen, onClose, onSuccess, listingToEdit, prefill
       }
 
       await saveListing(payload, listingToEdit?.id, session.user.id);
+      // Modification enregistrée : les images retirées de l'annonce (logo
+      // remplacé, photos supprimées) quittent aussi le stockage.
+      if (listingToEdit) {
+        const kept = new Set([finalLogoUrl, ...finalGalleryUrls].filter(Boolean));
+        void removeListingFiles(listingImageUrls(listingToEdit).filter((u) => !kept.has(u)));
+      }
 
       await queryClient.invalidateQueries({ queryKey: ['listings'] });
       dismissToast(toastId);
@@ -544,11 +558,16 @@ export function ListingForm({ isOpen, onClose, onSuccess, listingToEdit, prefill
       onSuccess(); onClose();
     } catch (e) {
       dismissToast(toastId);
+      void removeListingFiles(uploadedNow);
       const raw = String(e?.message || '');
       console.error('saveListing error:', e);
       // On n'expose jamais l'erreur technique brute (colonne SQL, schema cache…) à l'utilisateur.
       let friendly = raw;
-      if (/column|schema cache|could not find/i.test(raw)) {
+      if (e instanceof ListingServiceError) {
+        friendly = e.code === 'upload'
+          ? t('form.err_upload', "Une image n'a pas pu être envoyée. Vérifiez votre connexion puis réessayez.")
+          : t('form.err_perm', "Action non autorisée. Reconnectez-vous puis réessayez.");
+      } else if (/column|schema cache|could not find/i.test(raw)) {
         friendly = t('form.err_schema', "Un champ n'a pas pu être enregistré (base de données à mettre à jour). Réessayez ou contactez le support.");
       } else if (/row-level security|permission|not authorized|policy/i.test(raw)) {
         friendly = t('form.err_perm', "Action non autorisée. Reconnectez-vous puis réessayez.");
@@ -729,7 +748,7 @@ export function ListingForm({ isOpen, onClose, onSuccess, listingToEdit, prefill
                         {galleryImages.map((img, idx) => (
                           <div key={idx} className="w-24 h-24 rounded-full border border-white/20 shrink-0 relative overflow-hidden group">
                             <img src={img} alt="" className="w-full h-full object-cover" />
-                            <button onClick={() => setGalleryImages(prev => prev.filter((_, i) => i !== idx))} className="absolute top-1 right-1 bg-black/50 p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button type="button" aria-label={t('form.remove_photo', 'Retirer cette photo')} onClick={() => setGalleryImages(prev => prev.filter((_, i) => i !== idx))} className="absolute top-1 right-1 bg-black/50 p-1 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity">
                               <X className="w-3 h-3 text-white"/>
                             </button>
                           </div>

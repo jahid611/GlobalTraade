@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { PageTitle } from '@/components/PageTitle';
 import { motion } from 'framer-motion';
 import { SolarSystem } from '@/components/SolarSystem';
@@ -13,7 +13,8 @@ import { countryLabel } from '@/lib/countries';
 import { ListingForm } from '@/components/ListingForm';
 import { Navbar } from '@/components/Navbar';
 import { BusinessCard } from '@/components/BusinessCard';
-import { AdvancedFilters, FilterState, matchesTeamSize, matchesMinAge } from '@/components/AdvancedFilters';
+import { AdvancedFilters, FilterState, matchesTeamSize, matchesMinAge, matchesAvailability } from '@/components/AdvancedFilters';
+import { listingPath } from '@/lib/listingLinks';
 import { HelpBanner } from '@/components/HelpBanner';
 import { Dropdown } from '@/components/PickerKit';
 import { Store, Filter, Plus, Loader2, Search, X, Target } from '@/components/icons';
@@ -41,8 +42,12 @@ const DEFAULT_FILTERS: FilterState = {
   teamSize: "",
   minAge: "",
   sharedFinancials: false,
+  availability: "",
   sortBy: "recent"
 };
+
+/** Cartes affichées d'un coup ; les suivantes arrivent en descendant. */
+const PAGE_SIZE = 24;
 
 // Même silhouette que BusinessCard : visuel en haut, contenu dessous.
 const SkeletonCard = () => (
@@ -170,6 +175,8 @@ export default function Marketplace() {
     if (filters.teamSize) result = result.filter(l => matchesTeamSize(l.employees, filters.teamSize));
     if (filters.minAge) result = result.filter(l => matchesMinAge(l.established_year, filters.minAge));
     if (filters.sharedFinancials) result = result.filter(l => l.share_financials === true);
+    // Ventes conclues cachées par défaut ; « sous offre » visible sauf demande contraire.
+    result = result.filter(l => matchesAvailability(l.status, filters.availability));
 
     // Recherche intelligente : le moteur de correspondance décide (src/lib/matching.ts).
     // Une annonce d'un autre métier, hors zone ou hors de portée est retirée ; les
@@ -186,10 +193,13 @@ export default function Marketplace() {
       return result
         .map(l => ({ ...l, _match: matchListing(l, criteria) }))
         .filter(l => l._match.verdict !== 'none')
+        // La pertinence d'abord : une mise en avant payée ne fait pas passer
+        // une annonce moins pertinente devant une meilleure correspondance ; elle
+        // départage seulement les annonces de même note.
         .sort((a, b) =>
-          (Number(isBoosted(b)) - Number(isBoosted(a)))
-          || rank(a) - rank(b)
+          rank(a) - rank(b)
           || (b._match.score ?? -1) - (a._match.score ?? -1)
+          || (Number(isBoosted(b)) - Number(isBoosted(a)))
           || (Number(b._trusted) - Number(a._trusted)));
     }
 
@@ -198,7 +208,8 @@ export default function Marketplace() {
     else if (filters.sortBy === 'price_asc') result.sort((a, b) => a.price - b.price);
     else if (filters.sortBy === 'price_desc') result.sort((a, b) => b.price - a.price);
     else if (filters.sortBy === 'views') result.sort((a, b) => (b.view_count || 0) - (a.view_count || 0));
-    else if (filters.sortBy === 'roi') result.sort((a, b) => {
+    // Rentabilité : seulement si les résultats (EBE) sont lisibles pour ce visiteur.
+    else if (filters.sortBy === 'roi' && financialsVisible) result.sort((a, b) => {
       const roiA = a.price > 0 ? (a.ebitda / a.price) : 0;
       const roiB = b.price > 0 ? (b.ebitda / b.price) : 0;
       return roiB - roiA;
@@ -210,7 +221,24 @@ export default function Marketplace() {
       || (Number(b._trusted) - Number(a._trusted)));
 
     return result;
-  }, [listings, filters, matchCriteria, projectExtras, trustedOwners, query, t, i18n.language]);
+  }, [listings, filters, matchCriteria, projectExtras, trustedOwners, query, t, i18n.language, financialsVisible]);
+
+  // Affichage progressif : PAGE_SIZE cartes, puis les suivantes quand on
+  // arrive en bas (ou avec « Voir plus »). Toute nouvelle recherche repart du début.
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [filters, matchCriteria, query]);
+  const visibleListings = displayedListings.slice(0, visibleCount);
+  const hasMore = displayedListings.length > visibleCount;
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = moreRef.current;
+    if (!el || !hasMore || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setVisibleCount((n) => n + PAGE_SIZE);
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, visibleCount]);
 
   const handleSmartMatch = (criteria: MatchCriteria) => {
     setMatchCriteria(criteria);
@@ -267,6 +295,7 @@ export default function Marketplace() {
     if (filters.teamSize) count++;
     if (filters.minAge) count++;
     if (filters.sharedFinancials) count++;
+    if (filters.availability) count++;
     return count;
   };
 
@@ -277,9 +306,11 @@ export default function Marketplace() {
     setQuery("");
   };
 
+  // « Meilleure rentabilité » trie sur le résultat (EBE) : sans accès aux
+  // chiffres, ce tri ne voudrait rien dire, on ne le propose pas.
   const sortOptions = [
     { value: "recent", label: t("filters.sort.recent", "Plus récentes") as string },
-    { value: "roi", label: t("filters.sort.roi", "Meilleure rentabilité") as string },
+    ...(financialsVisible ? [{ value: "roi", label: t("filters.sort.roi", "Meilleure rentabilité") as string }] : []),
     { value: "views", label: t("filters.sort.views", "Plus vues") as string },
     { value: "price_asc", label: t("filters.sort.price_asc", "Prix croissant") as string },
     { value: "price_desc", label: t("filters.sort.price_desc", "Prix décroissant") as string },
@@ -307,6 +338,7 @@ export default function Marketplace() {
     ...(filters.ebitdaMin ? [{ key: 'ebe', label: `${t('market.chip_ebitda_min', 'EBE min')} ${euros(filters.ebitdaMin)}`, clear: () => setFilters({ ...filters, ebitdaMin: "" }) }] : []),
     ...(filters.teamSize ? [{ key: 'team', label: `${t('market.chip_team', 'Équipe')} ${filters.teamSize === '21+' ? t('filters.team_large', '21 et plus') : filters.teamSize.replace('-', ' à ')}`, clear: () => setFilters({ ...filters, teamSize: "" }) }] : []),
     ...(filters.minAge ? [{ key: 'age', label: t('market.chip_age', '{{n}} ans et plus', { n: filters.minAge }) as string, clear: () => setFilters({ ...filters, minAge: "" }) }] : []),
+    ...(filters.availability ? [{ key: 'avail', label: (filters.availability === 'available' ? t('filters.availability_free', 'Sans offre en cours') : t('filters.availability_sold', 'Inclure les vendues')) as string, clear: () => setFilters({ ...filters, availability: "" }) }] : []),
     ...(filters.sharedFinancials ? [{ key: 'fin', label: t('market.chip_shared', 'Chiffres partagés') as string, clear: () => setFilters({ ...filters, sharedFinancials: false }) }] : []),
     ...(matchCriteria ? [{ key: 'match', label: t('market.chip_smart', 'Recherche intelligente') as string, clear: () => { setMatchCriteria(null); setSmartFormKey(k => k + 1); } }] : []),
   ];
@@ -485,7 +517,7 @@ export default function Marketplace() {
                 </div>
                 <div className="flex gap-3">
                   <Dropdown
-                    value={filters.sortBy}
+                    value={filters.sortBy === 'roi' && !financialsVisible ? 'recent' : filters.sortBy}
                     options={sortOptions}
                     onChange={v => setFilters({ ...filters, sortBy: v as FilterState['sortBy'] })}
                     className="flex-1 md:flex-none md:w-56"
@@ -542,20 +574,35 @@ export default function Marketplace() {
             ) : (
               // la visite de bienvenue éclaire la première annonce
               <div data-tour="marketplace-annonces" className={RESULTS_GRID}>
-                {displayedListings.map((l, i) => (
+                {visibleListings.map((l, i) => (
                   <motion.div
                     key={l.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: Math.min(i * 0.04, 0.4) }}
+                    transition={{ duration: 0.4, delay: Math.min((i % PAGE_SIZE) * 0.04, 0.4) }}
                   >
                     <BusinessCard
                       listing={l}
                       match={l._match}
-                      onClick={() => navigate('/app', { state: { focusId: l.id } })}
+                      // La page de l'annonce : légère, partageable (la carte 3D reste à un clic de là).
+                      onClick={() => navigate(listingPath(l.id))}
                     />
                   </motion.div>
                 ))}
+              </div>
+            )}
+            {!isMatching && !isLoading && hasMore && (
+              <div ref={moreRef} className="flex flex-col items-center gap-2 mt-10">
+                <p className="text-xs text-white/55 font-light">
+                  {t('market.shown_count', { shown: visibleListings.length, total: displayedListings.length, defaultValue: '{{shown}} entreprises affichées sur {{total}}' })}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/20 text-sm font-medium text-white transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                >
+                  {t('market.show_more', 'Voir plus d\'entreprises')}
+                </button>
               </div>
             )}
           </div>

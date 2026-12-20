@@ -1,6 +1,8 @@
 "use client";
 import React from "react";
-import { PencilSimple, Trash, RocketLaunch, DownloadSimple, CheckCircle, ClockCounterClockwise, Pause, Crown, Eye, ChatTeardrop, Handshake } from "@/components/icons/ph";
+import { PencilSimple, Trash, RocketLaunch, DownloadSimple, CheckCircle, ClockCounterClockwise, Pause, Crown, Eye, ChatTeardrop, Handshake, Tag } from "@/components/icons/ph";
+import { Dropdown } from "@/components/PickerKit";
+import type { SaleStatus } from "@/services/listingService";
 import { useTranslation } from "react-i18next";
 import { BusinessCard } from "@/components/BusinessCard";
 import { CountUp } from "@/components/CountUp";
@@ -13,7 +15,50 @@ const STATUS = {
   active: { color: "#6ee7b7", background: "rgba(16,185,129,0.15)", borderColor: "rgba(16,185,129,0.38)" },
   pending_renewal: { color: "#fcd34d", background: "rgba(245,158,11,0.15)", borderColor: "rgba(245,158,11,0.38)" },
   inactive: { color: "rgba(255,255,255,0.75)", background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.25)" },
+  under_offer: { color: "#fde68a", background: "rgba(245,158,11,0.15)", borderColor: "rgba(245,158,11,0.45)" },
+  sold: { color: "#f4f4f5", background: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.4)" },
 } as const;
+type CardStatus = keyof typeof STATUS;
+
+/**
+ * L'état de l'annonce. En vente ou sous offre : le vendeur le change ici
+ * (en vente / sous offre / vendue) au lieu de supprimer son annonce. À
+ * confirmer, en pause ou vendue : une simple pastille (les actions sont
+ * dans « À faire maintenant », une vente conclue est définitive).
+ */
+function StatusControl({ status, onSaleStatus }: { status: CardStatus; onSaleStatus?: (s: SaleStatus) => void }) {
+  const { t } = useTranslation();
+  const label = {
+    active: t("dashboard.status_online", "En ligne"),
+    pending_renewal: t("lifecycle.status_pending", "À confirmer"),
+    inactive: t("lifecycle.status_paused", "En pause"),
+    under_offer: t("listing.status_under_offer", "Sous offre"),
+    sold: t("listing.status_sold", "Vendue"),
+  }[status];
+  const Icon = { active: CheckCircle, pending_renewal: ClockCounterClockwise, inactive: Pause, under_offer: Handshake, sold: Tag }[status];
+
+  if (onSaleStatus && (status === "active" || status === "under_offer")) {
+    return (
+      <span className="inline-flex rounded-full border" style={STATUS[status]} title={t("dashboard.status_change", "Changer l'état de la vente") as string}>
+      <Dropdown
+        value={status}
+        onChange={(v) => { if (v !== status) onSaleStatus(v as SaleStatus); }}
+        options={[
+          { value: "active", label: t("dashboard.status_online", "En ligne"), icon: <CheckCircle size={16} weight="fill" style={{ color: STATUS.active.color }} /> },
+          { value: "under_offer", label: t("listing.status_under_offer", "Sous offre"), icon: <Handshake size={16} style={{ color: STATUS.under_offer.color }} /> },
+          { value: "sold", label: t("dashboard.mark_sold", "Vendue (vente conclue)"), icon: <Tag size={16} /> },
+        ]}
+        buttonClassName="inline-flex items-center gap-1.5 min-h-[36px] pl-3 pr-2.5 rounded-full text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      />
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold" style={STATUS[status]}>
+      <Icon size={14} weight={status === "active" ? "fill" : undefined} />{label}
+    </span>
+  );
+}
 
 const actionBtn =
   "inline-flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-full liquid-btn text-[13px] font-medium text-white/90 leading-tight outline-none focus-visible:ring-2 focus-visible:ring-white/60";
@@ -56,7 +101,7 @@ function ListingStats({ stats }: { stats: ListingStatsValues }) {
 // Une de mes annonces : la carte habituelle, et dessous ses boutons écrits en
 // toutes lettres (plus d'icônes muettes posées sur la photo).
 export function MyListingCard({
-  listing, onOpen, onEdit, onDelete, onBoost, onDownloadPdf, stats, demo,
+  listing, onOpen, onEdit, onDelete, onBoost, onDownloadPdf, onSaleStatus, stats, demo,
 }: {
   listing: Listing;
   onOpen: () => void;
@@ -66,13 +111,16 @@ export function MyListingCard({
   onBoost?: () => void;
   /** Absent pour la formule gratuite. */
   onDownloadPdf?: () => void;
+  /** Changer l'état de la vente (en vente, sous offre, vendue). */
+  onSaleStatus?: (status: SaleStatus) => void;
   /** Visite de bienvenue : les chiffres de l'annonce, au-dessus de ses boutons. */
   stats?: ListingStatsValues;
   /** Visite de bienvenue : annonce fictive, carte sans requête (voir BusinessCard). */
   demo?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const status = listing.status === "pending_renewal" || listing.status === "inactive" ? listing.status : "active";
+  const status: CardStatus = listing.status && listing.status in STATUS ? (listing.status as CardStatus) : "active";
+  const sold = status === "sold";
 
   return (
     <div className="flex flex-col gap-0 sm:gap-2 min-w-0">
@@ -86,17 +134,14 @@ export function MyListingCard({
         {stats && <ListingStats stats={stats} />}
         <div className="flex items-center justify-between gap-2 mb-3 px-1">
           <span className="text-[13px] text-white/60">{t("dashboard.listing_status", "État de l'annonce")}</span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold" style={STATUS[status]}>
-            {status === "active" && <><CheckCircle size={14} weight="fill" />{t("dashboard.status_online", "En ligne")}</>}
-            {status === "pending_renewal" && <><ClockCounterClockwise size={14} />{t("lifecycle.status_pending", "À confirmer")}</>}
-            {status === "inactive" && <><Pause size={14} />{t("lifecycle.status_paused", "En pause")}</>}
-          </span>
+          <StatusControl status={status} onSaleStatus={demo ? undefined : onSaleStatus} />
         </div>
         <button onClick={onEdit} className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] rounded-2xl text-[15px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-white/60" style={{ background: "#5955e8" }}>
           <PencilSimple size={18} weight="bold" /> {t("dashboard.edit_listing", "Modifier l'annonce")}
         </button>
         <div className="flex items-stretch justify-between gap-1 mt-2">
-          {onBoost ? (
+          {/* vente conclue : plus rien à mettre en avant */}
+          {sold ? null : onBoost ? (
             <button onClick={onBoost} className={miniBtn}>
               <RocketLaunch size={20} style={{ color: "#fcd34d" }} />
               <span>{t("dashboard.boost_short", { price: BOOST_PRICE, defaultValue: "Mettre en avant · {{price}} €" })}</span>
@@ -126,11 +171,7 @@ export function MyListingCard({
 
         <div className="flex items-center justify-between gap-2 mb-3 px-1">
           <span className="text-[13px] text-white/60 font-light">{t("dashboard.listing_status", "État de l'annonce")}</span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold" style={STATUS[status]}>
-            {status === "active" && <><CheckCircle size={14} weight="fill" />{t("dashboard.status_online", "En ligne")}</>}
-            {status === "pending_renewal" && <><ClockCounterClockwise size={14} />{t("lifecycle.status_pending", "À confirmer")}</>}
-            {status === "inactive" && <><Pause size={14} />{t("lifecycle.status_paused", "En pause")}</>}
-          </span>
+          <StatusControl status={status} onSaleStatus={demo ? undefined : onSaleStatus} />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -140,7 +181,8 @@ export function MyListingCard({
           <button onClick={onDelete} className={actionBtn} style={{ color: "#fca5a5" }}>
             <Trash size={18} className="shrink-0" /> {t("dash.remove", "Supprimer")}
           </button>
-          {onBoost ? (
+          {/* vente conclue : plus rien à mettre en avant */}
+          {sold ? null : onBoost ? (
             <button
               onClick={onBoost}
               title={t("boost.cta", "Mettre en avant - {{price}}", { price: formatMoney(BOOST_PRICE, i18n.language) }) as string}

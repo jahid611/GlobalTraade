@@ -219,3 +219,14 @@ export async function lookupSiret(siret: string): Promise<SiretLookup> {
   }
   return { status: 'not_found' };
 }
+
+/**
+ * L'effectif tel qu'enregistré (« 10-19 sal. », « non renseigné », « n/c ») dit
+ * dans la langue du membre. Le libellé français reste stocké tel quel (fiches du
+ * CRM déjà enregistrées) ; seule son lecture change.
+ */
+export function formatHeadcount(label: string | null | undefined, t: (key: string, opts?: Record<string, unknown>) => string): string {
+  if (!label || label === "n/c" || label === "non renseigné") return t("prospection.headcount_unknown", { defaultValue: "non renseigné" });
+  const m = label.match(/^([\d+-]+)\s*sal\.$/);
+  return m ? t("prospection.headcount_range", { range: m[1], defaultValue: "{{range}} salariés" }) : label;
+}

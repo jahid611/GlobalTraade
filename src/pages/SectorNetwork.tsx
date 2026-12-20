@@ -30,6 +30,7 @@ import { SectorBuyerCard } from "@/components/sector/SectorBuyers";
 import { SectorProjectCard } from "@/components/sector/SectorProjectCard";
 import { SectorMemberCard, type SectorMember } from "@/components/sector/SectorMemberCard";
 import { adMatchesSector, isOnSale, latestDate, priceStats, toList } from "@/components/sector/sectorData";
+import { listingPath } from '@/lib/listingLinks';
 
 const INDUSTRY_SET = new Set(INDUSTRIES);
 const CARDS_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5";
@@ -328,7 +329,7 @@ export default function SectorNetwork() {
                               <button type="button" onClick={() => openChat(l)} className={`${primaryBtn} px-3`}>
                                 <ChatCircle size={18} weight="fill" /> {t("sector.card_write", "Écrire")}
                               </button>
-                              <button type="button" onClick={() => navigate('/app', { state: { focusId: l.id } })} className={`${ghostBtn} px-3`}>
+                              <button type="button" onClick={() => navigate(listingPath(l.id))} className={`${ghostBtn} px-3`}>
                                 <MapPin size={18} /> {t("sector.card_details", "Voir la fiche")}
                               </button>
                             </div>

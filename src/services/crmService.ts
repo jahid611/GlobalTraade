@@ -52,7 +52,7 @@ export async function patchProspects(ids: string[], fields: ProspectPatch): Prom
     .in("id", ids)
     .select("id");
   if (error) throw error;
-  if ((data || []).length !== ids.length) throw new Error("Mise à jour refusée.");
+  if ((data || []).length !== ids.length) throw new Error("update_refused"); // message interne : l'écran affiche le sien, traduit
 }
 
 export const patchProspect = (id: string, fields: ProspectPatch) => patchProspects([id], fields);
@@ -67,7 +67,7 @@ export async function deleteProspects(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const { data, error } = await supabase.from("prospects").delete().in("id", ids).select("id");
   if (error) throw error;
-  if ((data || []).length !== ids.length) throw new Error("Suppression refusée.");
+  if ((data || []).length !== ids.length) throw new Error("delete_refused"); // message interne : l'écran affiche le sien, traduit
 }
 
 // ------------------------------------------------------------------
@@ -159,7 +159,7 @@ export async function setTaskDone(task: CrmTask, done: boolean): Promise<void> {
     .eq("id", task.id)
     .select("id");
   if (error) throw error;
-  if (!data || data.length === 0) throw new Error("Mise à jour refusée.");
+  if (!data || data.length === 0) throw new Error("update_refused");
   if (done) {
     try {
       await addActivity({ prospect_id: task.prospect_id, type: "task", content: task.title, metadata: { task_id: task.id } });
@@ -170,5 +170,5 @@ export async function setTaskDone(task: CrmTask, done: boolean): Promise<void> {
 export async function deleteTask(id: string): Promise<void> {
   const { data, error } = await supabase.from("prospect_tasks").delete().eq("id", id).select("id");
   if (error) throw error;
-  if (!data || data.length === 0) throw new Error("Suppression refusée.");
+  if (!data || data.length === 0) throw new Error("delete_refused");
 }

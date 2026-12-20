@@ -6,6 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useTranslation } from 'react-i18next';
 import { useAppResumeRefresh } from '@/hooks/use-app-resume';
 import { formatMoney } from '@/lib/markets';
+import { listingPath } from '@/lib/listingLinks';
 
 // Budget parser utility
 function parseBudgetRange(str: string): { min: number; max: number } | null {
@@ -155,13 +156,13 @@ export function GlobalNotifications() {
               toast.success(`🏆 ${t('notif.gold_match', 'Opportunité Or - {{score}}% Match', { score })}`, {
                 description: `${newListing.name || t('notif.new_listing', 'Nouvelle annonce')} • ${fmt.format(newListing.price as number || 0)}`,
                 // AppMap n'ouvre une fiche que sur ?focus=<id>
-                action: { label: t('notif.see'), onClick: () => navigate(`/app?focus=${newListing.id}`) },
+                action: { label: t('notif.see'), onClick: () => navigate(listingPath(String(newListing.id))) },
                 duration: 12000,
               });
             } else if (score >= 75) {
               toast(`🎯 ${t('notif.new_match', 'Nouveau match {{score}}%', { score })}`, {
                 description: `${newListing.name || t('notif.new_listing', 'Nouvelle annonce')}`,
-                action: { label: t('notif.see'), onClick: () => navigate(`/app?focus=${newListing.id}`) },
+                action: { label: t('notif.see'), onClick: () => navigate(listingPath(String(newListing.id))) },
                 duration: 8000,
               });
             }

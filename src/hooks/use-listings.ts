@@ -29,18 +29,44 @@ function preloadImages(listings: Listing[]) {
   });
 }
 
+/** Taille d'une page de lecture (le plafond par défaut de l'API est 1000 lignes). */
+const PAGE = 1000;
+/** Garde-fou : au-delà, la liste est tronquée (jamais une boucle sans fin). */
+const MAX_ROWS = 20000;
+
+/**
+ * Toutes les annonces visibles, des plus récentes aux plus anciennes. Lues par
+ * pages ordonnées : une simple lecture sans ordre s'arrêtait en silence à 1000
+ * lignes, dans un ordre quelconque.
+ */
+async function fetchAllListings(): Promise<Listing[]> {
+  const rows: Listing[] = [];
+  for (let from = 0; from < MAX_ROWS; from += PAGE) {
+    const { data, error } = await supabase
+      .from('listings_secure')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    rows.push(...((data || []) as Listing[]));
+    if (!data || data.length < PAGE) break;
+  }
+  return rows;
+}
+
 export function useListings() {
   return useQuery({
     queryKey: ['listings'],
     queryFn: async () => {
       // Lecture via la vue masquante : les colonnes sensibles (financiers,
       // descriptif confidentiel) ne sont renvoyées que si l'utilisateur y a droit.
-      const { data } = await supabase.from('listings_secure').select('*');
-      if (!data) return [] as Listing[];
-      const rows = devViewAsFree() ? await maskAsFreeAccount(data as Listing[]) : (data as Listing[]);
+      const data = await fetchAllListings();
+      const rows = devViewAsFree() ? await maskAsFreeAccount(data) : data;
 
       const mapped = rows
-        // Les annonces en pause ne sont plus visibles publiquement
+        // Les annonces en pause ne sont plus visibles publiquement (la vue les
+        // renvoie encore à leur propriétaire : elles restent dans son tableau de bord).
         .filter((l) => l.status !== 'inactive')
         .map((l) => ({
           ...l,
@@ -62,3 +88,18 @@ export function useListings() {
     staleTime: 1000 * 60 * 5, 
   });
 }
+
+/**
+ * Une annonce précise, lue directement (page de l'annonce, lien d'un e-mail,
+ * annonce en pause ouverte par son propriétaire depuis le tableau de bord).
+ * null : introuvable ou non visible pour ce membre.
+ */
+export async function fetchListing(id: string): Promise<Listing | null> {
+  const { data, error } = await supabase.from('listings_secure').select('*').eq('id', id).maybeSingle();
+  if (error || !data) return null;
+  const [row] = devViewAsFree() ? await maskAsFreeAccount([data as Listing]) : [data as Listing];
+  return { ...row, view_count: row.view_count || 0 };
+}
+
+/** Annonce encore proposée à la vente (ni en pause, ni vendue). */
+export const isListingOnSale = (l: Pick<Listing, 'status'>) => l.status !== 'inactive' && l.status !== 'sold';
