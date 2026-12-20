@@ -92,3 +92,15 @@ export async function deleteListing(listing: Pick<Listing, 'id' | 'logo_url' | '
   await removeListingFiles(listingImageUrls(listing));
   return { error: null };
 }
+
+/** États de vente que le vendeur choisit lui-même (voir supabase/migrations_revue/50_…). */
+export type SaleStatus = 'active' | 'under_offer' | 'sold';
+
+/**
+ * Le vendeur indique où en est la vente : en vente, sous offre, vendue. Une
+ * vente conclue est définitive (la base refuse de la défaire).
+ */
+export async function setListingSaleStatus(listingId: string, status: SaleStatus): Promise<{ error: Error | null }> {
+  const { error } = await supabase.rpc('set_listing_sale_status', { p_listing_id: listingId, p_status: status });
+  return { error: error ? new Error(error.message) : null };
+}

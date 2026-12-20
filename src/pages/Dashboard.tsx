@@ -29,10 +29,11 @@ import { normalizePlan, BOOST_PRICE } from '@/services/planService';
 import { isBoosted } from '@/services/boostService';
 import { initNativeFeel } from '@/utils/nativeFeel';
 import { parseBuyerProject, toBuyerCriteria } from '@/lib/buyerProject';
-import { rankListings, type BuyerCriteria, type MatchResult } from '@/lib/matching';
-import { rangeBounds } from '@/lib/rangeBounds';
-import { INDUSTRIES } from '@/lib/industries';
-import { regionLabel, splitGeoKeys } from '@/lib/geoRegions';
+import { rankListings, hasCriteria as hasMatchCriteria, type MatchResult } from '@/lib/matching';
+import { regionLabel } from '@/lib/geoRegions';
+import { useListings, isListingOnSale } from '@/hooks/use-listings';
+import { deleteListing, setListingSaleStatus, type SaleStatus } from '@/services/listingService';
+import { listingPath } from '@/lib/listingLinks';
 import { DashboardHero, type DashStat } from '@/components/dashboard/DashboardHero';
 import { DashboardTodo, type TodoItem } from '@/components/dashboard/DashboardTodo';
 import { DashboardTabs, type DashTab, type DashTabDef } from '@/components/dashboard/DashboardTabs';
@@ -45,13 +46,6 @@ import { useTourPageDemo } from '@/components/welcome-tour/tourBus';
 import { demoDashboardData, DEMO_LIKED_ID, DEMO_LISTING_STATS, DEMO_SELLERS } from '@/components/welcome-tour/demoPages';
 
 initNativeFeel();
-
-// Valeurs encadrées des critères du profil (Réglages > critères) : secteurs =
-// libellés de INDUSTRIES, zones = codes de pays (« ES ») et clés de région
-// (« idf », « ES-CT »), séparés par des virgules. Voir src/lib/geoRegions.ts.
-const INDUSTRY_SET = new Set<string>(INDUSTRIES);
-const listVal = (v: unknown): string[] =>
-  (typeof v === 'string' ? v.split(',') : []).map((x) => x.trim()).filter(Boolean);
 
 // Liens « confirmer » déjà exécutés dans cet onglet (garde contre une double
 // exécution : double montage du mode strict, retour arrière sur l'URL…).
@@ -92,7 +86,6 @@ export default function Dashboard() {
         { data: profile },
         { data: conversationRows },
         { count: connectionsCount },
-        { data: suggested }
       ] = await Promise.all([
         // Lectures d'annonces via la vue masquante (colonnes sensibles bridées côté serveur)
         supabase.from('listings_secure').select('*').eq('owner_id', user.id).order('created_at', { ascending: false }),
@@ -105,7 +98,6 @@ export default function Dashboard() {
           .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
           .order('created_at', { ascending: false }).limit(1000),
         supabase.from('connections').select('id', { count: 'exact', head: true }).or(`requester_id.eq.${user.id},recipient_id.eq.${user.id}`).eq('status', 'accepted'),
-        supabase.from('listings_secure').select('*').neq('owner_id', user.id).order('created_at', { ascending: false }).limit(10)
       ]);
 
       // Supabase ne lève pas : sans ce contrôle, une panne afficherait un
@@ -127,12 +119,10 @@ export default function Dashboard() {
         ? await supabase.from('listings_secure').select('*').in('id', favIds)
         : { data: [] as any[] };
       const myFavorites = (favListings || []).map((l: Listing) => ({ ...l, view_count: l.view_count || 0 }));
-      const allSuggested = (suggested || []).map(l => ({ ...l, view_count: l.view_count || 0 }));
 
       return { 
         myListings, 
         myFavorites, 
-        allSuggested,
         profileViews: profileViewsCount || 0,
         profile,
         conversationsCount: conversationIds.size,
@@ -149,6 +139,13 @@ export default function Dashboard() {
     [demoTab, demoFirstName, demoLiked],
   );
   const data = demoData ?? queryData;
+  // Suggestions et chiffres du marché : TOUTES les annonces en vente (la liste
+  // partagée avec la marketplace, déjà en cache), pas seulement les 10 dernières.
+  const { data: marketListings = [] } = useListings();
+  const liveSuggested = useMemo(
+    () => (user ? marketListings.filter((l) => l.owner_id !== user.id && isListingOnSale(l)) : []),
+    [marketListings, user],
+  );
   // démonstration : aucune action réelle, on le dit
   const demoNote = () => showSuccess(t('dash.demo_note', 'Démonstration : rien n\'est publié ni modifié.'));
   const live = (fn: () => void) => () => (demo ? demoNote() : fn());
@@ -171,7 +168,8 @@ export default function Dashboard() {
   const handleDelete = async () => {
     if (!listingToDelete) return;
     setIsDeleting(true);
-    const { error } = await supabase.from('listings').delete().eq('id', listingToDelete.id);
+    // L'annonce, puis ses images dans le stockage.
+    const { error } = await deleteListing(listingToDelete);
     if (error) {
       showError(t('dash.delete_error'));
     } else {
@@ -183,9 +181,32 @@ export default function Dashboard() {
     setListingToDelete(null);
   };
 
+  // État de la vente choisi par le vendeur. « Vendue » est définitif : on le
+  // fait confirmer (voir saleToConfirm plus bas).
+  const [saleToConfirm, setSaleToConfirm] = useState<Listing | null>(null);
+  const [savingSale, setSavingSale] = useState(false);
+  const applySaleStatus = async (listing: Listing, status: SaleStatus) => {
+    if (status === 'sold' && saleToConfirm?.id !== listing.id) { setSaleToConfirm(listing); return; }
+    setSavingSale(true);
+    const { error } = await setListingSaleStatus(listing.id, status);
+    setSavingSale(false);
+    setSaleToConfirm(null);
+    if (error) {
+      showError(t('dashboard.sale_status_error', "L'état de l'annonce n'a pas pu être changé. Réessayez."));
+      return;
+    }
+    showSuccess(status === 'sold'
+      ? t('dashboard.sold_toast', 'Félicitations pour cette vente ! L\'annonce affiche maintenant « Vendue ».')
+      : status === 'under_offer'
+        ? t('dashboard.under_offer_toast', 'L\'annonce affiche maintenant « Sous offre ».')
+        : t('dashboard.on_sale_toast', 'L\'annonce est de nouveau simplement en vente.'));
+    await queryClient.invalidateQueries({ queryKey: ['dashboard', user?.id] });
+    await queryClient.invalidateQueries({ queryKey: ['listings'] });
+  };
+
   // Liens directs de l'e-mail « Votre annonce est-elle toujours en vente ? » :
   //  ?confirmer=<id> → l'annonce est confirmée d'office (un seul clic : celui du mail)
-  //  ?vendue=<id>    → la confirmation de suppression s'ouvre (rien n'est supprimé sans accord)
+  //  ?vendue=<id>    → « Marquer comme vendue » s'ouvre à confirmer (rien ne change sans accord)
   // Chaque lien n'agit qu'une fois, même si la page se monte deux fois (mode strict).
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
@@ -205,7 +226,8 @@ export default function Dashboard() {
     }
     if (soldId) {
       const listing = mine(soldId);
-      if (listing) setListingToDelete(listing);
+      // Une annonce en pause se réactive d'abord : on propose alors la suppression, comme avant.
+      if (listing) { if (listing.status === 'inactive') setListingToDelete(listing); else setSaleToConfirm(listing); }
       else showError(t('lifecycle.link_not_found', "Cette annonce n'est pas (ou plus) dans votre compte."));
     }
   }, [searchParams, queryData, demo]);
@@ -269,44 +291,31 @@ export default function Dashboard() {
     );
   }
 
-  const { myListings, myFavorites, allSuggested, profileViews, profile, conversationsCount, connectionsCount } = data;
+  const { myListings, myFavorites, profileViews, profile, conversationsCount, connectionsCount } = data;
 
-  // Critères d'investissement du profil → critères du moteur de matching réel
-  // (`scoreListing`, le même que la Marketplace). Seules les valeurs encadrées
-  // comptent : un ancien texte libre n'est pas interprété au hasard.
-  const criteriaSectors = listVal(profile?.target_sectors || user?.user_metadata?.target_sectors).filter((v) => INDUSTRY_SET.has(v));
-  const { countries: criteriaCountries, regions: criteriaRegions } = splitGeoKeys(listVal(profile?.target_geo || user?.user_metadata?.target_geo));
-  const targetBudgetLabel: string = profile?.target_budget || user?.user_metadata?.target_budget || "";
-  const budgetBounds = rangeBounds(targetBudgetLabel);
-
-  const hasCriteria = criteriaSectors.length > 0 || criteriaCountries.length > 0 || criteriaRegions.length > 0 || !!budgetBounds;
-
-  const matchCriteria: BuyerCriteria = {
-    industries: criteriaSectors,
-    countries: criteriaCountries,
-    regions: criteriaRegions,
-    budgetMin: budgetBounds?.min ?? 0,
-    budgetMax: budgetBounds?.max ?? 0, // 0 = pas de plafond pour le moteur
-    // apport et chiffre d'affaires visé : comptés seulement s'ils sont renseignés
-    apport: Number(profile?.apport) || null,
-    revenueMin: rangeBounds(profile?.target_revenue)?.min ?? null,
-    revenueMax: rangeBounds(profile?.target_revenue)?.max ?? null,
-    // secteurs exclus, taille d'équipe et rôle : repris du projet tel qu'il est enregistré
-    ...(() => { const c = toBuyerCriteria(parseBuyerProject(profile)); return { excludedIndustries: c.excludedIndustries, teamMin: c.teamMin, teamMax: c.teamMax, role: c.role }; })(),
-  };
+  // Le projet de reprise du membre, lu comme sur la marketplace : même
+  // lecture (parseBuyerProject), même moteur de correspondance (src/lib/matching.ts).
+  const project = parseBuyerProject(profile ?? {
+    target_sectors: user?.user_metadata?.target_sectors,
+    target_budget: user?.user_metadata?.target_budget,
+    target_geo: user?.user_metadata?.target_geo,
+  });
+  const matchCriteria = toBuyerCriteria(project);
+  const hasCriteria = hasMatchCriteria(matchCriteria);
+  const allSuggested: Listing[] = demoData ? (demoData.allSuggested as Listing[]) : liveSuggested;
 
   // Sans critères : aucune note (un pourcentage serait inventé) — on montre les
   // dernières annonces et on invite à renseigner ses critères.
   const suggestedDeals: (Listing & { _match?: MatchResult })[] = hasCriteria
-    ? rankListings(allSuggested as Listing[], matchCriteria).slice(0, 3)
+    ? rankListings(allSuggested, matchCriteria).slice(0, 3)
     : allSuggested.slice(0, 3);
 
   // Rappel lisible des critères utilisés (libellés traduits, pas les valeurs brutes).
   const criteriaSummary = [
-    ...criteriaSectors.map((v) => t(`industry.${v}`, { defaultValue: v }) as string),
-    ...criteriaCountries.map((k) => regionLabel(k, i18n.language)),
-    ...criteriaRegions.map((k) => regionLabel(k, i18n.language)),
-    ...(budgetBounds ? [targetBudgetLabel] : []),
+    ...matchCriteria.industries.map((v) => t(`industry.${v}`, { defaultValue: v }) as string),
+    ...(matchCriteria.countries || []).map((k) => regionLabel(k, i18n.language)),
+    ...matchCriteria.regions.map((k) => regionLabel(k, i18n.language)),
+    ...(project.budget ? [project.budget] : []),
   ].join(' • ');
 
   const listingsToConfirm = myListings.filter((l: Listing) => l.status === 'pending_renewal');
@@ -321,7 +330,8 @@ export default function Dashboard() {
   const isPremium = normalizePlan(profile?.plan_type) !== 'free';
   const isVerified = profile?.kyc_status === 'verified';
   const openCreate = live(() => { setListingToEdit(null); setIsEditFormOpen(true); });
-  const openListing = (id: string) => live(() => navigate('/app', { state: { focusId: id } }))();
+  // La page de l'annonce : elle s'ouvre aussi pour une annonce en pause de son propriétaire.
+  const openListing = (id: string) => live(() => navigate(listingPath(id)))();
   const firstName = String(profile?.full_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0] || '';
 
   // « Où j'en suis » : les quatre chiffres du bandeau.
@@ -503,6 +513,7 @@ export default function Dashboard() {
                         onDelete={live(() => setListingToDelete(listing))}
                         onBoost={isBoosted(listing) ? undefined : live(() => navigate(`/payment?boost=listing:${listing.id}&name=${encodeURIComponent(listing.name || '')}`))}
                         onDownloadPdf={isPremium ? async () => { await generatePremiumPresentation(listing, t, i18n.language); } : undefined}
+                        onSaleStatus={savingSale ? undefined : (status) => applySaleStatus(listing, status)}
                         stats={demo?.tab === 'listings' ? { ...DEMO_LISTING_STATS, counting: demo.beat !== 'carte' } : undefined}
                         demo={!!demo}
                       />
@@ -687,7 +698,7 @@ export default function Dashboard() {
                     }
                   />
                 ) : (
-                  <div className="[&_.text-\[9px\]]:!text-xs [&_.text-\[10px\]]:!text-xs [&_.text-xs]:!text-[13px]"><MarketPulse listings={allSuggested} /></div>
+                  <div className="[&_.text-\[9px\]]:!text-xs [&_.text-\[10px\]]:!text-xs [&_.text-xs]:!text-[13px]"><MarketPulse listings={allSuggested.slice(0, 50)} /></div>
                 )}
               </section>
             </div>
@@ -707,6 +718,25 @@ export default function Dashboard() {
               <div className="flex flex-col gap-3">
                 <Button variant="destructive" onClick={handleDelete} disabled={isDeleting} className="w-full rounded-full h-12 outline-none font-medium text-white hover:brightness-110 [text-shadow:none]" style={{ background: '#dc2626' }}>{t('dash.confirm_delete')}</Button>
                 <Button variant="ghost" onClick={() => setListingToDelete(null)} className="w-full rounded-full h-12 outline-none font-medium text-white hover:bg-white/20 [text-shadow:none]">{t('dash.cancel')}</Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {saleToConfirm && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-[#2b2a2f]/80 backdrop-blur-md" onClick={() => setSaleToConfirm(null)} />
+            <motion.div role="dialog" aria-modal="true" aria-labelledby="sold-title" initial={{ scale: 0.95, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0, y: 20 }} className="relative liquid-glass border border-white/30 dark:border-white/10 rounded-[2rem] p-8 sm:p-10 max-w-md w-full text-center shadow-2xl">
+              <h3 id="sold-title" className="text-2xl font-light mb-3 text-white">{t('dashboard.sold_confirm_title', { name: saleToConfirm.name, defaultValue: '« {{name}} » est vendue ?' })}</h3>
+              <p className="text-white dark:text-white/70 mb-8 font-light text-base leading-relaxed">
+                {t('dashboard.sold_confirm_desc', "L'annonce restera visible 90 jours avec la mention « Vendue », puis elle sera retirée. Plus personne ne pourra vous contacter à son sujet. C'est définitif.")}
+              </p>
+              <div className="flex flex-col gap-3">
+                <Button onClick={() => applySaleStatus(saleToConfirm, 'sold')} disabled={savingSale} className="w-full rounded-full h-12 outline-none font-medium bg-primary hover:bg-primary/90 text-white [text-shadow:none]">{t('dashboard.sold_confirm_yes', 'Oui, la vente est conclue')}</Button>
+                <Button variant="ghost" onClick={() => { const l = saleToConfirm; setSaleToConfirm(null); setListingToDelete(l); }} className="w-full rounded-full h-12 outline-none font-medium text-white/80 hover:bg-white/10 [text-shadow:none]">{t('dashboard.sold_confirm_delete', "Supprimer l'annonce à la place")}</Button>
+                <Button variant="ghost" onClick={() => setSaleToConfirm(null)} className="w-full rounded-full h-12 outline-none font-medium text-white hover:bg-white/20 [text-shadow:none]">{t('dash.cancel')}</Button>
               </div>
             </motion.div>
           </div>
