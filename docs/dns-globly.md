@@ -38,8 +38,8 @@ les signalent comme indésirables, seule la réputation du sous-domaine en souff
 
 1. Dans Resend : **Domains > Add domain** `prospection.globly.fr` (région Irlande eu-west-1).
 2. Chez le registraire de globly.fr, ajouter les enregistrements que Resend affiche pour ce
-   sous-domaine (MX et TXT `send.prospection`, TXT DKIM `resend._domainkey.prospection`), puis
-   attendre la vérification.
+   sous-domaine (comme pour globly.fr ci-dessus : TXT DKIM `resend._domainkey.prospection` et les
+   CNAME d'envoi, tels que Resend les donne), puis attendre la vérification.
 3. Ajouter un DMARC propre au sous-domaine : TXT `_dmarc.prospection` =
    `v=DMARC1; p=quarantine; rua=mailto:contact@globly.fr`.
 4. Dans Supabase > Edge Functions > Secrets :
