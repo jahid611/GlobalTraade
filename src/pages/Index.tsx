@@ -98,10 +98,50 @@ export default function Index() {
             <span className="font-medium text-blue-600 dark:text-primary">{t('index.hero.title2')}</span>
           </motion.h1>
 
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }} className="relative z-10 text-[clamp(1rem,1.1vw,1.25rem)] text-white/90 mb-[6vh] max-w-3xl font-light px-[2vw] leading-relaxed">
+          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, duration: 0.6 }} className="relative z-10 text-[clamp(1rem,1.1vw,1.25rem)] text-white/90 mb-[4vh] max-w-3xl font-light px-[2vw] leading-relaxed">
             {t('index.hero.desc')}
           </motion.p>
         </div>
+
+        {/* Les deux parcours, mis en avant : vendre ou reprendre une entreprise */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.6 }}
+          className="relative z-10 order-2 md:order-none w-full max-w-5xl grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 px-[2vw] sm:px-0 mb-[6vh] [text-shadow:none]"
+        >
+          {[
+            {
+              to: user ? '/dashboard' : '/login', state: user ? undefined : { mode: 'signup', from: { pathname: '/dashboard' } },
+              Icon: Tag, kicker: t('index.path.sell_kicker', 'Je vends'), title: t('index.path.sell_title', 'Mettre mon entreprise en vente'),
+              desc: t('index.path.sell_desc', "Une annonce guidée pas à pas, anonyme si vous le souhaitez. Les repreneurs intéressés vous écrivent."),
+              cta: t('index.path.sell_cta', 'Publier mon annonce'),
+            },
+            {
+              to: '/marketplace', state: undefined,
+              Icon: Storefront, kicker: t('index.path.buy_kicker', 'Je reprends'), title: t('index.path.buy_title', 'Trouver une entreprise à reprendre'),
+              desc: t('index.path.buy_desc', "Dites ce que vous cherchez (métier, région, budget) : les annonces qui vous correspondent passent en premier."),
+              cta: t('index.path.buy_cta', 'Voir les entreprises à vendre'),
+            },
+          ].map(({ to, state, Icon, kicker, title, desc, cta }) => (
+            <Link
+              key={to + kicker}
+              to={to}
+              state={state}
+              className="group text-left liquid-glass rounded-[1.75rem] border border-white/15 hover:border-primary/60 p-5 sm:p-7 flex flex-col gap-3 transition-all duration-300 hover:-translate-y-0.5 outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <span className="flex items-center gap-3">
+                <span className="w-11 h-11 rounded-2xl bg-primary/25 border border-primary/50 flex items-center justify-center shrink-0">
+                  <Icon size={22} className="text-[#c7c4ff]" />
+                </span>
+                <span className="text-[11px] uppercase tracking-widest text-[#a5b4fc] font-semibold">{kicker}</span>
+              </span>
+              <span className="text-xl sm:text-2xl font-medium text-white leading-tight">{title}</span>
+              <span className="text-sm text-white/70 font-light leading-relaxed">{desc}</span>
+              <span className="mt-auto pt-2 inline-flex items-center gap-2 self-start min-h-[44px] px-5 rounded-full bg-primary text-white text-sm font-semibold group-hover:bg-primary/90 transition-colors">
+                {cta} <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
+              </span>
+            </Link>
+          ))}
+        </motion.div>
 
         <motion.div variants={staggerContainer} initial="hidden" animate="visible" className="relative z-10 order-3 md:order-none grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-5 w-full max-w-5xl px-[2vw] sm:px-0">
           {[

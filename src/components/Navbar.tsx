@@ -24,6 +24,7 @@ import {
   Crosshair,
   Briefcase,
   ArrowLeft,
+  MoreHorizontal,
 } from "@/components/icons/ph";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,15 +105,22 @@ export function Navbar() {
 
   useScrollLock(isMobileMenuOpen);
 
+  // Le menu principal : acheter (marketplace, carte) et suivre (tableau de bord).
+  // La messagerie a son icône à droite de la barre.
   const NAV_LINKS = [
     { name: t("nav.market"), path: "/marketplace", icon: Storefront, tour: "marketplace" },
-    { name: t("nav.prospect"), path: "/radar", icon: Crosshair, tour: "radar" },
-    { name: t("nav.projects"), path: "/projects", icon: Handshake, tour: "projets" },
-    { name: t("nav.sector"), path: "/secteur", icon: UsersThree, tour: undefined },
-    { name: t("nav.partners", "Partenaires"), path: "/partenaire", icon: Briefcase, tour: undefined },
     { name: t("nav.map"), path: "/app", icon: Globe, tour: "carte" },
     { name: t("nav.dashboard"), path: "/dashboard", icon: SquaresFour, tour: "dashboard" },
   ];
+  // Le reste, rangé dans « Plus » (rien n'est supprimé). La visite de bienvenue
+  // ouvre directement les pages Prospection et Projets : pas besoin de leur entrée.
+  const MORE_LINKS = [
+    { name: t("nav.prospect"), desc: t("nav.prospect_desc", "Trouver des entreprises à reprendre, suivre vos contacts"), path: "/radar", icon: Crosshair, tour: "radar" },
+    { name: t("nav.projects"), desc: t("nav.projects_desc", "Soutenir ou présenter un projet d'entrepreneur"), path: "/projects", icon: Handshake, tour: "projets" },
+    { name: t("nav.sector"), desc: t("nav.sector_desc", "Les chiffres et les membres de votre métier"), path: "/secteur", icon: UsersThree, tour: undefined },
+    { name: t("nav.partners", "Partenaires"), desc: t("nav.partners_desc", "Banques, experts et réseaux d'accompagnement"), path: "/partenaire", icon: Briefcase, tour: undefined },
+  ];
+  const inMore = MORE_LINKS.some((link) => location.pathname === link.path);
 
   // Visite de bienvenue (téléphone, tablette) : elle ouvre le menu replié pour
   // en montrer les entrées ([data-tour-menu]), puis le referme.
@@ -297,6 +305,48 @@ export function Navbar() {
                   return { label: link.name, icon: <Icon className="w-[18px] h-[18px]" />, fx: "pop" as const, tour: link.tour };
                 })}
               />
+
+              {/* « Plus » : prospection, projets, secteur, partenaires */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    data-tour="plus"
+                    aria-label={t("nav.more", "Plus")}
+                    title={t("nav.more", "Plus")}
+                    aria-current={inMore ? "page" : undefined}
+                    className={`relative shrink-0 h-[54px] w-[54px] flex items-center justify-center rounded-full border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                      inMore ? "bg-primary/35 border-primary/60 text-white" : "bg-white/[0.04] border-white/10 text-white/70 hover:text-white hover:bg-white/10"
+                    }`}
+                  >
+                    <MoreHorizontal className="w-5 h-5" weight="bold" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  sideOffset={14}
+                  className="w-80 bg-[#1c1b20]/95 backdrop-blur-2xl border border-white/10 text-white rounded-[1.5rem] p-2 shadow-[0_20px_60px_rgba(0,0,0,0.7)] z-[110]"
+                >
+                  <DropdownMenuLabel className="px-4 pt-2 pb-1 text-[11px] uppercase tracking-widest text-white/45 font-medium">{t("nav.more_title", "Autres outils")}</DropdownMenuLabel>
+                  {MORE_LINKS.map((link) => {
+                    const Icon = link.icon;
+                    const here = location.pathname === link.path;
+                    return (
+                      <DropdownMenuItem
+                        key={link.path}
+                        onClick={() => navigate(link.path)}
+                        className={`rounded-xl px-3 py-3 cursor-pointer flex items-start gap-3 transition-all ${here ? "bg-primary/20" : "hover:bg-white/10"}`}
+                      >
+                        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#a5b4fc]" />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium text-white">{link.name}</span>
+                          <span className="block text-xs text-white/55 font-light leading-snug mt-0.5">{link.desc}</span>
+                        </span>
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
               </div>
 
               <div className="hidden lg:flex items-center gap-1 ml-2 border-l border-white/20 pl-3">
@@ -534,6 +584,32 @@ export function Navbar() {
                   </Link>
                 </motion.div>
               )}
+
+              {/* « Plus » : les autres outils, en plus petit */}
+              <motion.div
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.25 }}
+                className="pt-4 border-t border-white/10"
+              >
+                <p className="text-[11px] uppercase tracking-widest text-white/45 font-medium mb-3">{t("nav.more", "Plus")}</p>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                  {MORE_LINKS.map((link) => {
+                    const Icon = link.icon;
+                    return (
+                      <Link
+                        key={link.path}
+                        to={link.path}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        data-tour-menu={link.tour}
+                        className="min-h-[44px] text-base font-normal text-white/85 hover:text-white transition-colors flex items-center gap-2.5"
+                      >
+                        <Icon className="w-5 h-5 shrink-0 text-[#a5b4fc]" /> <span className="min-w-0 leading-tight">{link.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </motion.div>
             </div>
 
             <div className="relative z-10 pt-8 border-t border-white/10 flex flex-col items-start gap-3 mt-auto w-full px-4">
