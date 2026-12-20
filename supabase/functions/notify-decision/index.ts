@@ -5,18 +5,24 @@ import { EMAIL_FROM, sendEmail } from "../_shared/email.ts";
 import { EMAIL_UI, hello } from "../_shared/emailTexts.ts";
 import type { Block, EmailContent } from "../_shared/emailLayout.ts";
 import { isServiceCaller } from "../_shared/auth.ts";
+import { sendAdminAlert } from "../_shared/adminAlert.ts";
 
 // Prévient un membre par email d'une décision de l'administration : identité
 // validée ou refusée, projet validé ou refusé, compte suspendu ou réactivé.
 //
 // Les décisions sont écrites par la base dans `member_notices` (voir
 // supabase/_claude_admin_decisions.sql), avec email_status = 'pending'.
-// Cette fonction envoie les avis en attente des dernières 48 h, puis note
-// 'sent' ou 'failed'. Tant que RESEND_API_KEY n'est pas posée, elle ne fait
-// rien : les avis restent 'pending' et le membre les lit dans son espace.
+// Cette fonction envoie les avis en attente des 7 derniers jours. Un échec
+// n'est plus définitif tout de suite : l'avis reste « en attente » et il est
+// réessayé (5 essais au plus, colonne email_attempts). Après le 5e échec, ou
+// si l'avis a plus de 7 jours, il passe en 'failed' et l'équipe reçoit UN mail
+// d'alerte (ADMIN_ALERT_TO) qui liste les avis non remis (colonne email_alerted_at).
+// Tant que RESEND_API_KEY n'est pas posée, elle ne fait rien : les avis
+// restent 'pending' et le membre les lit dans son espace.
 //
 // Appelée par l'écran d'administration juste après une décision (jeton de
-// l'administrateur), ou par un cron avec la clé service role (rattrapage).
+// l'administrateur, en double vérification), par kyc-decide, et toutes les
+// heures par un cron avec la clé de service (supabase/migrations_revue/13_alertes_admin.sql).
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,7 +30,10 @@ const corsHeaders = {
 }
 
 const SITE_URL = (Deno.env.get('SITE_URL') || 'https://globly.fr').replace(/\/$/, '');
-const FROM = Deno.env.get('DECISION_FROM') || Deno.env.get('PROSPECT_FROM') || EMAIL_FROM;
+// Jamais l'expéditeur de la prospection : les avis sont des mails du site.
+const FROM = Deno.env.get('DECISION_FROM') || EMAIL_FROM;
+const MAX_ATTEMPTS = 5;
+const MAX_AGE_DAYS = 7;
 
 
 type Notice = { id: string; user_id: string; kind: string; reason: string | null; target_id: string | null; target_label: string | null };
@@ -110,37 +119,76 @@ serve(async (req) => {
     if (!RESEND_API_KEY) return json({ sent: 0, pending: true, reason: 'email_not_configured' });
 
     const admin = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-    const since = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+    const since = new Date(Date.now() - MAX_AGE_DAYS * 86400 * 1000).toISOString();
+
+    // Avis trop anciens restés en attente : échec définitif (l'équipe sera prévenue plus bas).
+    await admin.from('member_notices')
+      .update({ email_status: 'failed', email_error: `non remis après ${MAX_AGE_DAYS} jours` })
+      .eq('email_status', 'pending').lt('created_at', since);
+
     const { data: notices, error } = await admin.from('member_notices')
-      .select('id, user_id, kind, reason, target_id, target_label')
+      .select('id, user_id, kind, reason, target_id, target_label, email_attempts')
       .eq('email_status', 'pending').gte('created_at', since)
       .order('created_at', { ascending: true }).limit(25);
     if (error) throw error;
 
-    let sent = 0, failed = 0;
-    for (const n of (notices || []) as Notice[]) {
-      const mark = (status: 'sent' | 'failed', err?: string) => admin.from('member_notices')
-        .update({ email_status: status, email_sent_at: status === 'sent' ? new Date().toISOString() : null, email_error: err ? err.slice(0, 300) : null })
+    let sent = 0, failed = 0, retried = 0;
+    for (const n of (notices || []) as (Notice & { email_attempts?: number | null })[]) {
+      const attempts = (n.email_attempts ?? 0) + 1;
+      const markSent = () => admin.from('member_notices')
+        .update({ email_status: 'sent', email_sent_at: new Date().toISOString(), email_error: null, email_attempts: attempts })
         .eq('id', n.id).eq('email_status', 'pending');
+      // échec : on réessaiera, sauf au dernier essai ou si l'erreur ne peut pas disparaître
+      const markFailed = (err: string, final = false) => {
+        const definitive = final || attempts >= MAX_ATTEMPTS;
+        if (definitive) failed++; else retried++;
+        return admin.from('member_notices')
+          .update({ email_status: definitive ? 'failed' : 'pending', email_sent_at: null, email_error: err.slice(0, 300), email_attempts: attempts })
+          .eq('id', n.id).eq('email_status', 'pending');
+      };
       try {
         // L'avis est écrit dans la langue du membre concerné (profiles.language, vide = français).
         const lang = await recipientLang(admin, n.user_id);
         const c = content(n, lang);
         const { data: userData } = await admin.auth.admin.getUserById(n.user_id);
         const email = userData?.user?.email;
-        if (!c || !email) { await mark('failed', !c ? 'type inconnu' : 'adresse introuvable'); failed++; continue; }
+        if (!c || !email) { await markFailed(!c ? 'type inconnu' : 'adresse introuvable', true); continue; }
         const { data: profile } = await admin.from('profiles').select('full_name').eq('id', n.user_id).maybeSingle();
         const firstName = firstNameOf(profile?.full_name);
 
         const res = await sendEmail({ from: FROM, to: email, subject: c.subject, lang, tag: n.kind, content: emailContent(firstName, c, n, lang) });
-        if (res.ok) { await mark('sent'); sent++; }
-        else { await mark('failed', `Resend ${res.error}`); failed++; }
+        if (res.ok) { await markSent(); sent++; }
+        else await markFailed(`Resend ${res.error}`);
       } catch (e) {
-        await mark('failed', e instanceof Error ? e.message : 'erreur');
-        failed++;
+        await markFailed(e instanceof Error ? e.message : 'erreur');
       }
     }
-    return json({ sent, failed });
+
+    // Échecs définitifs pas encore signalés : un seul mail à l'équipe.
+    let alerted = 0;
+    const { data: lost } = await admin.from('member_notices')
+      .select('id, user_id, kind, target_label, email_error, created_at')
+      .eq('email_status', 'failed').is('email_alerted_at', null)
+      .order('created_at', { ascending: true }).limit(50);
+    if (lost?.length) {
+      const lines = lost.map((x: { kind: string; target_label: string | null; email_error: string | null; created_at: string }) =>
+        `• ${new Date(x.created_at).toLocaleDateString('fr-FR')} · ${x.kind}${x.target_label ? ` (${x.target_label})` : ''} : ${x.email_error || 'erreur inconnue'}`);
+      const res = await sendAdminAlert({
+        subject: `${lost.length} avis de décision non remis par mail`,
+        eyebrow: 'Mails des membres',
+        title: 'Des membres n\'ont pas reçu le mail d\'une décision',
+        text: `Ces avis restent lisibles dans l'espace du membre, mais le mail n'est pas parti malgré plusieurs essais :\n\n${lines.join('\n')}\n\nVérifiez la clé Resend et l'adresse du membre, puis prévenez-le si besoin.`,
+        section: 'audit',
+        tag: 'admin_notice_failed',
+      });
+      if (res.ok) {
+        await admin.from('member_notices').update({ email_alerted_at: new Date().toISOString() }).in('id', lost.map((x: { id: string }) => x.id));
+        alerted = lost.length;
+      } else {
+        console.error('[notify-decision] alerte équipe', res.error);
+      }
+    }
+    return json({ sent, failed, retried, alerted });
   } catch (error) {
     console.error('[notify-decision] Error', { error });
     return json({ error: 'Internal server error' }, 500);

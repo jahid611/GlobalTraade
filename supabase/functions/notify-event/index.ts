@@ -5,6 +5,10 @@
 //   POST { kind, id }  — id = ligne de connections, ndas ou project_access_requests.
 // Rien n'est envoyé si le destinataire a coupé ces mails
 // (profiles.email_notifications = false).
+//
+// Anti-boucle : une demande de mise en relation (ou d'accès à un projet) peut
+// être supprimée puis recréée à volonté ; le mail, lui, ne part qu'une fois
+// par semaine pour un même couple de membres (compteur rate_limits).
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { EVENT_TEXTS, fill, firstNameOf, isEventKind, recipientLang, type EventKind } from "../_shared/i18n.ts";
@@ -63,6 +67,15 @@ serve(async (req) => {
     const { data: prefs } = await admin.from("profiles").select("email_notifications").eq("id", ev.recipientId).maybeSingle();
     if (prefs?.email_notifications === false) return json({ skipped: "opted_out" });
 
+    // Une demande supprimée puis recréée ne relance pas le mail : une fois par
+    // semaine et par couple de membres (et par projet pour les accès).
+    if (kind === "connection_request" || kind === "project_access_request") {
+      const key = `mail:${kind}:${ev.actorId}:${ev.recipientId}${kind === "project_access_request" ? `:${ev.target}` : ""}`;
+      const { data: allowed, error: rlError } = await admin.rpc("rate_limit_hit", { p_key: key.slice(0, 300), p_window: "7 days", p_max: 1 });
+      if (rlError) console.error("[notify-event] rate_limit_hit", rlError.message);
+      else if (allowed === false) return json({ skipped: "already_notified" });
+    }
+
     const { data: u } = await admin.auth.admin.getUserById(ev.recipientId);
     const to = u?.user?.email;
     if (!to) return json({ skipped: "no_email" });
@@ -96,7 +109,7 @@ serve(async (req) => {
     }
 
     const sent = await sendEmail({
-      to, lang, unsubscribe: true, tag: kind,
+      to, lang, unsubscribe: { kind: "m", userId: ev.recipientId }, tag: kind,
       subject: fill(t.subject, { member, target }),
       content: {
         preheader: fill(t.body, { member, target }).slice(0, 120),

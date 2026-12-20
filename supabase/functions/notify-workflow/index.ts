@@ -74,7 +74,7 @@ async function send(admin: Admin, m: Mail, tag: string): Promise<{ sent?: boolea
   const url = `${SITE_URL}/messages?c=${encodeURIComponent(convId)}${mail.workflow ? "&onglet=workflow" : ""}`;
 
   const sent = await sendEmail({
-    to, lang, unsubscribe: true, tag,
+    to, lang, unsubscribe: { kind: "m", userId: m.recipientId }, tag,
     subject: mail.subject,
     content: {
       preheader: mail.subject.slice(0, 120),
