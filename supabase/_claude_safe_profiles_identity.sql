@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — version périmée de safe_profiles (coordonnées sans condition de formule, is_admin et plan exposés). Version de référence : migrations_revue/20_safe_profiles_minimal.sql.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- Identité professionnelle sur le profil public.
 --
 -- L'onboarding collectait « Vous êtes », la raison sociale, la forme juridique,

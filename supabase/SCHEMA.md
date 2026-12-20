@@ -13,6 +13,14 @@
 > - `_claude_safe_profiles_identity.sql` — `safe_profiles` recréée avec
 >   `account_type`, `company_name`, `legal_form`, `role_function`, `country`
 
+> 📁 **Décembre 2026 — migrations de la revue complète** : les changements de
+> base écrits depuis vivent dans `supabase/migrations_revue/` (numérotés,
+> idempotents, à appliquer dans l'ordre). Le README de ce dossier inventorie
+> aussi les ~85 anciens fichiers SQL (référence / obsolète / ⛔ dangereux).
+> Tant qu'ils ne sont pas appliqués, ce snapshot ne les reflète pas — et il ne
+> reflète pas non plus les patchs d'octobre (durcissements 2 à 4, quotas,
+> multi-pays) : le régénérer depuis la base après application.
+
 ## Tables
 
 ### `connections`

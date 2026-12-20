@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — ancienne version de safe_profiles (sans masquage par formule). Version de référence : migrations_revue/20_safe_profiles_minimal.sql.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- ==============================================================================
 -- FIX: PRIVATE CONTACT INFO LEAK & REALTIME ACTIVITY LEAK
 -- Please run this script in your Supabase SQL Editor to secure your database.

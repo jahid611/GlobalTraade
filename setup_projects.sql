@@ -1,3 +1,5 @@
+-- ⚠️ HISTORIQUE — création initiale du Project Hub. Ses règles de lecture ont été remplacées par _claude_sec_durcissement_2.sql (contenu réservé) : le rejouer rouvrirait des règles plus larges.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- ============================================================
 --  PROJECTS HUB — Table principale
 -- ============================================================

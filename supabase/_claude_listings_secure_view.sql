@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — première version de listings_secure (SIRET non masqué, annonces en pause visibles). Version de référence : migrations_revue/22_annonces_en_pause.sql.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- Vue masquante des annonces : impose CÔTÉ SERVEUR le bridage payant.
 -- La table `listings` a une policy SELECT USING(true). Après verrouillage des
 -- colonnes sensibles (revoke/grant plus bas), seule cette vue peut les lire

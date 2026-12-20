@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — recrée « Profils publics » et « Listings publics » en USING (true) : profils complets lisibles par tous, annonces en pause visibles. Remplacé par _claude_rls_hardening.sql et migrations_revue/22.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- 1. ACTIVATION DE LA SÉCURITÉ SUR TOUTES LES TABLES
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE listings ENABLE ROW LEVEL SECURITY;

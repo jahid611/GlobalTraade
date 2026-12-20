@@ -1,3 +1,5 @@
+-- ⛔ NE PAS REJOUER — donne le rôle administrateur à un compte. Les admins se nomment depuis l'administration.
+--    (inventaire : supabase/migrations_revue/README.md)
 -- 1. Ajoute la colonne is_admin à la table profiles
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT FALSE;
 
