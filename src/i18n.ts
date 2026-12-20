@@ -915,6 +915,7 @@ const resources = {
       "modal.lbo_locked": "Unlock this listing for €5 and simulate the deal (debt, equity, IRR).",
       "modal.about": "About",
       "modal.no_desc": "No detailed description provided for this business.",
+      "modal.desc_locked": "The full description is visible once the listing is unlocked, or with a Pro or Business plan.",
       "modal.reason": "Reason for selling",
       "modal.ops_details": "Operations details",
       "modal.established": "Established",

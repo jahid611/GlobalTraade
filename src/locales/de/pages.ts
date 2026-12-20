@@ -48,7 +48,7 @@ export const pages: Record<string, string> = {
   "pay.row_profile": "Kontaktdaten im Profil",
   "pay.row_globi": "Globi-Assistent (KI)",
   "pay.free_v_listings": "{{n}} aktives Inserat, kostenlos veröffentlicht",
-  "pay.free_v_sheets": "Preis, Fotos und Beschreibung. Umsatz und EBITDA verborgen: {{price}} € pro freigeschaltetem Inserat",
+  "pay.free_v_sheets": "Preis, Fotos, Branche und Ort. Beschreibung, Umsatz und EBITDA verborgen: {{price}} € pro freigeschaltetem Inserat",
   "pay.free_v_contacts": "Sie antworten Personen, die Ihnen schreiben",
   "pay.free_v_crm": "Nicht enthalten",
   "pay.free_v_profile": "Telefon und E-Mail verborgen: Austausch über Nachrichten",

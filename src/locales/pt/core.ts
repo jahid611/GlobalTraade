@@ -506,6 +506,7 @@ export const core: Record<string, string> = {
   "modal.lbo_locked": "Desbloqueie o anúncio por 5 € e simule a operação (dívida, entrada, TIR).",
   "modal.about": "Sobre",
   "modal.no_desc": "Não foi fornecida nenhuma descrição pormenorizada desta empresa.",
+  "modal.desc_locked": "A descrição completa fica visível depois de desbloquear o anúncio, ou com um plano Pro ou Business.",
   "modal.reason": "Motivo da venda",
   "modal.ops_details": "Dados de exploração",
   "modal.established": "Criação",

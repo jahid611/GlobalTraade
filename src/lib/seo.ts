@@ -58,8 +58,8 @@ const PUBLIC: Record<string, RouteMeta> = {
     index: true,
   },
   '/partenaire': {
-    title: page('partners_title', 'Espace partenaires'),
-    description: page('partners_desc', "Experts-comptables, avocats, banques, réseaux d'accompagnement : travaillez avec Globly autour des cessions et reprises d'entreprises."),
+    title: page('partners_title', 'Organismes utiles'),
+    description: page('partners_desc', "Banques et réseaux d'accompagnement à connaître pour financer et préparer la reprise ou la cession d'une entreprise."),
     index: true,
   },
   '/faq': {

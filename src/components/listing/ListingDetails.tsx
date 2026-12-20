@@ -440,7 +440,7 @@ export function ListingDetails({ listing, user, layout, favorite, onClose, onCon
         <div>
           <h3 className="text-[10px] uppercase tracking-widest text-white/40 mb-4 font-medium flex items-center gap-2"><FileText className="w-3.5 h-3.5"/> {t('modal.about')}</h3>
           <p className="text-white/70 font-light leading-relaxed whitespace-pre-wrap text-sm sm:text-base">
-            {hasFullAccess ? (listing.description || t('modal.no_desc')) : t('modal.no_desc')}
+            {hasFullAccess ? (listing.description || t('modal.no_desc')) : t('modal.desc_locked', 'La description complète est visible une fois l\'annonce débloquée ou avec une formule Pro ou Business.')}
           </p>
         </div>
 

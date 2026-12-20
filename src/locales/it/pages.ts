@@ -53,7 +53,7 @@ export const pages: Record<string, string> = {
   "pay.row_profile": "Recapiti sul profilo",
   "pay.row_globi": "Assistente Globi (IA)",
   "pay.free_v_listings": "{{n}} annuncio attivo, pubblicato gratis",
-  "pay.free_v_sheets": "Prezzo, foto e descrizione. Fatturato ed EBITDA nascosti: {{price}} € per sbloccare una scheda",
+  "pay.free_v_sheets": "Prezzo, foto, settore e luogo. Descrizione, fatturato ed EBITDA nascosti: {{price}} € per sbloccare una scheda",
   "pay.free_v_contacts": "Rispondi a chi ti scrive",
   "pay.free_v_crm": "Non incluso",
   "pay.free_v_profile": "Telefono ed email nascosti: gli scambi passano dai messaggi",

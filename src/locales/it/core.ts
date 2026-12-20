@@ -481,6 +481,7 @@ export const core: Record<string, string> = {
   "modal.lbo_locked": "Sblocchi l'annuncio per 5 € e simuli l'operazione (debito, capitale proprio, rendimento).",
   "modal.about": "Descrizione",
   "modal.no_desc": "Non è stata fornita una descrizione dettagliata di questa azienda.",
+  "modal.desc_locked": "La descrizione completa è visibile dopo aver sbloccato l'annuncio, oppure con un piano Pro o Business.",
   "modal.reason": "Motivo della cessione",
   "modal.ops_details": "Dettagli di gestione",
   "modal.established": "Apertura",

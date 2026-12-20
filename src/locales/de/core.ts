@@ -479,6 +479,7 @@ export const core: Record<string, string> = {
   "modal.lbo_locked": "Schalten Sie das Inserat für 5 € frei und rechnen Sie die Finanzierung durch (Kredit, Eigenkapital, Rendite).",
   "modal.about": "Über das Unternehmen",
   "modal.no_desc": "Für dieses Unternehmen wurde keine ausführliche Beschreibung angegeben.",
+  "modal.desc_locked": "Die vollständige Beschreibung ist sichtbar, sobald das Inserat freigeschaltet ist, oder mit einem Pro- oder Business-Tarif.",
   "modal.reason": "Grund der Übergabe",
   "modal.ops_details": "Angaben zum Betrieb",
   "modal.established": "Gründung",
