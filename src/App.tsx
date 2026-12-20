@@ -8,20 +8,11 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AdminRoute } from "@/components/AdminRoute";
-import { GlobalNotifications } from "@/components/GlobalNotifications";
-import { CessionAssistant } from "@/components/assistant/CessionAssistant";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { OfflineGate } from "@/components/OfflineGate";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { AccessDenied, SessionExpired, Maintenance, ListingUnavailable } from "@/pages/ErrorPages";
-import ErrorPreview from "@/pages/ErrorPreview";
-import { OnboardingGate } from "@/components/OnboardingModal";
-import WelcomeTourHost from "@/components/welcome-tour/WelcomeTourHost";
 import { LiquidGlassFilters } from "@/components/ui/liquid-glass-button";
-
-// Stripe
-import { Elements } from '@stripe/react-stripe-js';
-import { loadStripe } from '@stripe/stripe-js';
 
 import React, { Suspense } from 'react';
 
@@ -35,7 +26,6 @@ const Settings = React.lazy(() => import("./pages/Settings"));
 const Login = React.lazy(() => import("./pages/Login"));
 const Messages = React.lazy(() => import("./pages/Messages"));
 const Faq = React.lazy(() => import("./pages/Faq"));
-const GlassPreview = React.lazy(() => import("./pages/GlassPreview"));
 const Contact = React.lazy(() => import("./pages/Contact"));
 const Terms = React.lazy(() => import("./pages/Terms"));
 const Privacy = React.lazy(() => import("./pages/Privacy"));
@@ -47,7 +37,19 @@ const SectorNetwork = React.lazy(() => import("./pages/SectorNetwork"));
 const Radar = React.lazy(() => import("./pages/Radar"));
 const PartnerSpace = React.lazy(() => import("./pages/PartnerSpace"));
 const NotFound = React.lazy(() => import("./pages/NotFound"));
+
+// Outils de développement : ces pages n'existent pas sur le site en ligne.
 const WelcomeTourPreview = React.lazy(() => import("./pages/WelcomeTourPreview"));
+const GlassPreview = React.lazy(() => import("./pages/GlassPreview"));
+const ErrorPreview = React.lazy(() => import("./pages/ErrorPreview"));
+
+// Éléments présents sur toutes les pages mais inutiles au premier affichage
+// (assistant Globi, notifications, accueil après inscription, visite guidée) :
+// chargés à part, juste après la page, pour alléger le paquet principal.
+const CessionAssistant = React.lazy(() => import("@/components/assistant/CessionAssistant").then((m) => ({ default: m.CessionAssistant })));
+const GlobalNotifications = React.lazy(() => import("@/components/GlobalNotifications").then((m) => ({ default: m.GlobalNotifications })));
+const OnboardingGate = React.lazy(() => import("@/components/OnboardingModal").then((m) => ({ default: m.OnboardingGate })));
+const WelcomeTourHost = React.lazy(() => import("@/components/welcome-tour/WelcomeTourHost"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -57,9 +59,6 @@ const queryClient = new QueryClient({
     },
   },
 });
-
-const stripeKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
-const stripePromise = stripeKey ? loadStripe(stripeKey) : null;
 
 // Skeleton moderne au lieu du rond qui tourne
 const PageLoaderSkeleton = () => (
@@ -85,19 +84,22 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
         <AuthProvider>
           <TooltipProvider>
-            <Elements stripe={stripePromise}>
               <BrowserRouter>
                 <ScrollMemory />
                 {/* Bandeaux, notifications et assistant : masqués pendant un écran d'erreur (voir globals.css) */}
                 <div data-app-extras className="contents">
                   <SiteBanners />
-                  <GlobalNotifications />
-                  <CessionAssistant />
+                  <Suspense fallback={null}>
+                    <GlobalNotifications />
+                    <CessionAssistant />
+                  </Suspense>
                 </div>
                 {/* La flèche de retour est désormais intégrée à la Navbar (à droite du logo) */}
-                <OnboardingGate />
-                {/* Visite de bienvenue après l'inscription (chargée à part, une seule fois) */}
-                <WelcomeTourHost />
+                <Suspense fallback={null}>
+                  <OnboardingGate />
+                  {/* Visite de bienvenue après l'inscription (chargée à part, une seule fois) */}
+                  <WelcomeTourHost />
+                </Suspense>
                 {/* Filtres SVG du verre liquide (réfraction des boutons) */}
                 <LiquidGlassFilters />
                 <SonnerToaster position="bottom-right" />
@@ -108,7 +110,8 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                     <Route path="/app" element={<AppMap />} />
                     <Route path="/marketplace" element={<Marketplace />} />
                     <Route path="/faq" element={<Faq />} />
-                    <Route path="/apercu-verre" element={<GlassPreview />} />
+                    {/* Essai du verre liquide, en développement local seulement */}
+                    {import.meta.env.DEV && <Route path="/apercu-verre" element={<GlassPreview />} />}
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/terms" element={<Terms />} />
                     <Route path="/privacy" element={<Privacy />} />
@@ -143,7 +146,6 @@ const App = () => IN_MAINTENANCE ? <ErrorScreen kind="maintenance" /> : (
                   </Routes>
                 </Suspense>
               </BrowserRouter>
-            </Elements>
           </TooltipProvider>
         </AuthProvider>
       </ThemeProvider>

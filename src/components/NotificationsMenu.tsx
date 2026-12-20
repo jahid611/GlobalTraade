@@ -1,16 +1,13 @@
-"use client";
-
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Bell, Heart, UserPlus, UserCheck, X, Handshake, Check, XCircle } from '@/components/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { formatDistanceToNow } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { formatMoney } from '@/lib/markets';
-import { dateLocaleFor } from '@/lib/dateLocale';
+import { timeAgo } from '@/lib/relativeTime';
 
 interface NotificationProfile {
   id: string;
@@ -47,7 +44,6 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const dateLocale = dateLocaleFor(i18n.language);
   const fetchingRef = useRef(false);
   const channelRef = useRef<any>(null);
 
@@ -402,7 +398,7 @@ export function NotificationsMenu({ user }: NotificationsMenuProps) {
                       {' '}{getNotifText(n)}
                     </p>
                     <p className="text-[10px] text-white/50 mt-1.5 uppercase tracking-wider font-medium">
-                      {formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: dateLocale })}
+                      {timeAgo(n.created_at, i18n.language)}
                     </p>
                   </div>
 
